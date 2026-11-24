@@ -5239,10 +5239,19 @@ EOM
                 #  dump-block-types,                'dbt',   '=s' );
                 #  dump-keyword-usage-list,         'dkul',  '=s' );
 
+                # The options which choose where the output goes are ignored
+                # too: a config file found in the current directory, which may
+                # come with code from someone else, could otherwise make
+                # perltidy write to any file.
+                #  outfile
+                #  output-path
+
                 foreach my $cmd (
                     @dump_commands,
                     qw{
                     help
+                    outfile
+                    output-path
                     stylesheet
                     version
                     }
@@ -5251,6 +5260,33 @@ EOM
                     if ( defined( $Opts{$cmd} ) ) {
                         delete $Opts{$cmd};
                         Warn("ignoring --$cmd in config file: $config_file\n");
+                    }
+                }
+
+                # For the same reason, a file extension must not contain a
+                # directory separator in a config file: with an extension
+                # such as '_/../.git/config', and a directory 'file.pl_',
+                # 'perltidy file.pl' would write to .git/config.  A '/' in
+                # --backup-file-extension only asks to delete the backup.
+                foreach my $cmd (
+                    qw{
+                    backup-file-extension
+                    html-src-extension
+                    html-toc-extension
+                    output-file-extension
+                    }
+                  )
+                {
+                    my $extension = $Opts{$cmd};
+                    next if ( !defined($extension) );
+                    if ( $cmd eq 'backup-file-extension' ) {
+                        $extension =~ s{/}{}g;
+                    }
+                    if ( $extension =~ m{[/\\]} ) {
+                        delete $Opts{$cmd};
+                        Warn(
+"ignoring --$cmd with a directory separator in config file: $config_file\n"
+                        );
                     }
                 }
             }
