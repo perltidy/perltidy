@@ -381,13 +381,18 @@ EOM
     # handle a string
     else {
         if ( $filename eq '-' ) {
+
+            # Read STDIN itself.  Do not use <> here: it reads the magic
+            # ARGV handle, which opens the remaining entries of @ARGV (the
+            # file names of the command line) with 2-argument open, so that
+            # a file name like ' cmd|' would be run as a shell command.
             local $INPUT_RECORD_SEPARATOR = undef;
             my $buf;
             if ( $timeout_in_seconds && $timeout_in_seconds > 0 ) {
                 eval {
                     local $SIG{ALRM} = sub { die "alarm\n" };
                     alarm($timeout_in_seconds);
-                    $buf = <>;
+                    $buf = <STDIN>;
                     alarm(0);
                     1;
                 }
@@ -396,7 +401,7 @@ EOM
                   );
             }
             else {
-                $buf = <>;
+                $buf = <STDIN>;
             }
             $rinput_string = \$buf;
         }
