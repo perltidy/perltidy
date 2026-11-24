@@ -9,7 +9,7 @@ use File::Temp qw( tempdir );
 use Test::More;
 use Perl::Tidy;
 
-plan tests => 3;
+plan tests => 4;
 
 my $cwd = getcwd();
 my $dir = tempdir( CLEANUP => 1 );
@@ -23,7 +23,7 @@ sub write_file {
     return;
 }
 
-# perltidy only accepts '-' if a file with this name exists
+# A file named '-' must not be read either: '-' means standard input
 write_file( '-',    "my \$from_dash_file=0;\n" );
 write_file( 'a.pl', "my \$from_a_pl=1;\n" );
 
@@ -49,3 +49,4 @@ ok( !$err, 'perltidy ran without errors' )
   or diag("stderr: $stderr_string");
 like( $output, qr/\$from_stdin = 2;/, "'-' is read from STDIN" );
 unlike( $output, qr/\$from_a_pl/, "'-' does not read the other files" );
+unlike( $output, qr/\$from_dash_file/, "'-' does not read a file named '-'" );

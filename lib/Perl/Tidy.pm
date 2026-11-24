@@ -1309,7 +1309,9 @@ EOM
     else {
         my @updated_files;
         foreach my $input_file (@Arg_files) {
-            if ( -e $input_file ) {
+
+            # '-' means standard input, whether or not a file has this name
+            if ( $input_file eq '-' || -e $input_file ) {
                 push @updated_files, $input_file;
             }
             else {
