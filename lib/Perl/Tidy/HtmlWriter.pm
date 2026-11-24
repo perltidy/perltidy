@@ -112,7 +112,13 @@ sub new {
     my $is_pure_ascii_data = $args{is_pure_ascii_data};
     my $logger_object      = $args{logger_object};
 
-    my $html_fh = Perl::Tidy::streamhandle( $html_file, 'w' );
+    # Do not write through a symbolic link if perltidy made up the name of
+    # the html file, which is then the only case where an output extension
+    # is set.  A name given by the user with -o or the destination
+    # parameter may be a symbolic link.
+    my $no_follow = defined($extension);
+    my $html_fh =
+      Perl::Tidy::streamhandle( $html_file, 'w', undef, $no_follow );
     if ( !$html_fh ) {
         Perl::Tidy::Warn("can't open html file '$html_file'\n");
         return;
@@ -1334,7 +1340,7 @@ sub write_toc_html {
     my $rtoc           = $rarg_hash->{rtoc};
     my $src_frame_name = $rarg_hash->{src_frame_name};
 
-    my $fh = IO::File->new( $toc_filename, 'w' )
+    my $fh = Perl::Tidy::open_nofollow($toc_filename)
       or Perl::Tidy::Die("Cannot open $toc_filename: $OS_ERROR\n");
     $fh->print(<<EOM);
 <html>
@@ -1370,8 +1376,10 @@ sub write_frame_html {
     my $src_basename   = $rarg_hash->{src_basename};
     my $src_frame_name = $rarg_hash->{src_frame_name};
 
-    my $fh = IO::File->new( $frame_filename, 'w' )
-      or Perl::Tidy::Die("Cannot open $toc_basename: $OS_ERROR\n");
+    # Frames are only made when perltidy made up the name of the html file
+    # (see sub new), so never write through a symbolic link
+    my $fh = Perl::Tidy::open_nofollow($frame_filename)
+      or Perl::Tidy::Die("Cannot open $frame_filename: $OS_ERROR\n");
 
     $fh->print(<<EOM);
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Frameset//EN"

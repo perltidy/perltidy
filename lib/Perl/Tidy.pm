@@ -101,6 +101,13 @@ use IO::File;
 use File::Basename;
 use File::Copy;
 use File::Spec ();
+use Fcntl      ();
+use Errno      ();
+
+# Flags and error code used to create output files without following a
+# symbolic link; O_NOFOLLOW and ELOOP do not exist on all systems.
+use constant O_NOFOLLOW_FLAG => eval { Fcntl::O_NOFOLLOW() } || 0;
+use constant ELOOP_ERRNO     => eval { Errno::ELOOP() }      || 0;
 
 # perl stat function index names, based on
 #    https://perldoc.perl.org/functions/stat
@@ -176,12 +183,14 @@ EOM
 
 sub streamhandle {
 
-    my ( $filename, $mode, ($is_encoded_data) ) = @_;
+    my ( $filename, $mode, ($is_encoded_data), ($no_follow) ) = @_;
 
     # Given:
     #   $filename
     #   $mode = 'r' or 'w' (only 'w' is used now, see note below)
     #   $is_encoded_data (optional flag)
+    #   $no_follow (optional flag): if true, a named file is opened for
+    #     writing with sub open_nofollow, which refuses symbolic links
 
     # Create an object which:
     #   has a 'getline' method if mode='r', and
@@ -281,6 +290,9 @@ EOM
         if ( $filename eq '-' ) {
             $New = sub { $mode eq 'w' ? *STDOUT : *STDIN }
         }
+        elsif ( $no_follow && $mode eq 'w' ) {
+            $New = sub { open_nofollow($filename) };
+        }
         else {
             $New = sub { IO::File->new( $filename, $mode ) };
         }
@@ -338,6 +350,54 @@ sub duplicate_stdout {
     };
     return $fh;
 } ## end sub duplicate_stdout
+
+sub open_nofollow {
+
+    my ($filename) = @_;
+
+    # Open $filename for writing, creating it or truncating it, but never
+    # write through a symbolic link.  This is used for the output files
+    # whose names perltidy makes up itself (.tdy, .bak, .ERR, .LOG, ...):
+    # a symbolic link with such a name, planted in a shared or untrusted
+    # directory, must not redirect the output to another file (see
+    # CVE-2016-10374).
+
+    # Given:
+    #   $filename = name of the file to open
+    # Return:
+    #   an IO::File object, or
+    #   undef, with $OS_ERROR set, if the file cannot be opened
+
+    if ( -l $filename ) {
+        $OS_ERROR = ELOOP_ERRNO;
+        return;
+    }
+
+    # Where available, O_NOFOLLOW also catches a symbolic link created
+    # between the above test and the open.
+    my $flags =
+      Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_TRUNC() | O_NOFOLLOW_FLAG;
+    return IO::File->new( $filename, $flags, oct(666) );
+} ## end sub open_nofollow
+
+sub copy_to_new_file {
+
+    my ( $from_file, $to_file ) = @_;
+
+    # Copy $from_file to $to_file with File::Copy, but create $to_file
+    # with sub open_nofollow so that a symbolic link is never followed.
+    # Die on any error.
+    my $fh = open_nofollow($to_file);
+    if ( !$fh ) {
+        Die("unable to create backup file '$to_file': $OS_ERROR\n");
+    }
+    binmode $fh;
+    File::Copy::copy( $from_file, $fh )
+      or Die("File::Copy failed trying to backup source: $OS_ERROR\n");
+    $fh->close()
+      or Die("cannot close backup file '$to_file': $OS_ERROR\n");
+    return;
+} ## end sub copy_to_new_file
 
 sub stream_slurp {
 
@@ -1642,7 +1702,8 @@ sub backup_method_copy {
         );
     }
 
-    if ( -f $backup_file ) {
+    # Remove any old backup, including a symbolic link
+    if ( -f $backup_file || -l $backup_file ) {
         unlink($backup_file)
           or Die(
 "unable to remove previous '$backup_file' for -b option; check permissions: $OS_ERROR\n"
@@ -1650,18 +1711,21 @@ sub backup_method_copy {
     }
 
     # Copy input file to backup
-    File::Copy::copy( $input_file, $backup_file )
-      or Die("File::Copy failed trying to backup source: $OS_ERROR");
+    copy_to_new_file( $input_file, $backup_file );
 
     # set permissions of the backup file to match the input file
+    # (skipped if a symbolic link replaced it after its creation)
     my @input_file_stat = stat($input_file);
     my $in_place_modify = 1;
-    $self->set_output_file_permissions( $backup_file, \@input_file_stat,
-        $in_place_modify );
+    my $backup_is_link  = -l $backup_file;
+    if ( !$backup_is_link ) {
+        $self->set_output_file_permissions( $backup_file, \@input_file_stat,
+            $in_place_modify );
+    }
 
     # set the modification time of the copy to the original value (rt#145999)
     my ( $read_time, $write_time ) = @input_file_stat[ _atime_, _mtime_ ];
-    if ( defined($write_time) ) {
+    if ( defined($write_time) && !$backup_is_link ) {
         utime( $read_time, $write_time, $backup_file )
           || Warn("error setting mtime for backup file '$backup_file'\n");
     }
@@ -1783,7 +1847,9 @@ sub backup_method_move {
             "problem with -b backing up input file '$input_file': not a file\n"
         );
     }
-    if ( -f $backup_name ) {
+
+    # Remove any old backup, including a symbolic link
+    if ( -f $backup_name || -l $backup_name ) {
         unlink($backup_name)
           or Die(
 "unable to remove previous '$backup_name' for -b option; check permissions: $OS_ERROR\n"
@@ -1794,9 +1860,9 @@ sub backup_method_move {
 
     # backup the input file
     # we use copy for symlinks, move for regular files
-    if ( -l $input_file ) {
-        File::Copy::copy( $input_file, $backup_name )
-          or Die("File::Copy failed trying to backup source: $OS_ERROR");
+    my $input_is_link = -l $input_file;
+    if ($input_is_link) {
+        copy_to_new_file( $input_file, $backup_name );
     }
     else {
         rename( $input_file, $backup_name )
@@ -1806,10 +1872,17 @@ sub backup_method_move {
     }
 
     # Open a file with the original input file name for writing ...
-    open( my $fout, ">", $input_file )
-      or Die(
+    # A symbolic link input file is written through, as documented, but
+    # a symbolic link created after the rename of a regular file is not.
+    my $fout =
+      $input_is_link
+      ? IO::File->new( $input_file, 'w' )
+      : open_nofollow($input_file);
+    if ( !$fout ) {
+        Die(
 "problem re-opening $input_file for write for -b option; check file and directory permissions: $OS_ERROR\n"
-      );
+        );
+    }
 
     if ( $self->[_is_encoded_data_] ) { binmode $fout, ":raw:encoding(UTF-8)" }
     else                              { binmode $fout }
@@ -2659,9 +2732,12 @@ EOM
 
         # The logger object handles warning messages, logfile messages,
         # and can supply basic run information to lower level routines.
+        # It does not write the log file through a symbolic link if perltidy
+        # made up its name.
         my $logger_object = Perl::Tidy::Logger->new(
             rOpts           => $rOpts,
             log_file        => $log_file,
+            log_no_follow   => !$logfile_stream,
             warning_file    => $warning_file,
             fh_stderr       => $fh_stderr,
             display_name    => $display_name,
@@ -2805,7 +2881,16 @@ sub write_tidy_output {
         # PATH 3b: output to a named file
         #--------------------------------
         else {
-            if ( open( my $fh, '>', $output_file ) ) {
+
+            # Do not write through a symbolic link if perltidy made up the
+            # name of the output file, which is then the only case where
+            # an output extension is set.  A name given by the user with
+            # -o or the destination parameter may be a symbolic link.
+            my $fh =
+              defined( $self->[_actual_output_extension_] )
+              ? open_nofollow($output_file)
+              : IO::File->new( $output_file, 'w' );
+            if ($fh) {
                 if ($is_encoded_data) { binmode $fh, ":raw:encoding(UTF-8)" }
                 else                  { binmode $fh }
                 $fh->print( ${$routput_string} );
@@ -3083,8 +3168,12 @@ sub process_iteration_layer {
     if ( $rOpts->{DEBUG} ) {
         my $debug_file = $self->[_debugfile_stream_]
           || $fileroot . $self->make_file_extension('DEBUG');
+
+        # Do not write through a symbolic link if perltidy made up the name
+        my $no_follow = !$self->[_debugfile_stream_];
         $debugger_object =
-          Perl::Tidy::Debugger->new( $debug_file, $is_encoded_data );
+          Perl::Tidy::Debugger->new( $debug_file, $is_encoded_data,
+            $no_follow );
     }
 
     # make a tee file handle if requested
@@ -3096,7 +3185,12 @@ sub process_iteration_layer {
     {
         $tee_file = $self->[_teefile_stream_]
           || $fileroot . $self->make_file_extension('TEE');
-        $fh_tee = Perl::Tidy::streamhandle( $tee_file, 'w', $is_encoded_data );
+
+        # Do not write through a symbolic link if perltidy made up the name
+        my $no_follow = !$self->[_teefile_stream_];
+        $fh_tee =
+          Perl::Tidy::streamhandle( $tee_file, 'w', $is_encoded_data,
+            $no_follow );
         if ( !$fh_tee ) {
             Warn("couldn't open TEE file $tee_file: $OS_ERROR\n");
         }
