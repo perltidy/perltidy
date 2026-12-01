@@ -1937,8 +1937,12 @@ sub guess_old_indentation_level {
 
         if ($2) { $spaces += length($2) }
 
-        # correct for outdented labels
+        # correct for outdented labels; but a label in the first column was
+        # not outdented, since labels are not outdented at level 0: without
+        # this check, -ci >= -i would give level 1 for a script starting with
+        # a label (git #229)
         if (   $3
+            && $spaces > 0
             && $rOpts_outdent_labels
             && $rOpts_continuation_indentation > 0 )
         {
