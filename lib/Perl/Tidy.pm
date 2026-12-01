@@ -1351,16 +1351,11 @@ EOM
     #     perltidy -b myfile.pl myfile.pl
     # the backup version of the original would be lost.  With -b, the same
     # file given under another name, such as './myfile.pl', or through a
-    # link, is also a duplicate: compare device and inode numbers, where the
-    # system provides them.
+    # link, is also a duplicate (see sub file_identity).
     if ( @Arg_files > 1 ) {
         my %seen = ();
         @Arg_files = grep {
-            my $key = $_;
-            if ($in_place_modify) {
-                my ( $dev, $ino ) = stat($_);
-                if ($ino) { $key = "$dev:$ino" }
-            }
+            my $key = $in_place_modify ? file_identity($_) : $_;
             !$seen{$key}++;
         } @Arg_files;
     }
@@ -2555,18 +2550,17 @@ EOM
 
             # do not overwrite input file with -o, even under another name,
             # such as './myfile.pl', or through a link
-            if (@input_file_stat) {
-                my @output_file_stat = stat($output_file);
-                if (
+            if (
+                @input_file_stat
+                && (
                     $output_file eq $input_file
-                    || (   @output_file_stat
-                        && $output_file_stat[_ino_]
-                        && $output_file_stat[_dev_] == $input_file_stat[_dev_]
-                        && $output_file_stat[_ino_] == $input_file_stat[_ino_] )
-                  )
-                {
-                    Die("Use 'perltidy -b $input_file' to modify in-place\n");
-                }
+                    || ( -e $output_file
+                        && file_identity($output_file) eq
+                        file_identity($input_file) )
+                )
+              )
+            {
+                Die("Use 'perltidy -b $input_file' to modify in-place\n");
             }
         }
         elsif ( $rOpts->{'standard-output'} ) {
@@ -5623,6 +5617,26 @@ EOM
 
     return;
 } ## end sub check_options
+
+sub file_identity {
+
+    my ($file) = @_;
+
+    # Return a string which is the same for two names of the same file, such
+    # as 'myfile.pl' and './myfile.pl': the device and inode numbers where the
+    # system provides them, which also match a link and its target, or else
+    # the absolute path (perl on Windows returned 0 for the inode number
+    # before 5.34).
+    my @file_stat = stat($file);
+    if ( @file_stat && $file_stat[_ino_] ) {
+        return "$file_stat[_dev_]:$file_stat[_ino_]";
+    }
+    my $path = File::Spec->rel2abs($file);
+
+    # file names are not case sensitive on Windows
+    $path = lc($path) if ( $OSNAME eq 'MSWin32' );
+    return $path;
+} ## end sub file_identity
 
 sub find_file_upwards {
 
