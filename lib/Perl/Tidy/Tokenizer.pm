@@ -4294,9 +4294,23 @@ EOM
             }
 
             # Check for extended syntax use of '^' as a prefix in case_match.
-            # We will mark it type 't' (a sigil) (c649):
+            # We will mark it type 't' (a sigil) (c649), but only within the
+            # parens of a 'match' or 'case': elsewhere it is a binary '^', as
+            # in 'print $x ^$y', where a term is expected after '$x' because
+            # it might be a filehandle.
             if ( $next_tok eq '$' && !$use_feature{'nocase_match'} ) {
-                $type = 't';
+                foreach my $depth ( reverse( 1 .. $paren_depth ) ) {
+                    my $paren_type = $rparen_type->[$depth];
+                    if (
+                        defined($paren_type)
+                        && (   $paren_type eq 'match'
+                            || $paren_type eq 'case' )
+                      )
+                    {
+                        $type = 't';
+                        last;
+                    }
+                }
             }
         }
         return;
