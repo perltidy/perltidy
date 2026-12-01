@@ -4576,7 +4576,19 @@ EOM
         #    false if an attribute (continue parsing bareword)
 
         # treat bare word followed by open paren like qw(
-        if ( $next_nonblank_token eq '(' ) {
+        # In a sub declaration, the paren must immediately follow the word:
+        # after a space, as in
+        #    sub f :lvalue ($x) { ... }
+        # it is not an argument list but the sub signature, as for perl.
+        # Other attribute lists are unchanged, for example the parameters in
+        #    ADJUST :params (:$x, :$y) { ... }
+        # for Object::Pad (git #182).
+        if (
+            $next_nonblank_token eq '('
+            && (   $next_tok eq '('
+                || $statement_type !~ /^sub\b/ )
+          )
+        {
 
             # For something like:
             #     : prototype($$)

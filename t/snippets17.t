@@ -1075,7 +1075,7 @@ my $subref = sub ( $cat, $id = do { state $auto_id = 0; $auto_id++ } ) {
 };
 
 # signature and prototype and attribute
-sub foo1 ( $x, $y ) : prototype ( $$ ) : shared { }
+sub foo1 ( $x, $y ) : prototype ($$) : shared { }
 
 sub foo11 ( $thing, % ) { print $thing }
 

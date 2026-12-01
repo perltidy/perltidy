@@ -5316,6 +5316,25 @@ sub set_whitespace_flags {
         return $ws;
     }; ## end $ws_signature_paren = sub
 
+    # function to tell if a paren follows a list of sub attributes
+    my $is_after_attribute_list = sub {
+        my ($jj) = @_;
+
+        # Given:
+        #   $jj = index of a '(' following a word or quote
+        # Return:
+        #   true if the tokens before it are attributes, after a ':' of type
+        #   'A', so that the paren starts a sub signature, as in
+        #     sub f :lvalue :method ($x) { ... }
+        #     sub g :prototype($$) ($x, $y) { ... }
+        foreach my $jp ( reverse( 0 .. $jj - 1 ) ) {
+            my $type_p = $rLL->[$jp]->[_TYPE_];
+            next if ( $type_p eq 'b' || $type_p eq 'w' || $type_p eq 'q' );
+            return $type_p eq 'A';
+        }
+        return;
+    }; ## end $is_after_attribute_list = sub
+
     my $last_token = SPACE;
     my $last_type  = 'b';
 
@@ -5657,6 +5676,16 @@ sub set_whitespace_flags {
                 # At present, the above & block is marked as type L/R so this
                 # case won't go through here.
                 if ( $last_type eq '}' && $last_token ne ')' ) { $ws = WS_YES }
+
+                # A paren after sub attributes starts the signature.  After
+                # an attribute without arguments, the space must remain, or
+                # the paren would become the arguments of the attribute.
+                elsif ( ( $last_type eq 'w' || $last_type eq 'q' )
+                    && $is_after_attribute_list->($j) )
+                {
+                    $ws = $ws_signature_paren->($j);
+                    if ( $last_type eq 'w' ) { $ws = WS_YES }
+                }
 
                 # NOTE: some older versions of Perl had occasional problems if
                 # spaces are introduced between keywords or functions and
