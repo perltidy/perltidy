@@ -93,8 +93,14 @@ t/snippets6.t
 t/snippets7.t
 t/snippets8.t
 t/snippets9.t
+t/test-duplicate-files.t
 t/test-eol.t
 t/test-profile-alias.t
+t/test-guess-log.t
+t/test-undef-source.t
+t/test-file-glob.t
+t/test-html-frames.t
+t/test-label-first-line.t
 t/test.t
 t/test_DEBUG.t
 t/testsa.t
