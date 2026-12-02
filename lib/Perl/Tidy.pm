@@ -881,6 +881,13 @@ sub perltidy {
     $Warn_count  = 0;
     $nag_message = EMPTY_STRING;
 
+    # Use the default values of the special variables which change how lines
+    # are chomped, read and printed, whatever the caller has set, for example
+    # with 'local $/;' to read a whole file before calling perltidy.
+    local $INPUT_RECORD_SEPARATOR  = "\n";     # $/
+    local $OUTPUT_RECORD_SEPARATOR = undef;    # $\
+    local $OUTPUT_FIELD_SEPARATOR  = undef;    # $,
+
     # don't overwrite callers ARGV
     # Localization of @ARGV could be avoided by calling GetOptionsFromArray
     # instead of GetOptions, but that is not available before perl 5.10
