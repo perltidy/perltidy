@@ -324,6 +324,21 @@ EOM
     return $fh;
 } ## end sub streamhandle
 
+sub duplicate_stdout {
+
+    # Return a new handle on the file descriptor of STDOUT, or undef if
+    # STDOUT has no file descriptor (closed, tied or in memory).  STDOUT is
+    # flushed first so that what the caller wrote comes out before.
+    my $fh = eval {
+        my $fileno = fileno(STDOUT);
+        return if ( !defined($fileno) || $fileno < 0 );
+        STDOUT->flush();
+        open( my $dup, '>&', \*STDOUT ) or return;
+        return $dup;
+    };
+    return $fh;
+} ## end sub duplicate_stdout
+
 sub stream_slurp {
 
     my ( $filename, ($timeout_in_seconds) ) = @_;
@@ -886,6 +901,16 @@ sub perltidy {
     # instead of GetOptions, but that is not available before perl 5.10
     local @ARGV   = @ARGV;
     local *STDERR = *STDERR;
+
+    # Write to a duplicate of STDOUT, which has its own layers, so that the
+    # layers set by perltidy for its output do not remain on the caller's
+    # STDOUT (git #225).  If STDOUT cannot be duplicated, for example
+    # because it is closed, tied or in memory, it is used directly.
+    # Only the IO slot is replaced, so that the glob keeps its name: perl
+    # versions before 5.18 look up the handle by name in a method call on
+    # a copy of the glob, as in 'my $fh = *STDOUT; $fh->print(...)'.
+    my $stdout_dup = duplicate_stdout();
+    local *STDOUT = $stdout_dup ? *{$stdout_dup}{IO} : *STDOUT;
 
     if ( my @bad_keys = grep { !exists $defaults{$_} } keys %input_hash ) {
         local $LIST_SEPARATOR = ')(';
