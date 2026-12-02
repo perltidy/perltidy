@@ -101,6 +101,7 @@ t/test-undef-source.t
 t/test-file-glob.t
 t/test-html-frames.t
 t/test-label-first-line.t
+t/test-signature-attributes.t
 t/test.t
 t/test_DEBUG.t
 t/testsa.t
