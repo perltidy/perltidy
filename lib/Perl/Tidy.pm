@@ -111,12 +111,12 @@ use constant {
     _mode_  => 2,    # file mode  (type and permissions)
     _uid_   => 4,    # numeric user ID of file's owner
     _gid_   => 5,    # numeric group ID of file's owner
+    _size_  => 7,    # total size of file, in bytes
     _atime_ => 8,    # last access time in seconds since the epoch
     _mtime_ => 9,    # last modify time in seconds since the epoch
 
 ##  _nlink_   => 3,     # number of (hard) links to the file
 ##  _rdev_    => 6,     # the device identifier (special files only)
-##  _size_    => 7,     # total size of file, in bytes
 ##  _ctime_   => 10,    # inode change time in seconds since the epoch (*)
 ##  _blksize_ => 11,    # preferred I/O size in bytes for interacting with
 ##                      # the file (may vary from file to file)
@@ -4762,6 +4762,15 @@ q(wbb=% + - * / x != == >= <= =~ !~ < > | & = **= += *= &= <<= &&= -= /= |= >>= 
 # This patch was supplied by Jonathan Swartz Nov 2012 and significantly speeds
 # up masontidy (https://metacpan.org/module/masontidy)
 
+# The result also depends on the profile file, which is found from the
+# current directory and from $ENV{PERLTIDY} and $ENV{HOME}, and which may be
+# edited between calls, so these are part of the cache key, and the cache
+# entry is only used if the profile still has the same size and
+# modification time.  (A profile created where none was found is only seen
+# by a new process.)
+# And since the options hash is modified by the caller, each call returns a
+# copy of it (git #224).
+
 my %process_command_line_cache;
 
 sub process_command_line {
@@ -4777,23 +4786,46 @@ sub process_command_line {
 
     my $use_cache = !defined($perltidyrc_stream) && !$dump_options_type;
     if ($use_cache) {
-        my $cache_key = join( chr(28), @ARGV );
-        if ( my $result = $process_command_line_cache{$cache_key} ) {
-            my ( $argv, @retvals ) = @{$result};
-            @ARGV = @{$argv};
-            return @retvals;
+        my @key_parts = ( Cwd::getcwd(), $ENV{PERLTIDY}, $ENV{HOME} );
+        my $cache_key = join(
+            chr(29),
+            join( chr(28), @ARGV ),
+            map { defined($_) ? $_ : EMPTY_STRING } @key_parts
+        );
+        my $result = $process_command_line_cache{$cache_key};
+        if ($result) {
+            my ( $argv, $profile_signature, @retvals ) = @{$result};
+            if ( profile_signature( $retvals[1] ) eq $profile_signature ) {
+                @ARGV = @{$argv};
+                $retvals[0] = { %{ $retvals[0] } };
+                return @retvals;
+            }
         }
-        else {
-            my @retvals = _process_command_line(@q);
-            $process_command_line_cache{$cache_key} = [ \@ARGV, @retvals ]
-              if ( $retvals[0]->{'memoize'} );
-            return @retvals;
+        my @retvals = _process_command_line(@q);
+        if ( $retvals[0]->{'memoize'} ) {
+            $process_command_line_cache{$cache_key} =
+              [ [@ARGV], profile_signature( $retvals[1] ), @retvals ];
+            $retvals[0] = { %{ $retvals[0] } };
         }
+        return @retvals;
     }
     else {
         return _process_command_line(@q);
     }
 } ## end sub process_command_line
+
+sub profile_signature {
+
+    my ($config_file) = @_;
+
+    # Return the size and modification time of the profile file used, as a
+    # string, or an empty string if there is none
+    return EMPTY_STRING if ( !defined($config_file) || ref($config_file) );
+    my @file_stat = stat($config_file);
+    return @file_stat
+      ? "$file_stat[_size_] $file_stat[_mtime_]"
+      : EMPTY_STRING;
+} ## end sub profile_signature
 } ## end closure process_command_line
 
 # (note the underscore here)
