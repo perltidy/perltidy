@@ -4911,7 +4911,7 @@ sub _process_command_line {
                     ( $config_file =~ m{^(.*)\.\.\./(.*)$} ) )
                 {
                     $start_dir = '.' if ( !$start_dir );
-                    $start_dir = Cwd::realpath($start_dir);
+                    $start_dir = real_path_or_undef($start_dir);
                     my $found_file =
                       find_file_upwards( $start_dir, $search_file );
                     if ( defined($found_file) ) {
@@ -5695,26 +5695,44 @@ sub file_identity {
     return $path;
 } ## end sub file_identity
 
+sub real_path_or_undef {
+
+    my ($dir) = @_;
+
+    # Return the real path of directory $dir, or undef if it cannot be
+    # resolved, for example because it does not exist.  Cwd::realpath then
+    # returns undef on most systems, but before perl 5.28, it died where it
+    # is Cwd::fast_abs_path, as on Windows.
+    my $path = eval { Cwd::realpath($dir) };
+    return $path;
+} ## end sub real_path_or_undef
+
 sub find_file_upwards {
 
     my ( $search_dir, $search_file ) = @_;
 
     # This implements the ... upward search for a file
 
-    $search_dir  =~ s{/+$}{};
+    # $search_dir is undefined if real_path_or_undef could not resolve it, for
+    # example because it does not exist
+    return if ( !defined($search_dir) );
+
+    $search_dir =~ s{/+$}{};
+    $search_dir = '/' if ( !length($search_dir) );
     $search_file =~ s{^/+}{};
 
     while (1) {
-        my $try_path = "$search_dir/$search_file";
+        my $try_path =
+          $search_dir eq '/' ? "/$search_file" : "$search_dir/$search_file";
         if ( -f $try_path ) {
             return $try_path;
         }
-        elsif ( $search_dir eq '/' ) {
-            return;
-        }
-        else {
-            $search_dir = dirname($search_dir);
-        }
+
+        # Stop at the root directory, which is its own parent: '/' on Unix,
+        # but also 'C:\' or 'C:/' on Windows
+        my $parent = dirname($search_dir);
+        return if ( $parent eq $search_dir );
+        $search_dir = $parent;
     } ## end while (1)
 
     # This return is for Perl-Critic.
@@ -6086,7 +6104,7 @@ sub find_config_file {
                 ${$rconfig_file_chatter} .=
                   "# Searching Upward: $config_file\n";
                 $start_dir = '.' if ( !$start_dir );
-                $start_dir = Cwd::realpath($start_dir);
+                $start_dir = real_path_or_undef($start_dir);
                 my $found_file = find_file_upwards( $start_dir, $search_file );
                 if ( defined($found_file) ) {
                     $config_file = $found_file;
