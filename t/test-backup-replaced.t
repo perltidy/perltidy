@@ -112,15 +112,18 @@ foreach my $method (qw( copy move )) {
     is( read_file("$dir/other-d-$method"),
         $other, "-bm=$method, input link changed: new target unchanged" );
 
-    # Permissions and modification time of the input file are kept
+    # Permissions and modification time of the input file are kept.  The
+    # mode is compared with the one the file gets, as Windows only keeps
+    # its read-only flag (0640 becomes 0666 there).
     write_file( "$dir/e-$method.pl", $code );
     chmod( oct(640), "$dir/e-$method.pl" ) or die "chmod: $!\n";
+    my $mode  = mode_of("$dir/e-$method.pl");
     my $mtime = time() - 3600;
     utime( $mtime, $mtime, "$dir/e-$method.pl" ) or die "utime: $!\n";
     ( $err, $stderr ) =
       run_perltidy( undef, '-b', "-bm=$method", "$dir/e-$method.pl" );
     is( mode_of("$dir/e-$method.pl"),
-        oct(640), "-bm=$method: permissions of the input file kept" );
+        $mode, "-bm=$method: permissions of the input file kept" );
     is( ( stat("$dir/e-$method.pl.bak") )[9],
         $mtime, "-bm=$method: modification time of the backup kept" );
 }
