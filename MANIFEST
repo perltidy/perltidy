@@ -108,6 +108,7 @@ t/test-profile-search.t
 t/test-stdout-layers.t
 t/test-symlinks.t
 t/test-profile-output.t
+t/test-backup-replaced.t
 t/test.t
 t/test_DEBUG.t
 t/testsa.t
