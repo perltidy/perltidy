@@ -106,17 +106,17 @@ use File::Spec ();
 #    https://perldoc.perl.org/functions/stat
 use constant {
 
+    _dev_   => 0,    # device number of filesystem
+    _ino_   => 1,    # inode number
     _mode_  => 2,    # file mode  (type and permissions)
     _uid_   => 4,    # numeric user ID of file's owner
     _gid_   => 5,    # numeric group ID of file's owner
+    _size_  => 7,    # total size of file, in bytes
     _atime_ => 8,    # last access time in seconds since the epoch
     _mtime_ => 9,    # last modify time in seconds since the epoch
 
-##  _dev_     => 0,     # device number of filesystem
-##  _ino_     => 1,     # inode number
 ##  _nlink_   => 3,     # number of (hard) links to the file
 ##  _rdev_    => 6,     # the device identifier (special files only)
-##  _size_    => 7,     # total size of file, in bytes
 ##  _ctime_   => 10,    # inode change time in seconds since the epoch (*)
 ##  _blksize_ => 11,    # preferred I/O size in bytes for interacting with
 ##                      # the file (may vary from file to file)
@@ -353,11 +353,14 @@ sub stream_slurp {
     # handle a reference
     if ($ref) {
         if ( $ref eq 'ARRAY' ) {
-            my $buf = join( EMPTY_STRING, @{$filename} );
+
+            # undefined lines and strings are treated as empty ones
+            my $buf = join( EMPTY_STRING, grep { defined } @{$filename} );
             $rinput_string = \$buf;
         }
         elsif ( $ref eq 'SCALAR' ) {
-            $rinput_string = $filename;
+            my $buf = EMPTY_STRING;
+            $rinput_string = defined( ${$filename} ) ? $filename : \$buf;
         }
         else {
             if ( $ref->can('getline') ) {
@@ -1356,10 +1359,34 @@ EOM
 
     # Remove duplicate filenames.  Otherwise, for example if the user entered
     #     perltidy -b myfile.pl myfile.pl
-    # the backup version of the original would be lost.
+    # the backup version of the original would be lost.  With -b, the same
+    # file given under another name, such as './myfile.pl', or through a
+    # link, is also a duplicate (see sub file_identity).
     if ( @Arg_files > 1 ) {
         my %seen = ();
-        @Arg_files = grep { !$seen{$_}++ } @Arg_files;
+        @Arg_files = grep {
+            my $key = $in_place_modify ? file_identity($_) : $_;
+            !$seen{$key}++;
+        } @Arg_files;
+    }
+
+    # With -opath, output files are named after the base name of the input
+    # files, so two input files with the same base name in different
+    # directories would have the same output files.  Stop before writing
+    # anything rather than silently overwrite the first results.
+    if ( defined( $rOpts->{'output-path'} ) && @Arg_files > 1 ) {
+        my %input_with_base_name;
+        foreach my $input_file (@Arg_files) {
+            next if ( ref($input_file) || $input_file eq '-' );
+            my ( $base, $path_uu ) = fileparse($input_file);
+            if ( my $other = $input_with_base_name{$base} ) {
+                Die(<<EOM);
+Input files '$other' and '$input_file' would have the same output files
+in the -opath directory; please format them separately
+EOM
+            }
+            $input_with_base_name{$base} = $input_file;
+        }
     }
 
     # If requested, process in order of increasing file size
@@ -2010,10 +2037,10 @@ sub get_decoded_string_buffer {
         if ( $decoder && ref($decoder) ) {
             $encoding_in = $decoder->name;
             if ( $encoding_in ne 'UTF-8' && $encoding_in ne 'utf8' ) {
-                $encoding_in = EMPTY_STRING;
                 $encoding_log_message .= <<EOM;
 Guessed encoding '$encoding_in' is not utf8; no encoding will be used
 EOM
+                $encoding_in = EMPTY_STRING;
             }
             else {
 
@@ -2531,8 +2558,18 @@ EOM
 
             $output_name = $output_file;
 
-            # do not overwrite input file with -o
-            if ( @input_file_stat && ( $output_file eq $input_file ) ) {
+            # do not overwrite input file with -o, even under another name,
+            # such as './myfile.pl', or through a link
+            if (
+                @input_file_stat
+                && (
+                    $output_file eq $input_file
+                    || ( -e $output_file
+                        && file_identity($output_file) eq
+                        file_identity($input_file) )
+                )
+              )
+            {
                 Die("Use 'perltidy -b $input_file' to modify in-place\n");
             }
         }
@@ -3626,12 +3663,34 @@ EOM
 
 sub fileglob_to_re {
 
-    # modified (corrected) from version in find2perl
-    my $x = shift;
-    $x =~ s/([.\/^\$()])/\\$1/g;    # escape special characters
-    $x =~ s/\*/.*/g;                # '*' -> '.*'
-    $x =~ s/\?/./g;                 # '?' -> '.'
-    return "^$x\\z";                # match whole word
+    my ($glob) = @_;
+
+    # Convert a file glob into a regex matching a whole file name:
+    # - '*' matches any string, and '?' any single character;
+    # - '[...]' is a character class, negated by a leading '!' or '^';
+    # - every other character, including '{', '}' and an unmatched '[',
+    #   matches itself.
+    my $re = EMPTY_STRING;
+    while (
+        $glob =~ m{\G(?:
+                (\*)                          # $1 any string
+              | (\?)                          # $2 any character
+              | \[ ([!^]?) ( \]? [^\]]* ) \]  # $3 negation, $4 class
+              | (.)                           # $5 anything else
+            )}gcsx
+      )
+    {
+        if    ( defined($1) ) { $re .= '.*' }
+        elsif ( defined($2) ) { $re .= '.' }
+        elsif ( defined($4) ) {
+            my $negate = $3 ? '^' : EMPTY_STRING;
+            my $class  = $4;
+            $class =~ s/([\\\[\]^])/\\$1/g;
+            $re .= "[$negate$class]";
+        }
+        else { $re .= quotemeta($5) }
+    }
+    return "^$re\\z";
 } ## end sub fileglob_to_re
 
 sub make_logfile_header {
@@ -4710,6 +4769,15 @@ q(wbb=% + - * / x != == >= <= =~ !~ < > | & = **= += *= &= <<= &&= -= /= |= >>= 
 # This patch was supplied by Jonathan Swartz Nov 2012 and significantly speeds
 # up masontidy (https://metacpan.org/module/masontidy)
 
+# The result also depends on the profile file, which is found from the
+# current directory and from $ENV{PERLTIDY} and $ENV{HOME}, and which may be
+# edited between calls, so these are part of the cache key, and the cache
+# entry is only used if the profile still has the same size and
+# modification time.  (A profile created where none was found is only seen
+# by a new process.)
+# And since the options hash is modified by the caller, each call returns a
+# copy of it (git #224).
+
 my %process_command_line_cache;
 
 sub process_command_line {
@@ -4725,23 +4793,46 @@ sub process_command_line {
 
     my $use_cache = !defined($perltidyrc_stream) && !$dump_options_type;
     if ($use_cache) {
-        my $cache_key = join( chr(28), @ARGV );
-        if ( my $result = $process_command_line_cache{$cache_key} ) {
-            my ( $argv, @retvals ) = @{$result};
-            @ARGV = @{$argv};
-            return @retvals;
+        my @key_parts = ( Cwd::getcwd(), $ENV{PERLTIDY}, $ENV{HOME} );
+        my $cache_key = join(
+            chr(29),
+            join( chr(28), @ARGV ),
+            map { defined($_) ? $_ : EMPTY_STRING } @key_parts
+        );
+        my $result = $process_command_line_cache{$cache_key};
+        if ($result) {
+            my ( $argv, $profile_signature, @retvals ) = @{$result};
+            if ( profile_signature( $retvals[1] ) eq $profile_signature ) {
+                @ARGV = @{$argv};
+                $retvals[0] = { %{ $retvals[0] } };
+                return @retvals;
+            }
         }
-        else {
-            my @retvals = _process_command_line(@q);
-            $process_command_line_cache{$cache_key} = [ \@ARGV, @retvals ]
-              if ( $retvals[0]->{'memoize'} );
-            return @retvals;
+        my @retvals = _process_command_line(@q);
+        if ( $retvals[0]->{'memoize'} ) {
+            $process_command_line_cache{$cache_key} =
+              [ [@ARGV], profile_signature( $retvals[1] ), @retvals ];
+            $retvals[0] = { %{ $retvals[0] } };
         }
+        return @retvals;
     }
     else {
         return _process_command_line(@q);
     }
 } ## end sub process_command_line
+
+sub profile_signature {
+
+    my ($config_file) = @_;
+
+    # Return the size and modification time of the profile file used, as a
+    # string, or an empty string if there is none
+    return EMPTY_STRING if ( !defined($config_file) || ref($config_file) );
+    my @file_stat = stat($config_file);
+    return @file_stat
+      ? "$file_stat[_size_] $file_stat[_mtime_]"
+      : EMPTY_STRING;
+} ## end sub profile_signature
 } ## end closure process_command_line
 
 # (note the underscore here)
@@ -4827,7 +4918,7 @@ sub _process_command_line {
                     ( $config_file =~ m{^(.*)\.\.\./(.*)$} ) )
                 {
                     $start_dir = '.' if ( !$start_dir );
-                    $start_dir = Cwd::realpath($start_dir);
+                    $start_dir = real_path_or_undef($start_dir);
                     my $found_file =
                       find_file_upwards( $start_dir, $search_file );
                     if ( defined($found_file) ) {
@@ -5591,26 +5682,64 @@ EOM
     return;
 } ## end sub check_options
 
+sub file_identity {
+
+    my ($file) = @_;
+
+    # Return a string which is the same for two names of the same file, such
+    # as 'myfile.pl' and './myfile.pl': the device and inode numbers where the
+    # system provides them, which also match a link and its target, or else
+    # the absolute path (perl on Windows returned 0 for the inode number
+    # before 5.34).
+    my @file_stat = stat($file);
+    if ( @file_stat && $file_stat[_ino_] ) {
+        return "$file_stat[_dev_]:$file_stat[_ino_]";
+    }
+    my $path = File::Spec->rel2abs($file);
+
+    # file names are not case sensitive on Windows
+    $path = lc($path) if ( $OSNAME eq 'MSWin32' );
+    return $path;
+} ## end sub file_identity
+
+sub real_path_or_undef {
+
+    my ($dir) = @_;
+
+    # Return the real path of directory $dir, or undef if it cannot be
+    # resolved, for example because it does not exist.  Cwd::realpath then
+    # returns undef on most systems, but before perl 5.28, it died where it
+    # is Cwd::fast_abs_path, as on Windows.
+    my $path = eval { Cwd::realpath($dir) };
+    return $path;
+} ## end sub real_path_or_undef
+
 sub find_file_upwards {
 
     my ( $search_dir, $search_file ) = @_;
 
     # This implements the ... upward search for a file
 
-    $search_dir  =~ s{/+$}{};
+    # $search_dir is undefined if real_path_or_undef could not resolve it, for
+    # example because it does not exist
+    return if ( !defined($search_dir) );
+
+    $search_dir =~ s{/+$}{};
+    $search_dir = '/' if ( !length($search_dir) );
     $search_file =~ s{^/+}{};
 
     while (1) {
-        my $try_path = "$search_dir/$search_file";
+        my $try_path =
+          $search_dir eq '/' ? "/$search_file" : "$search_dir/$search_file";
         if ( -f $try_path ) {
             return $try_path;
         }
-        elsif ( $search_dir eq '/' ) {
-            return;
-        }
-        else {
-            $search_dir = dirname($search_dir);
-        }
+
+        # Stop at the root directory, which is its own parent: '/' on Unix,
+        # but also 'C:\' or 'C:/' on Windows
+        my $parent = dirname($search_dir);
+        return if ( $parent eq $search_dir );
+        $search_dir = $parent;
     } ## end while (1)
 
     # This return is for Perl-Critic.
@@ -5694,7 +5823,7 @@ sub expand_command_abbreviations {
             Warn(<<EOM);
 I'm tired. We seem to be in an infinite loop trying to expand aliases.
 Here are the raw options;
-(rraw_options)
+(@{$rraw_options})
 EOM
             my $num = @new_argv;
             if ( $num < 50 ) {
@@ -5982,7 +6111,7 @@ sub find_config_file {
                 ${$rconfig_file_chatter} .=
                   "# Searching Upward: $config_file\n";
                 $start_dir = '.' if ( !$start_dir );
-                $start_dir = Cwd::realpath($start_dir);
+                $start_dir = real_path_or_undef($start_dir);
                 my $found_file = find_file_upwards( $start_dir, $search_file );
                 if ( defined($found_file) ) {
                     $config_file = $found_file;
@@ -6246,6 +6375,9 @@ sub read_config_file {
 
         my $body = $line;
 
+        # set if this line ends an abbreviation definition
+        my $is_abbreviation_end;
+
         # Look for complete or partial abbreviation definition of the form
         #     name { body }   or  name {   or    name { body
         # See rules in perltidy's perldoc page
@@ -6256,7 +6388,13 @@ sub read_config_file {
             # Cannot start new abbreviation unless old abbreviation is complete
             last if ($opening_brace_line);
 
-            $opening_brace_line = $line_no unless ( $body && $body =~ s/\}$// );
+            # A '}' just after an '=' is an option value, as in -kbb=}
+            if ( $body && $body =~ s/(?<!=)\}$// ) {
+                $is_abbreviation_end = 1;
+            }
+            else {
+                $opening_brace_line = $line_no;
+            }
 
             # handle a new alias definition
             if ( $rexpansion->{$name} ) {
@@ -6264,7 +6402,7 @@ sub read_config_file {
                 my @names = sort keys %{$rexpansion};
                 $death_message =
                     "Here is a list of all installed aliases\n(@names)\n"
-                  . "Attempting to redefine alias ($name) in config file $config_file line $INPUT_LINE_NUMBER\n";
+                  . "Attempting to redefine alias ($name) in config file $config_file line $line_no\n";
                 last;
             }
             $rexpansion->{$name} = [];
@@ -6279,10 +6417,12 @@ sub read_config_file {
         }
 
         # Look for abbreviation closing:    body }   or    }
-        elsif ( $line =~ /^(.*)?\}$/ ) {
+        # but not an option value ending in '}', as in -kbb=}
+        elsif ( $line =~ /^(.*)?(?<!=)\}$/ ) {
             $body = $1;
             if ($opening_brace_line) {
-                $opening_brace_line = undef;
+                $opening_brace_line  = undef;
+                $is_abbreviation_end = 1;
             }
             else {
                 $death_message =
@@ -6317,6 +6457,9 @@ EOM
                 push @config_list, @{$rbody_parts};
             }
         }
+
+        # the parameters which follow an abbreviation are not part of it
+        $name = undef if ($is_abbreviation_end);
     }
 
     if ($opening_brace_line) {
