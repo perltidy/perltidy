@@ -231,6 +231,10 @@ redirected to the standard output (see B<-st>), the output will go to
 F<filename.tdy>. [Note: - does not redirect to standard output. Use
 B<-st> instead.]
 
+This parameter is ignored, with a warning, if it is found in a configuration
+file such as F<.perltidyrc>: a configuration file found in the current
+directory could otherwise make perltidy write to any file.
+
 =item   B<-st>,    B<--standard-output>
 
 Perltidy must be able to operate on an arbitrarily large number of files
@@ -279,6 +283,9 @@ If the path contains spaces, it should be placed in quotes.
 
 This parameter will be ignored if output is being directed to standard output,
 or if it is being specified explicitly with the B<--outfile=s> parameter.
+
+Like B<--outfile>, this parameter is ignored, with a warning, if it is found in
+a configuration file.
 
 =item   B<-b>,    B<--backup-and-modify-in-place>
 
@@ -8449,6 +8456,12 @@ For example, suppose the file is F<somefile.pl>.  For C<-bext=old>, a '.' is
 added to give F<somefile.pl.old>.  For C<-bext=.old>, no additional '.' is
 added, so again the backup file is F<somefile.pl.old>.  For C<-bext=~>, no dot
 is added, and the backup file will be F<somefile.pl~>  .
+
+In a configuration file such as F<.perltidyrc>, an extension containing a
+directory separator, C</> or C<\>, is ignored, with a warning: a
+configuration file found in the current directory could otherwise make
+perltidy write to another directory.  A C</> in B<-bext> is not a directory
+separator, as it only asks to delete the backup.
 
 =head1 SWITCHES WHICH MAY BE NEGATED
 

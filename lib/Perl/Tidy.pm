@@ -101,6 +101,21 @@ use IO::File;
 use File::Basename;
 use File::Copy;
 use File::Spec ();
+use Fcntl      ();
+use Errno      ();
+use Config     ();
+
+# Flags and error code used to create output files without following a
+# symbolic link; O_NOFOLLOW and ELOOP do not exist on all systems.
+use constant O_NOFOLLOW_FLAG => eval { Fcntl::O_NOFOLLOW() } || 0;
+use constant ELOOP_ERRNO     => eval { Errno::ELOOP() }      || 0;
+
+# chmod, chown and utime can change a file through a handle open on it,
+# instead of its name, where the system has fchmod, fchown and futimes.
+use constant FILE_HANDLE_CHANGES => ( $] >= 5.010
+      && $Config::Config{d_fchmod}
+      && $Config::Config{d_fchown}
+      && $Config::Config{d_futimes} ) ? 1 : 0;
 
 # perl stat function index names, based on
 #    https://perldoc.perl.org/functions/stat
@@ -176,12 +191,14 @@ EOM
 
 sub streamhandle {
 
-    my ( $filename, $mode, ($is_encoded_data) ) = @_;
+    my ( $filename, $mode, ($is_encoded_data), ($no_follow) ) = @_;
 
     # Given:
     #   $filename
     #   $mode = 'r' or 'w' (only 'w' is used now, see note below)
     #   $is_encoded_data (optional flag)
+    #   $no_follow (optional flag): if true, a named file is opened for
+    #     writing with sub open_nofollow, which refuses symbolic links
 
     # Create an object which:
     #   has a 'getline' method if mode='r', and
@@ -281,6 +298,9 @@ EOM
         if ( $filename eq '-' ) {
             $New = sub { $mode eq 'w' ? *STDOUT : *STDIN }
         }
+        elsif ( $no_follow && $mode eq 'w' ) {
+            $New = sub { open_nofollow($filename) };
+        }
         else {
             $New = sub { IO::File->new( $filename, $mode ) };
         }
@@ -339,13 +359,131 @@ sub duplicate_stdout {
     return $fh;
 } ## end sub duplicate_stdout
 
+sub open_nofollow {
+
+    my ($filename) = @_;
+
+    # Open $filename for writing, creating it or truncating it, but never
+    # write through a symbolic link.  This is used for the output files
+    # whose names perltidy makes up itself (.tdy, .bak, .ERR, .LOG, ...):
+    # a symbolic link with such a name, planted in a shared or untrusted
+    # directory, must not redirect the output to another file (see
+    # CVE-2016-10374).
+
+    # Given:
+    #   $filename = name of the file to open
+    # Return:
+    #   an IO::File object, or
+    #   undef, with $OS_ERROR set, if the file cannot be opened
+
+    if ( -l $filename ) {
+        $OS_ERROR = ELOOP_ERRNO;
+        return;
+    }
+
+    # Where available, O_NOFOLLOW also catches a symbolic link created
+    # between the above test and the open.
+    my $flags =
+      Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_TRUNC() | O_NOFOLLOW_FLAG;
+    return IO::File->new( $filename, $flags, oct(666) );
+} ## end sub open_nofollow
+
+sub create_new_file {
+
+    my ($filename) = @_;
+
+    # Create $filename for writing.  It must not exist: perltidy has just
+    # removed or renamed it, so whatever is there now, such as a symbolic
+    # or hard link to another file, was put there by someone else and is
+    # not written to.  The new file is only readable by its owner until
+    # it gets the permissions of the input file.
+
+    # Given:
+    #   $filename = name of the file to create
+    # Return:
+    #   an IO::File object, or
+    #   undef, with $OS_ERROR set, if the file cannot be created
+
+    my $flags = Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL();
+    return IO::File->new( $filename, $flags, oct(600) );
+} ## end sub create_new_file
+
+sub copy_to_new_file {
+
+    my ( $fh_from, $to_file ) = @_;
+
+    # Copy the file open on handle $fh_from to the new file $to_file,
+    # created with sub create_new_file.  Return the handle on $to_file,
+    # still open so that its permissions can be set through it.
+    # Die on any error.
+    my $fh = create_new_file($to_file);
+    if ( !$fh ) {
+        Die("unable to create backup file '$to_file': $OS_ERROR\n");
+    }
+    binmode $fh;
+    binmode $fh_from;
+    File::Copy::copy( $fh_from, $fh )
+      or Die("File::Copy failed trying to backup source: $OS_ERROR\n");
+    return $fh;
+} ## end sub copy_to_new_file
+
+sub open_input_again {
+
+    my ( $input_file, $rinput_file_stat ) = @_;
+
+    # Open the input file again, for reading and writing, for the -b
+    # option.  Its directory may be writable by someone else, who could
+    # have replaced it, for instance with a symbolic link to another file,
+    # while it was being formatted: check that it is still the file which
+    # was read, so that the backup is copied from it and the formatted
+    # code written to it, and to no other file.  An input file which is
+    # a symbolic link is followed, as its target is the file which was
+    # read.
+
+    # Given:
+    #   $input_file       = name of the input file
+    #   $rinput_file_stat = ref to the result of stat() on the file read
+    # Return:
+    #   an IO::File object
+    # Die on any error.
+
+    my $fh = IO::File->new( $input_file, '+<' );
+    if ( !$fh ) {
+        Die(
+"problem re-opening $input_file for write for -b option; check file and directory permissions: $OS_ERROR\n"
+        );
+    }
+    my @file_stat = stat($fh);
+    if ( !same_file( \@file_stat, $rinput_file_stat ) ) {
+        Die(
+"'$input_file' was replaced by another file while being formatted; not modified\n"
+        );
+    }
+    return $fh;
+} ## end sub open_input_again
+
+sub same_file {
+
+    my ( $rstat_1, $rstat_2 ) = @_;
+
+    # Return true if two results of stat() are for the same file: the same
+    # device and inode numbers, if the system provides them (perl on
+    # Windows returned 0 for the inode number before 5.34).
+    return   if ( !@{$rstat_1}       || !@{$rstat_2} );
+    return 1 if ( !$rstat_1->[_ino_] || !$rstat_2->[_ino_] );
+    return $rstat_1->[_dev_] eq $rstat_2->[_dev_]
+      && $rstat_1->[_ino_] eq $rstat_2->[_ino_];
+} ## end sub same_file
+
 sub stream_slurp {
 
-    my ( $filename, ($timeout_in_seconds) ) = @_;
+    my ( $filename, ($timeout_in_seconds), ($rfile_stat) ) = @_;
 
     # Given:
     #   $filename
     #   $timeout_in_seconds (optional timeout, in seconds)
+    #   $rfile_stat (optional array ref): if given, set to the result of
+    #     stat() on the file read, if $filename is the name of a file
 
     # Read the text in $filename and
     # return:
@@ -427,6 +565,7 @@ EOM
             if ( open( my $fh, '<', $filename ) ) {
                 local $INPUT_RECORD_SEPARATOR = undef;
                 my $buf = <$fh>;
+                @{$rfile_stat} = stat($fh) if ($rfile_stat);
                 $fh->close() or Warn("Cannot close $filename\n");
                 $rinput_string = \$buf;
             }
@@ -1616,11 +1755,43 @@ sub check_in_place_modify {
     return ( $in_place_modify, $backup_extension, $delete_backup );
 } ## end sub check_in_place_modify
 
+sub rewrite_input_file {
+
+    my ( $self, $fh, $input_file, $routput_string ) = @_;
+
+    # Replace the contents of the input file, open on handle $fh, with the
+    # formatted code in $routput_string, a SCALAR ref.  The handle is left
+    # open.  Die on any error.
+    if ( !seek( $fh, 0, 0 ) || !truncate( $fh, 0 ) ) {
+        Die("cannot truncate '$input_file' for -b option: $OS_ERROR\n");
+    }
+
+    if ( $self->[_is_encoded_data_] ) { binmode $fh, ":raw:encoding(UTF-8)" }
+    else                              { binmode $fh }
+
+    # output must be SCALAR ref..
+    if ( ref($routput_string) eq 'SCALAR' ) {
+        $fh->print( ${$routput_string} )
+          or Die("cannot print to '$input_file' with -b option: $OS_ERROR\n");
+    }
+
+    # Error if anything else ...
+    else {
+        my $ref = ref($routput_string);
+        Die(<<EOM);
+Programming error: unable to print to '$input_file' with -b option:
+unexpected ref type '$ref'; expecting 'ARRAY' or 'SCALAR'
+EOM
+    }
+    return;
+} ## end sub rewrite_input_file
+
 sub backup_method_copy {
 
-    my ( $self, $input_file, $routput_string, $backup_extension,
-        $delete_backup )
-      = @_;
+    my (
+        $self,             $input_file,    $routput_string,
+        $backup_extension, $delete_backup, $rinput_file_stat
+    ) = @_;
 
     # Handle the -b (--backup-and-modify-in-place) option with -bm='copy':
     # - First copy $input file to $backup_name.
@@ -1630,6 +1801,7 @@ sub backup_method_copy {
     # NOTES:
     # - Die immediately on any error.
     # - $routput_string is a SCALAR ref
+    # - $rinput_file_stat is a ref to the result of stat() on the file read
 
     my $backup_file = $input_file . $backup_extension;
 
@@ -1642,7 +1814,14 @@ sub backup_method_copy {
         );
     }
 
-    if ( -f $backup_file ) {
+    # Open the input file again, checking that it is still the file read.
+    # The backup is copied from this handle, and the formatted output is
+    # written to it.
+    my $fh_input        = open_input_again( $input_file, $rinput_file_stat );
+    my @input_file_stat = stat($fh_input);
+
+    # Remove any old backup, including a symbolic link
+    if ( -f $backup_file || -l $backup_file ) {
         unlink($backup_file)
           or Die(
 "unable to remove previous '$backup_file' for -b option; check permissions: $OS_ERROR\n"
@@ -1650,62 +1829,25 @@ sub backup_method_copy {
     }
 
     # Copy input file to backup
-    File::Copy::copy( $input_file, $backup_file )
-      or Die("File::Copy failed trying to backup source: $OS_ERROR");
+    my $fh_backup = copy_to_new_file( $fh_input, $backup_file );
 
-    # set permissions of the backup file to match the input file
-    my @input_file_stat = stat($input_file);
+    # set permissions of the backup file to match the input file, and its
+    # modification time to the original value (rt#145999)
     my $in_place_modify = 1;
-    $self->set_output_file_permissions( $backup_file, \@input_file_stat,
-        $in_place_modify );
+    my $rtimes          = [ @input_file_stat[ _atime_, _mtime_ ] ];
+    $self->close_output_file( $fh_backup, $backup_file, \@input_file_stat,
+        $in_place_modify, $rtimes );
 
-    # set the modification time of the copy to the original value (rt#145999)
-    my ( $read_time, $write_time ) = @input_file_stat[ _atime_, _mtime_ ];
-    if ( defined($write_time) ) {
-        utime( $read_time, $write_time, $backup_file )
-          || Warn("error setting mtime for backup file '$backup_file'\n");
-    }
-
-    # Open the original input file for writing ... opening with ">" will
-    # truncate the existing data.
-    open( my $fout, ">", $input_file )
-      or Die(
-"problem re-opening $input_file for write for -b option; check file and directory permissions: $OS_ERROR\n"
-      );
-
-    if ( $self->[_is_encoded_data_] ) { binmode $fout, ":raw:encoding(UTF-8)" }
-    else                              { binmode $fout }
-
-    # Now copy the formatted output to it..
-    # output must be SCALAR ref..
-    if ( ref($routput_string) eq 'SCALAR' ) {
-        $fout->print( ${$routput_string} )
-          or Die("cannot print to '$input_file' with -b option: $OS_ERROR\n");
-    }
-
-    # Error if anything else ...
-    else {
-        my $ref = ref($routput_string);
-        Die(<<EOM);
-Programming error: unable to print to '$input_file' with -b option:
-unexpected ref type '$ref'; expecting 'ARRAY' or 'SCALAR'
-EOM
-    }
-
-    $fout->close()
-      or Die("cannot close '$input_file' with -b option: $OS_ERROR\n");
+    # Now copy the formatted output to the input file..
+    $self->rewrite_input_file( $fh_input, $input_file, $routput_string );
 
     # Set permissions of the output file to match the input file. This is
     # necessary even if the inode remains unchanged because suid/sgid bits may
-    # have been reset.
-    $self->set_output_file_permissions( $input_file, \@input_file_stat,
-        $in_place_modify );
-
-    # Keep original modification time if no change (rt#145999)
-    if ( !$self->[_input_output_difference_] && defined($write_time) ) {
-        utime( $read_time, $write_time, $input_file )
-          || Warn("error setting mtime for '$input_file'\n");
-    }
+    # have been reset.  Keep original modification time if no change
+    # (rt#145999).
+    $self->close_output_file( $fh_input, $input_file, \@input_file_stat,
+        $in_place_modify,
+        $self->[_input_output_difference_] ? undef : $rtimes );
 
     #---------------------------------------------------------
     # remove the original file for in-place modify as follows:
@@ -1759,9 +1901,10 @@ EOM
 
 sub backup_method_move {
 
-    my ( $self, $input_file, $routput_string, $backup_extension,
-        $delete_backup )
-      = @_;
+    my (
+        $self,             $input_file,    $routput_string,
+        $backup_extension, $delete_backup, $rinput_file_stat
+    ) = @_;
 
     # Handle the -b (--backup-and-modify-in-place) option with -bm='move':
     # - First move $input file to $backup_name.
@@ -1771,6 +1914,7 @@ sub backup_method_move {
     # NOTES:
     # - Die immediately on any error.
     # - $routput_string is a SCALAR ref
+    # - $rinput_file_stat is a ref to the result of stat() on the file read
     # - $input_file permissions will be set by sub set_output_file_permissions
 
     my $backup_name = $input_file . $backup_extension;
@@ -1783,67 +1927,65 @@ sub backup_method_move {
             "problem with -b backing up input file '$input_file': not a file\n"
         );
     }
-    if ( -f $backup_name ) {
+
+    # A symbolic link input file is copied to the backup and written
+    # through, as documented: open it again now, checking that its target
+    # is still the file which was read.
+    my $input_is_link = -l $input_file;
+    my $fout;
+    my @input_file_stat;
+    if ($input_is_link) {
+        $fout            = open_input_again( $input_file, $rinput_file_stat );
+        @input_file_stat = stat($fout);
+    }
+    else {
+        @input_file_stat = @{$rinput_file_stat};
+    }
+
+    # Remove any old backup, including a symbolic link
+    if ( -f $backup_name || -l $backup_name ) {
         unlink($backup_name)
           or Die(
 "unable to remove previous '$backup_name' for -b option; check permissions: $OS_ERROR\n"
           );
     }
 
-    my @input_file_stat = stat($input_file);
-
     # backup the input file
     # we use copy for symlinks, move for regular files
-    if ( -l $input_file ) {
-        File::Copy::copy( $input_file, $backup_name )
-          or Die("File::Copy failed trying to backup source: $OS_ERROR");
+    if ($input_is_link) {
+        my $fh_backup = copy_to_new_file( $fout, $backup_name );
+        $fh_backup->close()
+          or Die("cannot close backup file '$backup_name': $OS_ERROR\n");
     }
     else {
         rename( $input_file, $backup_name )
           or Die(
 "problem renaming $input_file to $backup_name for -b option: $OS_ERROR\n"
           );
-    }
 
-    # Open a file with the original input file name for writing ...
-    open( my $fout, ">", $input_file )
-      or Die(
+        # Create a new file with the original input file name, which must
+        # not exist: a symbolic or hard link put there after the rename is
+        # not written through.
+        $fout = create_new_file($input_file);
+        if ( !$fout ) {
+            Die(
 "problem re-opening $input_file for write for -b option; check file and directory permissions: $OS_ERROR\n"
-      );
-
-    if ( $self->[_is_encoded_data_] ) { binmode $fout, ":raw:encoding(UTF-8)" }
-    else                              { binmode $fout }
+            );
+        }
+    }
 
     # Now copy the formatted output to it..
-    # output must be SCALAR ref..
-    if ( ref($routput_string) eq 'SCALAR' ) {
-        $fout->print( ${$routput_string} )
-          or Die("cannot print to '$input_file' with -b option: $OS_ERROR\n");
-    }
+    $self->rewrite_input_file( $fout, $input_file, $routput_string );
 
-    # Error if anything else ...
-    else {
-        my $ref = ref($routput_string);
-        Die(<<EOM);
-Programming error: unable to print to '$input_file' with -b option:
-unexpected ref type '$ref'; expecting 'ARRAY' or 'SCALAR'
-EOM
-    }
-
-    $fout->close()
-      or Die("cannot close '$input_file' with -b option: $OS_ERROR\n");
-
-    # set permissions of the output file to match the input file
+    # set permissions of the output file to match the input file, and keep
+    # original modification time if no change (rt#145999)
     my $in_place_modify = 1;
-    $self->set_output_file_permissions( $input_file, \@input_file_stat,
-        $in_place_modify );
-
-    # Keep original modification time if no change (rt#145999)
-    my ( $read_time, $write_time ) = @input_file_stat[ _atime_, _mtime_ ];
-    if ( !$self->[_input_output_difference_] && defined($write_time) ) {
-        utime( $read_time, $write_time, $input_file )
-          || Warn("error setting mtime for '$input_file'\n");
-    }
+    my $rtimes =
+      $self->[_input_output_difference_]
+      ? undef
+      : [ @input_file_stat[ _atime_, _mtime_ ] ];
+    $self->close_output_file( $fout, $input_file, \@input_file_stat,
+        $in_place_modify, $rtimes );
 
     #---------------------------------------------------------
     # remove the original file for in-place modify as follows:
@@ -1891,7 +2033,8 @@ use constant OCT_600  => oct(600);     # Owner RW permission
 
 sub set_output_file_permissions {
 
-    my ( $self, $output_file, $rinput_file_stat, $in_place_modify ) = @_;
+    my ( $self, $output_file, $rinput_file_stat, $in_place_modify, ($file) ) =
+      @_;
 
     # Set the permissions for the output file
 
@@ -1899,10 +2042,14 @@ sub set_output_file_permissions {
     #  $output_file      = the file whose permissions we will set
     #  $rinput_file_stat = the result of stat($input_file)
     #  $in_place_modify  = true if --backup-and-modify-in-place is set
+    #  $file (optional)  = a handle open on $output_file, through which it
+    #                      is changed, or else its name
+
+    $file = $output_file if ( !defined($file) );
 
     my ( $mode_i, $uid_i, $gid_i ) =
       @{$rinput_file_stat}[ _mode_, _uid_, _gid_ ];
-    my ( $uid_o, $gid_o ) = ( stat($output_file) )[ _uid_, _gid_ ];
+    my ( $uid_o, $gid_o ) = ( stat($file) )[ _uid_, _gid_ ];
     my $input_file_permissions  = $mode_i & OCT_7777;
     my $output_file_permissions = $input_file_permissions;
 
@@ -1913,7 +2060,7 @@ sub set_output_file_permissions {
         # in -b mode.  Note: chown returns number of files
         # successfully changed.
         if ( $in_place_modify
-            && chown( $uid_i, $gid_i, $output_file ) )
+            && chown( $uid_i, $gid_i, $file ) )
         {
             # owner/group successfully changed
         }
@@ -1947,7 +2094,7 @@ sub set_output_file_permissions {
         $output_file_permissions |= OCT_600;
     }
 
-    if ( !chmod( $output_file_permissions, $output_file ) ) {
+    if ( !chmod( $output_file_permissions, $file ) ) {
 
         # couldn't change file permissions
         my $operm = sprintf( "%04o", $output_file_permissions );
@@ -1958,15 +2105,67 @@ sub set_output_file_permissions {
     return;
 } ## end sub set_output_file_permissions
 
+sub close_output_file {
+
+    my ( $self, $fh, $output_file, $rinput_file_stat, $in_place_modify,
+        $rtimes )
+      = @_;
+
+    # Close the handle $fh, open for writing on $output_file, after giving
+    # the file the permissions and owner of the input file and, if asked,
+    # new access and modification times.  Where the system allows it, the
+    # file is changed through $fh, so that nothing put in place of
+    # $output_file since its opening, such as a symbolic link to another
+    # file, is changed instead.  Otherwise, it is changed through its name,
+    # once closed.
+
+    # Given:
+    #  $fh               = a handle open for writing on $output_file
+    #  $output_file      = the name of the file
+    #  $rinput_file_stat = ref to the result of stat() on the input file,
+    #                      or undef to leave permissions and owner alone
+    #  $in_place_modify  = true if --backup-and-modify-in-place is set
+    #  $rtimes           = ref to [ access time, modification time ], or
+    #                      undef to leave them alone
+    # Die on any error.
+
+    my $file = $output_file;
+    if (FILE_HANDLE_CHANGES) {
+        $fh->flush()
+          or Die("cannot write to '$output_file': $OS_ERROR\n");
+        $file = $fh;
+    }
+    else {
+        $fh->close() or Die("cannot close '$output_file': $OS_ERROR\n");
+    }
+
+    if ($rinput_file_stat) {
+        $self->set_output_file_permissions( $output_file, $rinput_file_stat,
+            $in_place_modify, $file );
+    }
+
+    if ( $rtimes && defined( $rtimes->[1] ) ) {
+        utime( @{$rtimes}, $file )
+          or Warn("error setting mtime for '$output_file'\n");
+    }
+
+    if (FILE_HANDLE_CHANGES) {
+        $fh->close() or Die("cannot close '$output_file': $OS_ERROR\n");
+    }
+    return;
+} ## end sub close_output_file
+
 sub get_decoded_string_buffer {
 
-    my ( $self, $input_file, $display_name ) = @_;
+    my ( $self, $input_file, $display_name, $rinput_file_stat ) = @_;
 
     # Decode the input buffer from utf8 if necessary or requested
 
     # Given:
     #   $input_file   = the input file or stream
     #   $display_name = its name to use in error messages
+    #   $rinput_file_stat = array ref, set to the result of stat() on the
+    #                       file read, if $input_file is a file name
 
     # Set $self->[_line_separator_], and
 
@@ -1982,7 +2181,8 @@ sub get_decoded_string_buffer {
     my $rOpts = $self->[_rOpts_];
 
     my $rinput_string =
-      stream_slurp( $input_file, $rOpts->{'timeout-in-seconds'} );
+      stream_slurp( $input_file, $rOpts->{'timeout-in-seconds'},
+        $rinput_file_stat );
     return unless ( defined($rinput_string) );
 
     # Note that we could have a zero size input string here if it
@@ -2517,10 +2717,16 @@ EOM
             $encoding_log_message,
             $length_function,
 
-        ) = $self->get_decoded_string_buffer( $input_file, $display_name );
+        ) = $self->get_decoded_string_buffer( $input_file, $display_name,
+            \my @read_file_stat );
 
         # Skip this file on any error
         next if ( !defined($rinput_string) );
+
+        # From now on, use the status of the file which was actually read:
+        # with -b, perltidy checks that it is still the same file before
+        # writing to it (see sub open_input_again).
+        @input_file_stat = @read_file_stat if (@read_file_stat);
 
         # If we are formatting a named file, skip if it looks like a markup
         # language.  Do not do this for a non-named file (it could be a glob
@@ -2659,9 +2865,12 @@ EOM
 
         # The logger object handles warning messages, logfile messages,
         # and can supply basic run information to lower level routines.
+        # It does not write the log file through a symbolic link if perltidy
+        # made up its name.
         my $logger_object = Perl::Tidy::Logger->new(
             rOpts           => $rOpts,
             log_file        => $log_file,
+            log_no_follow   => !$logfile_stream,
             warning_file    => $warning_file,
             fh_stderr       => $fh_stderr,
             display_name    => $display_name,
@@ -2759,8 +2968,8 @@ sub write_tidy_output {
             #-------------------------------------------------------------
             if ( defined($backup_method) && $backup_method eq 'copy' ) {
                 $self->backup_method_copy(
-                    $input_file,       $routput_string,
-                    $backup_extension, $delete_backup
+                    $input_file,    $routput_string, $backup_extension,
+                    $delete_backup, $rinput_file_stat
                 );
             }
 
@@ -2770,8 +2979,8 @@ sub write_tidy_output {
             #-------------------------------------------------------------
             else {
                 $self->backup_method_move(
-                    $input_file,       $routput_string,
-                    $backup_extension, $delete_backup
+                    $input_file,    $routput_string, $backup_extension,
+                    $delete_backup, $rinput_file_stat
                 );
             }
         }
@@ -2805,23 +3014,30 @@ sub write_tidy_output {
         # PATH 3b: output to a named file
         #--------------------------------
         else {
-            if ( open( my $fh, '>', $output_file ) ) {
-                if ($is_encoded_data) { binmode $fh, ":raw:encoding(UTF-8)" }
-                else                  { binmode $fh }
-                $fh->print( ${$routput_string} );
-                $fh->close() or Die("Cannot close '$output_file': $OS_ERROR\n");
-            }
-            else {
+
+            # Do not write through a symbolic link if perltidy made up the
+            # name of the output file, which is then the only case where
+            # an output extension is set.  A name given by the user with
+            # -o or the destination parameter may be a symbolic link.
+            my $fh =
+              defined( $self->[_actual_output_extension_] )
+              ? open_nofollow($output_file)
+              : IO::File->new( $output_file, 'w' );
+            if ( !$fh ) {
                 Die("Cannot open $output_file to write: $OS_ERROR\n");
             }
+            if ($is_encoded_data) { binmode $fh, ":raw:encoding(UTF-8)" }
+            else                  { binmode $fh }
+            $fh->print( ${$routput_string} );
 
             # set output file ownership and permissions if appropriate
-            if ( $output_file && -f $output_file && !-l $output_file ) {
-                if ( @{$rinput_file_stat} ) {
-                    $self->set_output_file_permissions( $output_file,
-                        \@{$rinput_file_stat}, $in_place_modify );
-                }
-            }
+            my $set_permissions =
+                 @{$rinput_file_stat}
+              && -f $fh
+              && !-l $output_file;
+            $self->close_output_file( $fh, $output_file,
+                $set_permissions ? $rinput_file_stat : undef,
+                $in_place_modify );
         }
 
         # Save diagnostic info
@@ -3083,8 +3299,12 @@ sub process_iteration_layer {
     if ( $rOpts->{DEBUG} ) {
         my $debug_file = $self->[_debugfile_stream_]
           || $fileroot . $self->make_file_extension('DEBUG');
+
+        # Do not write through a symbolic link if perltidy made up the name
+        my $no_follow = !$self->[_debugfile_stream_];
         $debugger_object =
-          Perl::Tidy::Debugger->new( $debug_file, $is_encoded_data );
+          Perl::Tidy::Debugger->new( $debug_file, $is_encoded_data,
+            $no_follow );
     }
 
     # make a tee file handle if requested
@@ -3096,7 +3316,12 @@ sub process_iteration_layer {
     {
         $tee_file = $self->[_teefile_stream_]
           || $fileroot . $self->make_file_extension('TEE');
-        $fh_tee = Perl::Tidy::streamhandle( $tee_file, 'w', $is_encoded_data );
+
+        # Do not write through a symbolic link if perltidy made up the name
+        my $no_follow = !$self->[_teefile_stream_];
+        $fh_tee =
+          Perl::Tidy::streamhandle( $tee_file, 'w', $is_encoded_data,
+            $no_follow );
         if ( !$fh_tee ) {
             Warn("couldn't open TEE file $tee_file: $OS_ERROR\n");
         }
@@ -5145,10 +5370,19 @@ EOM
                 #  dump-block-types,                'dbt',   '=s' );
                 #  dump-keyword-usage-list,         'dkul',  '=s' );
 
+                # The options which choose where the output goes are ignored
+                # too: a config file found in the current directory, which may
+                # come with code from someone else, could otherwise make
+                # perltidy write to any file.
+                #  outfile
+                #  output-path
+
                 foreach my $cmd (
                     @dump_commands,
                     qw{
                     help
+                    outfile
+                    output-path
                     stylesheet
                     version
                     }
@@ -5157,6 +5391,33 @@ EOM
                     if ( defined( $Opts{$cmd} ) ) {
                         delete $Opts{$cmd};
                         Warn("ignoring --$cmd in config file: $config_file\n");
+                    }
+                }
+
+                # For the same reason, a file extension must not contain a
+                # directory separator in a config file: with an extension
+                # such as '_/../.git/config', and a directory 'file.pl_',
+                # 'perltidy file.pl' would write to .git/config.  A '/' in
+                # --backup-file-extension only asks to delete the backup.
+                foreach my $cmd (
+                    qw{
+                    backup-file-extension
+                    html-src-extension
+                    html-toc-extension
+                    output-file-extension
+                    }
+                  )
+                {
+                    my $extension = $Opts{$cmd};
+                    next if ( !defined($extension) );
+                    if ( $cmd eq 'backup-file-extension' ) {
+                        $extension =~ s{/}{}g;
+                    }
+                    if ( $extension =~ m{[/\\]} ) {
+                        delete $Opts{$cmd};
+                        Warn(
+"ignoring --$cmd with a directory separator in config file: $config_file\n"
+                        );
                     }
                 }
             }
