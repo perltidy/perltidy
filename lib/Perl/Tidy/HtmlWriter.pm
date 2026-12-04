@@ -26,7 +26,7 @@ my @unique_hash_keys_uu = qw(use-pod-formatter);
 # class variables
 my (
 
-    # INITIALIZER: BEGIN block
+    # INITIALIZER: sub check_options
     $missing_html_entities,
 
     # INITIALIZER: sub load_pod_formatter
@@ -46,19 +46,6 @@ my (
     $log_message,
 
 );
-
-# replace unsafe characters with HTML entity representation if HTML::Entities
-# is available
-#{ eval "use HTML::Entities"; $missing_html_entities = $@; }
-
-BEGIN {
-
-    $missing_html_entities = EMPTY_STRING;
-    if ( !eval { require HTML::Entities; 1 } ) {
-        $missing_html_entities = $EVAL_ERROR ? $EVAL_ERROR : 1;
-    }
-
-} ## end BEGIN
 
 sub AUTOLOAD {
 
@@ -543,6 +530,13 @@ sub check_options {
     # This will be called once after options have been parsed
     # Note that we are defining the package variable $rOpts here:
     ( my $class, $rOpts ) = @_;
+
+    # replace unsafe characters with HTML entity representation if
+    # HTML::Entities is available; it is loaded only for html output
+    $missing_html_entities = EMPTY_STRING;
+    if ( !eval { require HTML::Entities; 1 } ) {
+        $missing_html_entities = $EVAL_ERROR ? $EVAL_ERROR : 1;
+    }
 
     # X11 color names for default settings that seemed to look ok
     # (these color names are only used for programming clarity; the hex
@@ -1120,8 +1114,8 @@ sub pod_to_html_old {
     # Pod::Simple formatters instead. These formatters do not require temp
     # files.  So this routine will not normally be used, unless specifically
     # requested with the -ups flag, or if running on perl-5.8.x. (c539).
-    use File::Path qw();
-    use File::Temp qw();
+    require File::Path;
+    require File::Temp;
     my ( $fh_tmp, $tmpfile ) = File::Temp::tempfile( UNLINK => 1 );
     if ( !$fh_tmp ) {
         Perl::Tidy::Warn(
