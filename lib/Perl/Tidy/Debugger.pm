@@ -16,10 +16,16 @@ use constant SPACE        => q{ };
 
 sub new {
 
-    my ( $class, $filename, $is_encoded_data ) = @_;
+    my ( $class, $filename, $is_encoded_data, $no_follow ) = @_;
+
+    # Given:
+    #   $filename = name of the .DEBUG file, or a stream
+    #   $is_encoded_data = true if the output must be encoded
+    #   $no_follow = true to refuse a symbolic link for a named file
 
     return bless {
         _debug_file        => $filename,
+        _no_follow         => $no_follow,
         _debug_file_opened => 0,
         _fh                => undef,
         _is_encoded_data   => $is_encoded_data,
@@ -31,9 +37,12 @@ sub really_open_debug_file {
     my $self            = shift;
     my $debug_file      = $self->{_debug_file};
     my $is_encoded_data = $self->{_is_encoded_data};
-    my $fh = Perl::Tidy::streamhandle( $debug_file, 'w', $is_encoded_data );
+    my $no_follow       = $self->{_no_follow};
+    my $fh =
+      Perl::Tidy::streamhandle( $debug_file, 'w', $is_encoded_data,
+        $no_follow );
     if ( !$fh ) {
-        Perl::Tidy::Warn("can't open debug file '$debug_file'\n");
+        Perl::Tidy::Die("can't open debug file '$debug_file': $OS_ERROR\n");
     }
     $self->{_debug_file_opened} = 1;
     $self->{_fh}                = $fh;

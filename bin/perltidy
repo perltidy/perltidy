@@ -231,6 +231,10 @@ redirected to the standard output (see B<-st>), the output will go to
 F<filename.tdy>. [Note: - does not redirect to standard output. Use
 B<-st> instead.]
 
+This parameter is ignored, with a warning, if it is found in a configuration
+file such as F<.perltidyrc>: a configuration file found in the current
+directory could otherwise make perltidy write to any file.
+
 =item   B<-st>,    B<--standard-output>
 
 Perltidy must be able to operate on an arbitrarily large number of files
@@ -279,6 +283,9 @@ If the path contains spaces, it should be placed in quotes.
 
 This parameter will be ignored if output is being directed to standard output,
 or if it is being specified explicitly with the B<--outfile=s> parameter.
+
+Like B<--outfile>, this parameter is ignored, with a warning, if it is found in
+a configuration file.
 
 =item   B<-b>,    B<--backup-and-modify-in-place>
 
@@ -730,18 +737,18 @@ Unicode::GCString is used.
 =item B<-ole=s>,  B<--output-line-ending=s>
 
 where s=C<win>, C<dos>, C<unix>, or C<mac>.  This flag tells perltidy
-to output line endings for a specific system.  Normally,
-perltidy writes files with the line separator character of the host
-system.  The C<win> and C<dos> flags have an identical result.
+to output line endings for a specific system.  Without this flag,
+perltidy writes Unix line endings (LF) on all systems, unless B<-ple>
+is set.  The C<win> and C<dos> flags have an identical result.
 
 =item B<-ple>,  B<--preserve-line-endings>
 
 This flag tells perltidy to write its output files with the same line
 endings as the input file, if possible.  It should work for
-B<dos>, B<unix>, and B<mac> line endings.  It will only work if perltidy
-input comes from a filename (rather than stdin, for example).  If
-perltidy has trouble determining the input file line ending, it will
-revert to the default behavior of using the line ending of the host system.
+B<dos>, B<unix>, and B<mac> line endings.  On Windows, it does not work
+when the input comes from standard input, which is read in text mode.
+If perltidy has trouble determining the input line ending, it will
+revert to the default, Unix line endings.
 
 =item B<-atnl>,  B<--add-terminal-newline>
 
@@ -8449,6 +8456,12 @@ For example, suppose the file is F<somefile.pl>.  For C<-bext=old>, a '.' is
 added to give F<somefile.pl.old>.  For C<-bext=.old>, no additional '.' is
 added, so again the backup file is F<somefile.pl.old>.  For C<-bext=~>, no dot
 is added, and the backup file will be F<somefile.pl~>  .
+
+In a configuration file such as F<.perltidyrc>, an extension containing a
+directory separator, C</> or C<\>, is ignored, with a warning: a
+configuration file found in the current directory could otherwise make
+perltidy write to another directory.  A C</> in B<-bext> is not a directory
+separator, as it only asks to delete the backup.
 
 =head1 SWITCHES WHICH MAY BE NEGATED
 
