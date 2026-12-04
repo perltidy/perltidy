@@ -101,6 +101,21 @@ use IO::File;
 use File::Basename;
 use File::Copy;
 use File::Spec ();
+use Fcntl      ();
+use Errno      ();
+use Config     ();
+
+# Flags and error code used to create output files without following a
+# symbolic link; O_NOFOLLOW and ELOOP do not exist on all systems.
+use constant O_NOFOLLOW_FLAG => eval { Fcntl::O_NOFOLLOW() } || 0;
+use constant ELOOP_ERRNO     => eval { Errno::ELOOP() }      || 0;
+
+# chmod, chown and utime can change a file through a handle open on it,
+# instead of its name, where the system has fchmod, fchown and futimes.
+use constant FILE_HANDLE_CHANGES => ( $] >= 5.010
+      && $Config::Config{d_fchmod}
+      && $Config::Config{d_fchown}
+      && $Config::Config{d_futimes} ) ? 1 : 0;
 
 # perl stat function index names, based on
 #    https://perldoc.perl.org/functions/stat
@@ -111,12 +126,12 @@ use constant {
     _mode_  => 2,    # file mode  (type and permissions)
     _uid_   => 4,    # numeric user ID of file's owner
     _gid_   => 5,    # numeric group ID of file's owner
+    _size_  => 7,    # total size of file, in bytes
     _atime_ => 8,    # last access time in seconds since the epoch
     _mtime_ => 9,    # last modify time in seconds since the epoch
 
 ##  _nlink_   => 3,     # number of (hard) links to the file
 ##  _rdev_    => 6,     # the device identifier (special files only)
-##  _size_    => 7,     # total size of file, in bytes
 ##  _ctime_   => 10,    # inode change time in seconds since the epoch (*)
 ##  _blksize_ => 11,    # preferred I/O size in bytes for interacting with
 ##                      # the file (may vary from file to file)
@@ -176,12 +191,14 @@ EOM
 
 sub streamhandle {
 
-    my ( $filename, $mode, ($is_encoded_data) ) = @_;
+    my ( $filename, $mode, ($is_encoded_data), ($no_follow) ) = @_;
 
     # Given:
     #   $filename
     #   $mode = 'r' or 'w' (only 'w' is used now, see note below)
     #   $is_encoded_data (optional flag)
+    #   $no_follow (optional flag): if true, a named file is opened for
+    #     writing with sub open_nofollow, which refuses symbolic links
 
     # Create an object which:
     #   has a 'getline' method if mode='r', and
@@ -281,6 +298,9 @@ EOM
         if ( $filename eq '-' ) {
             $New = sub { $mode eq 'w' ? *STDOUT : *STDIN }
         }
+        elsif ( $no_follow && $mode eq 'w' ) {
+            $New = sub { open_nofollow($filename) };
+        }
         else {
             $New = sub { IO::File->new( $filename, $mode ) };
         }
@@ -324,13 +344,146 @@ EOM
     return $fh;
 } ## end sub streamhandle
 
+sub duplicate_stdout {
+
+    # Return a new handle on the file descriptor of STDOUT, or undef if
+    # STDOUT has no file descriptor (closed, tied or in memory).  STDOUT is
+    # flushed first so that what the caller wrote comes out before.
+    my $fh = eval {
+        my $fileno = fileno(STDOUT);
+        return if ( !defined($fileno) || $fileno < 0 );
+        STDOUT->flush();
+        open( my $dup, '>&', \*STDOUT ) or return;
+        return $dup;
+    };
+    return $fh;
+} ## end sub duplicate_stdout
+
+sub open_nofollow {
+
+    my ($filename) = @_;
+
+    # Open $filename for writing, creating it or truncating it, but never
+    # write through a symbolic link.  This is used for the output files
+    # whose names perltidy makes up itself (.tdy, .bak, .ERR, .LOG, ...):
+    # a symbolic link with such a name, planted in a shared or untrusted
+    # directory, must not redirect the output to another file (see
+    # CVE-2016-10374).
+
+    # Given:
+    #   $filename = name of the file to open
+    # Return:
+    #   an IO::File object, or
+    #   undef, with $OS_ERROR set, if the file cannot be opened
+
+    if ( -l $filename ) {
+        $OS_ERROR = ELOOP_ERRNO;
+        return;
+    }
+
+    # Where available, O_NOFOLLOW also catches a symbolic link created
+    # between the above test and the open.
+    my $flags =
+      Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_TRUNC() | O_NOFOLLOW_FLAG;
+    return IO::File->new( $filename, $flags, oct(666) );
+} ## end sub open_nofollow
+
+sub create_new_file {
+
+    my ($filename) = @_;
+
+    # Create $filename for writing.  It must not exist: perltidy has just
+    # removed or renamed it, so whatever is there now, such as a symbolic
+    # or hard link to another file, was put there by someone else and is
+    # not written to.  The new file is only readable by its owner until
+    # it gets the permissions of the input file.
+
+    # Given:
+    #   $filename = name of the file to create
+    # Return:
+    #   an IO::File object, or
+    #   undef, with $OS_ERROR set, if the file cannot be created
+
+    my $flags = Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL();
+    return IO::File->new( $filename, $flags, oct(600) );
+} ## end sub create_new_file
+
+sub copy_to_new_file {
+
+    my ( $fh_from, $to_file ) = @_;
+
+    # Copy the file open on handle $fh_from to the new file $to_file,
+    # created with sub create_new_file.  Return the handle on $to_file,
+    # still open so that its permissions can be set through it.
+    # Die on any error.
+    my $fh = create_new_file($to_file);
+    if ( !$fh ) {
+        Die("unable to create backup file '$to_file': $OS_ERROR\n");
+    }
+    binmode $fh;
+    binmode $fh_from;
+    File::Copy::copy( $fh_from, $fh )
+      or Die("File::Copy failed trying to backup source: $OS_ERROR\n");
+    return $fh;
+} ## end sub copy_to_new_file
+
+sub open_input_again {
+
+    my ( $input_file, $rinput_file_stat ) = @_;
+
+    # Open the input file again, for reading and writing, for the -b
+    # option.  Its directory may be writable by someone else, who could
+    # have replaced it, for instance with a symbolic link to another file,
+    # while it was being formatted: check that it is still the file which
+    # was read, so that the backup is copied from it and the formatted
+    # code written to it, and to no other file.  An input file which is
+    # a symbolic link is followed, as its target is the file which was
+    # read.
+
+    # Given:
+    #   $input_file       = name of the input file
+    #   $rinput_file_stat = ref to the result of stat() on the file read
+    # Return:
+    #   an IO::File object
+    # Die on any error.
+
+    my $fh = IO::File->new( $input_file, '+<' );
+    if ( !$fh ) {
+        Die(
+"problem re-opening $input_file for write for -b option; check file and directory permissions: $OS_ERROR\n"
+        );
+    }
+    my @file_stat = stat($fh);
+    if ( !same_file( \@file_stat, $rinput_file_stat ) ) {
+        Die(
+"'$input_file' was replaced by another file while being formatted; not modified\n"
+        );
+    }
+    return $fh;
+} ## end sub open_input_again
+
+sub same_file {
+
+    my ( $rstat_1, $rstat_2 ) = @_;
+
+    # Return true if two results of stat() are for the same file: the same
+    # device and inode numbers, if the system provides them (perl on
+    # Windows returned 0 for the inode number before 5.34).
+    return   if ( !@{$rstat_1}       || !@{$rstat_2} );
+    return 1 if ( !$rstat_1->[_ino_] || !$rstat_2->[_ino_] );
+    return $rstat_1->[_dev_] eq $rstat_2->[_dev_]
+      && $rstat_1->[_ino_] eq $rstat_2->[_ino_];
+} ## end sub same_file
+
 sub stream_slurp {
 
-    my ( $filename, ($timeout_in_seconds) ) = @_;
+    my ( $filename, ($timeout_in_seconds), ($rfile_stat) ) = @_;
 
     # Given:
     #   $filename
     #   $timeout_in_seconds (optional timeout, in seconds)
+    #   $rfile_stat (optional array ref): if given, set to the result of
+    #     stat() on the file read, if $filename is the name of a file
 
     # Read the text in $filename and
     # return:
@@ -384,13 +537,18 @@ EOM
     # handle a string
     else {
         if ( $filename eq '-' ) {
+
+            # Read STDIN itself.  Do not use <> here: it reads the magic
+            # ARGV handle, which opens the remaining entries of @ARGV (the
+            # file names of the command line) with 2-argument open, so that
+            # a file name like ' cmd|' would be run as a shell command.
             local $INPUT_RECORD_SEPARATOR = undef;
             my $buf;
             if ( $timeout_in_seconds && $timeout_in_seconds > 0 ) {
                 eval {
                     local $SIG{ALRM} = sub { die "alarm\n" };
                     alarm($timeout_in_seconds);
-                    $buf = <>;
+                    $buf = <STDIN>;
                     alarm(0);
                     1;
                 }
@@ -399,14 +557,20 @@ EOM
                   );
             }
             else {
-                $buf = <>;
+                $buf = <STDIN>;
             }
             $rinput_string = \$buf;
         }
         else {
             if ( open( my $fh, '<', $filename ) ) {
+
+                # Read the bytes as they are, so that line endings are seen
+                # on all systems (on Windows, the default :crlf layer would
+                # convert CRLF to LF)
+                binmode $fh;
                 local $INPUT_RECORD_SEPARATOR = undef;
                 my $buf = <$fh>;
+                @{$rfile_stat} = stat($fh) if ($rfile_stat);
                 $fh->close() or Warn("Cannot close $filename\n");
                 $rinput_string = \$buf;
             }
@@ -771,6 +935,7 @@ BEGIN {
         _length_function_          => $i++,
         _line_separator_default_   => $i++,
         _line_separator_           => $i++,
+        _input_line_ending_        => $i++,
         _line_tidy_begin_          => $i++,
         _line_tidy_end_            => $i++,
         _logger_object_            => $i++,
@@ -886,6 +1051,16 @@ sub perltidy {
     # instead of GetOptions, but that is not available before perl 5.10
     local @ARGV   = @ARGV;
     local *STDERR = *STDERR;
+
+    # Write to a duplicate of STDOUT, which has its own layers, so that the
+    # layers set by perltidy for its output do not remain on the caller's
+    # STDOUT (git #225).  If STDOUT cannot be duplicated, for example
+    # because it is closed, tied or in memory, it is used directly.
+    # Only the IO slot is replaced, so that the glob keeps its name: perl
+    # versions before 5.18 look up the handle by name in a method call on
+    # a copy of the glob, as in 'my $fh = *STDOUT; $fh->print(...)'.
+    my $stdout_dup = duplicate_stdout();
+    local *STDOUT = $stdout_dup ? *{$stdout_dup}{IO} : *STDOUT;
 
     if ( my @bad_keys = grep { !exists $defaults{$_} } keys %input_hash ) {
         local $LIST_SEPARATOR = ')(';
@@ -1307,7 +1482,9 @@ EOM
     else {
         my @updated_files;
         foreach my $input_file (@Arg_files) {
-            if ( -e $input_file ) {
+
+            # '-' means standard input, whether or not a file has this name
+            if ( $input_file eq '-' || -e $input_file ) {
                 push @updated_files, $input_file;
             }
             else {
@@ -1584,11 +1761,43 @@ sub check_in_place_modify {
     return ( $in_place_modify, $backup_extension, $delete_backup );
 } ## end sub check_in_place_modify
 
+sub rewrite_input_file {
+
+    my ( $self, $fh, $input_file, $routput_string ) = @_;
+
+    # Replace the contents of the input file, open on handle $fh, with the
+    # formatted code in $routput_string, a SCALAR ref.  The handle is left
+    # open.  Die on any error.
+    if ( !seek( $fh, 0, 0 ) || !truncate( $fh, 0 ) ) {
+        Die("cannot truncate '$input_file' for -b option: $OS_ERROR\n");
+    }
+
+    if ( $self->[_is_encoded_data_] ) { binmode $fh, ":raw:encoding(UTF-8)" }
+    else                              { binmode $fh }
+
+    # output must be SCALAR ref..
+    if ( ref($routput_string) eq 'SCALAR' ) {
+        $fh->print( ${$routput_string} )
+          or Die("cannot print to '$input_file' with -b option: $OS_ERROR\n");
+    }
+
+    # Error if anything else ...
+    else {
+        my $ref = ref($routput_string);
+        Die(<<EOM);
+Programming error: unable to print to '$input_file' with -b option:
+unexpected ref type '$ref'; expecting 'ARRAY' or 'SCALAR'
+EOM
+    }
+    return;
+} ## end sub rewrite_input_file
+
 sub backup_method_copy {
 
-    my ( $self, $input_file, $routput_string, $backup_extension,
-        $delete_backup )
-      = @_;
+    my (
+        $self,             $input_file,    $routput_string,
+        $backup_extension, $delete_backup, $rinput_file_stat
+    ) = @_;
 
     # Handle the -b (--backup-and-modify-in-place) option with -bm='copy':
     # - First copy $input file to $backup_name.
@@ -1598,6 +1807,7 @@ sub backup_method_copy {
     # NOTES:
     # - Die immediately on any error.
     # - $routput_string is a SCALAR ref
+    # - $rinput_file_stat is a ref to the result of stat() on the file read
 
     my $backup_file = $input_file . $backup_extension;
 
@@ -1610,7 +1820,14 @@ sub backup_method_copy {
         );
     }
 
-    if ( -f $backup_file ) {
+    # Open the input file again, checking that it is still the file read.
+    # The backup is copied from this handle, and the formatted output is
+    # written to it.
+    my $fh_input        = open_input_again( $input_file, $rinput_file_stat );
+    my @input_file_stat = stat($fh_input);
+
+    # Remove any old backup, including a symbolic link
+    if ( -f $backup_file || -l $backup_file ) {
         unlink($backup_file)
           or Die(
 "unable to remove previous '$backup_file' for -b option; check permissions: $OS_ERROR\n"
@@ -1618,62 +1835,25 @@ sub backup_method_copy {
     }
 
     # Copy input file to backup
-    File::Copy::copy( $input_file, $backup_file )
-      or Die("File::Copy failed trying to backup source: $OS_ERROR");
+    my $fh_backup = copy_to_new_file( $fh_input, $backup_file );
 
-    # set permissions of the backup file to match the input file
-    my @input_file_stat = stat($input_file);
+    # set permissions of the backup file to match the input file, and its
+    # modification time to the original value (rt#145999)
     my $in_place_modify = 1;
-    $self->set_output_file_permissions( $backup_file, \@input_file_stat,
-        $in_place_modify );
+    my $rtimes          = [ @input_file_stat[ _atime_, _mtime_ ] ];
+    $self->close_output_file( $fh_backup, $backup_file, \@input_file_stat,
+        $in_place_modify, $rtimes );
 
-    # set the modification time of the copy to the original value (rt#145999)
-    my ( $read_time, $write_time ) = @input_file_stat[ _atime_, _mtime_ ];
-    if ( defined($write_time) ) {
-        utime( $read_time, $write_time, $backup_file )
-          || Warn("error setting mtime for backup file '$backup_file'\n");
-    }
-
-    # Open the original input file for writing ... opening with ">" will
-    # truncate the existing data.
-    open( my $fout, ">", $input_file )
-      or Die(
-"problem re-opening $input_file for write for -b option; check file and directory permissions: $OS_ERROR\n"
-      );
-
-    if ( $self->[_is_encoded_data_] ) { binmode $fout, ":raw:encoding(UTF-8)" }
-    else                              { binmode $fout }
-
-    # Now copy the formatted output to it..
-    # output must be SCALAR ref..
-    if ( ref($routput_string) eq 'SCALAR' ) {
-        $fout->print( ${$routput_string} )
-          or Die("cannot print to '$input_file' with -b option: $OS_ERROR\n");
-    }
-
-    # Error if anything else ...
-    else {
-        my $ref = ref($routput_string);
-        Die(<<EOM);
-Programming error: unable to print to '$input_file' with -b option:
-unexpected ref type '$ref'; expecting 'ARRAY' or 'SCALAR'
-EOM
-    }
-
-    $fout->close()
-      or Die("cannot close '$input_file' with -b option: $OS_ERROR\n");
+    # Now copy the formatted output to the input file..
+    $self->rewrite_input_file( $fh_input, $input_file, $routput_string );
 
     # Set permissions of the output file to match the input file. This is
     # necessary even if the inode remains unchanged because suid/sgid bits may
-    # have been reset.
-    $self->set_output_file_permissions( $input_file, \@input_file_stat,
-        $in_place_modify );
-
-    # Keep original modification time if no change (rt#145999)
-    if ( !$self->[_input_output_difference_] && defined($write_time) ) {
-        utime( $read_time, $write_time, $input_file )
-          || Warn("error setting mtime for '$input_file'\n");
-    }
+    # have been reset.  Keep original modification time if no change
+    # (rt#145999).
+    $self->close_output_file( $fh_input, $input_file, \@input_file_stat,
+        $in_place_modify,
+        $self->[_input_output_difference_] ? undef : $rtimes );
 
     #---------------------------------------------------------
     # remove the original file for in-place modify as follows:
@@ -1727,9 +1907,10 @@ EOM
 
 sub backup_method_move {
 
-    my ( $self, $input_file, $routput_string, $backup_extension,
-        $delete_backup )
-      = @_;
+    my (
+        $self,             $input_file,    $routput_string,
+        $backup_extension, $delete_backup, $rinput_file_stat
+    ) = @_;
 
     # Handle the -b (--backup-and-modify-in-place) option with -bm='move':
     # - First move $input file to $backup_name.
@@ -1739,6 +1920,7 @@ sub backup_method_move {
     # NOTES:
     # - Die immediately on any error.
     # - $routput_string is a SCALAR ref
+    # - $rinput_file_stat is a ref to the result of stat() on the file read
     # - $input_file permissions will be set by sub set_output_file_permissions
 
     my $backup_name = $input_file . $backup_extension;
@@ -1751,67 +1933,65 @@ sub backup_method_move {
             "problem with -b backing up input file '$input_file': not a file\n"
         );
     }
-    if ( -f $backup_name ) {
+
+    # A symbolic link input file is copied to the backup and written
+    # through, as documented: open it again now, checking that its target
+    # is still the file which was read.
+    my $input_is_link = -l $input_file;
+    my $fout;
+    my @input_file_stat;
+    if ($input_is_link) {
+        $fout            = open_input_again( $input_file, $rinput_file_stat );
+        @input_file_stat = stat($fout);
+    }
+    else {
+        @input_file_stat = @{$rinput_file_stat};
+    }
+
+    # Remove any old backup, including a symbolic link
+    if ( -f $backup_name || -l $backup_name ) {
         unlink($backup_name)
           or Die(
 "unable to remove previous '$backup_name' for -b option; check permissions: $OS_ERROR\n"
           );
     }
 
-    my @input_file_stat = stat($input_file);
-
     # backup the input file
     # we use copy for symlinks, move for regular files
-    if ( -l $input_file ) {
-        File::Copy::copy( $input_file, $backup_name )
-          or Die("File::Copy failed trying to backup source: $OS_ERROR");
+    if ($input_is_link) {
+        my $fh_backup = copy_to_new_file( $fout, $backup_name );
+        $fh_backup->close()
+          or Die("cannot close backup file '$backup_name': $OS_ERROR\n");
     }
     else {
         rename( $input_file, $backup_name )
           or Die(
 "problem renaming $input_file to $backup_name for -b option: $OS_ERROR\n"
           );
-    }
 
-    # Open a file with the original input file name for writing ...
-    open( my $fout, ">", $input_file )
-      or Die(
+        # Create a new file with the original input file name, which must
+        # not exist: a symbolic or hard link put there after the rename is
+        # not written through.
+        $fout = create_new_file($input_file);
+        if ( !$fout ) {
+            Die(
 "problem re-opening $input_file for write for -b option; check file and directory permissions: $OS_ERROR\n"
-      );
-
-    if ( $self->[_is_encoded_data_] ) { binmode $fout, ":raw:encoding(UTF-8)" }
-    else                              { binmode $fout }
+            );
+        }
+    }
 
     # Now copy the formatted output to it..
-    # output must be SCALAR ref..
-    if ( ref($routput_string) eq 'SCALAR' ) {
-        $fout->print( ${$routput_string} )
-          or Die("cannot print to '$input_file' with -b option: $OS_ERROR\n");
-    }
+    $self->rewrite_input_file( $fout, $input_file, $routput_string );
 
-    # Error if anything else ...
-    else {
-        my $ref = ref($routput_string);
-        Die(<<EOM);
-Programming error: unable to print to '$input_file' with -b option:
-unexpected ref type '$ref'; expecting 'ARRAY' or 'SCALAR'
-EOM
-    }
-
-    $fout->close()
-      or Die("cannot close '$input_file' with -b option: $OS_ERROR\n");
-
-    # set permissions of the output file to match the input file
+    # set permissions of the output file to match the input file, and keep
+    # original modification time if no change (rt#145999)
     my $in_place_modify = 1;
-    $self->set_output_file_permissions( $input_file, \@input_file_stat,
-        $in_place_modify );
-
-    # Keep original modification time if no change (rt#145999)
-    my ( $read_time, $write_time ) = @input_file_stat[ _atime_, _mtime_ ];
-    if ( !$self->[_input_output_difference_] && defined($write_time) ) {
-        utime( $read_time, $write_time, $input_file )
-          || Warn("error setting mtime for '$input_file'\n");
-    }
+    my $rtimes =
+      $self->[_input_output_difference_]
+      ? undef
+      : [ @input_file_stat[ _atime_, _mtime_ ] ];
+    $self->close_output_file( $fout, $input_file, \@input_file_stat,
+        $in_place_modify, $rtimes );
 
     #---------------------------------------------------------
     # remove the original file for in-place modify as follows:
@@ -1859,7 +2039,8 @@ use constant OCT_600  => oct(600);     # Owner RW permission
 
 sub set_output_file_permissions {
 
-    my ( $self, $output_file, $rinput_file_stat, $in_place_modify ) = @_;
+    my ( $self, $output_file, $rinput_file_stat, $in_place_modify, ($file) ) =
+      @_;
 
     # Set the permissions for the output file
 
@@ -1867,10 +2048,14 @@ sub set_output_file_permissions {
     #  $output_file      = the file whose permissions we will set
     #  $rinput_file_stat = the result of stat($input_file)
     #  $in_place_modify  = true if --backup-and-modify-in-place is set
+    #  $file (optional)  = a handle open on $output_file, through which it
+    #                      is changed, or else its name
+
+    $file = $output_file if ( !defined($file) );
 
     my ( $mode_i, $uid_i, $gid_i ) =
       @{$rinput_file_stat}[ _mode_, _uid_, _gid_ ];
-    my ( $uid_o, $gid_o ) = ( stat($output_file) )[ _uid_, _gid_ ];
+    my ( $uid_o, $gid_o ) = ( stat($file) )[ _uid_, _gid_ ];
     my $input_file_permissions  = $mode_i & OCT_7777;
     my $output_file_permissions = $input_file_permissions;
 
@@ -1881,7 +2066,7 @@ sub set_output_file_permissions {
         # in -b mode.  Note: chown returns number of files
         # successfully changed.
         if ( $in_place_modify
-            && chown( $uid_i, $gid_i, $output_file ) )
+            && chown( $uid_i, $gid_i, $file ) )
         {
             # owner/group successfully changed
         }
@@ -1915,7 +2100,7 @@ sub set_output_file_permissions {
         $output_file_permissions |= OCT_600;
     }
 
-    if ( !chmod( $output_file_permissions, $output_file ) ) {
+    if ( !chmod( $output_file_permissions, $file ) ) {
 
         # couldn't change file permissions
         my $operm = sprintf( "%04o", $output_file_permissions );
@@ -1926,15 +2111,67 @@ sub set_output_file_permissions {
     return;
 } ## end sub set_output_file_permissions
 
+sub close_output_file {
+
+    my ( $self, $fh, $output_file, $rinput_file_stat, $in_place_modify,
+        $rtimes )
+      = @_;
+
+    # Close the handle $fh, open for writing on $output_file, after giving
+    # the file the permissions and owner of the input file and, if asked,
+    # new access and modification times.  Where the system allows it, the
+    # file is changed through $fh, so that nothing put in place of
+    # $output_file since its opening, such as a symbolic link to another
+    # file, is changed instead.  Otherwise, it is changed through its name,
+    # once closed.
+
+    # Given:
+    #  $fh               = a handle open for writing on $output_file
+    #  $output_file      = the name of the file
+    #  $rinput_file_stat = ref to the result of stat() on the input file,
+    #                      or undef to leave permissions and owner alone
+    #  $in_place_modify  = true if --backup-and-modify-in-place is set
+    #  $rtimes           = ref to [ access time, modification time ], or
+    #                      undef to leave them alone
+    # Die on any error.
+
+    my $file = $output_file;
+    if (FILE_HANDLE_CHANGES) {
+        $fh->flush()
+          or Die("cannot write to '$output_file': $OS_ERROR\n");
+        $file = $fh;
+    }
+    else {
+        $fh->close() or Die("cannot close '$output_file': $OS_ERROR\n");
+    }
+
+    if ($rinput_file_stat) {
+        $self->set_output_file_permissions( $output_file, $rinput_file_stat,
+            $in_place_modify, $file );
+    }
+
+    if ( $rtimes && defined( $rtimes->[1] ) ) {
+        utime( @{$rtimes}, $file )
+          or Warn("error setting mtime for '$output_file'\n");
+    }
+
+    if (FILE_HANDLE_CHANGES) {
+        $fh->close() or Die("cannot close '$output_file': $OS_ERROR\n");
+    }
+    return;
+} ## end sub close_output_file
+
 sub get_decoded_string_buffer {
 
-    my ( $self, $input_file, $display_name ) = @_;
+    my ( $self, $input_file, $display_name, $rinput_file_stat ) = @_;
 
     # Decode the input buffer from utf8 if necessary or requested
 
     # Given:
     #   $input_file   = the input file or stream
     #   $display_name = its name to use in error messages
+    #   $rinput_file_stat = array ref, set to the result of stat() on the
+    #                       file read, if $input_file is a file name
 
     # Set $self->[_line_separator_], and
 
@@ -1950,7 +2187,8 @@ sub get_decoded_string_buffer {
     my $rOpts = $self->[_rOpts_];
 
     my $rinput_string =
-      stream_slurp( $input_file, $rOpts->{'timeout-in-seconds'} );
+      stream_slurp( $input_file, $rOpts->{'timeout-in-seconds'},
+        $rinput_file_stat );
     return unless ( defined($rinput_string) );
 
     # Note that we could have a zero size input string here if it
@@ -2229,6 +2467,12 @@ sub set_line_separator {
     # First try to find the line separator of the input stream
     my $input_line_separator;
 
+    # The line ending converted to "\n" for processing, so that the output
+    # can be compared with the input as read (git #230): "\n" if nothing was
+    # converted, or undef if the input as read cannot be restored, as with
+    # mixed line endings.
+    my $input_line_ending = "\n";
+
     # Limit the search to a reasonable number of characters, in case we
     # have a weird file
     my $str = substr( ${$rinput_string}, 0, CONST_1024 );
@@ -2282,7 +2526,14 @@ sub set_line_separator {
                     @lines = map { $_ . "\n" } split /$CR/, ${$rinput_string};
                     if ( @lines > 1 ) {
 
-                        # then make the change
+                        # then make the change; unless the input ends with
+                        # exactly one CR, a final newline is added or the
+                        # trailing empty lines are lost (split drops them),
+                        # so the input as read cannot be restored
+                        $input_line_ending =
+                          ${$rinput_string} =~ /[^$CR]$CR\z/
+                          ? $CR
+                          : undef;
                         my $buf = join( EMPTY_STRING, @lines );
                         $rinput_string = \$buf;
                     }
@@ -2291,7 +2542,15 @@ sub set_line_separator {
 
             # convert CR-LF to LF
             elsif ( ( $input_line_separator eq $CRLF ) && ( "\n" eq $LF ) ) {
-                foreach my $line (@lines) { $line =~ s/$CRLF$/\n/ }
+                $input_line_ending = $CRLF;
+                foreach my $line (@lines) {
+                    next if ( $line =~ s/$CRLF$/\n/ );
+
+                    # a line ending with a LF alone: mixed line endings
+                    if ( substr( $line, -1, 1 ) eq "\n" ) {
+                        $input_line_ending = undef;
+                    }
+                }
                 my $buf = join( EMPTY_STRING, @lines );
                 $rinput_string = \$buf;
             }
@@ -2303,7 +2562,8 @@ sub set_line_separator {
         }
     }
 
-    $self->[_line_separator_] = $line_separator;
+    $self->[_line_separator_]    = $line_separator;
+    $self->[_input_line_ending_] = $input_line_ending;
     return $rinput_string;
 } ## end sub set_line_separator
 } ## end closure for line_separator subs
@@ -2485,10 +2745,16 @@ EOM
             $encoding_log_message,
             $length_function,
 
-        ) = $self->get_decoded_string_buffer( $input_file, $display_name );
+        ) = $self->get_decoded_string_buffer( $input_file, $display_name,
+            \my @read_file_stat );
 
         # Skip this file on any error
         next if ( !defined($rinput_string) );
+
+        # From now on, use the status of the file which was actually read:
+        # with -b, perltidy checks that it is still the same file before
+        # writing to it (see sub open_input_again).
+        @input_file_stat = @read_file_stat if (@read_file_stat);
 
         # If we are formatting a named file, skip if it looks like a markup
         # language.  Do not do this for a non-named file (it could be a glob
@@ -2627,9 +2893,12 @@ EOM
 
         # The logger object handles warning messages, logfile messages,
         # and can supply basic run information to lower level routines.
+        # It does not write the log file through a symbolic link if perltidy
+        # made up its name.
         my $logger_object = Perl::Tidy::Logger->new(
             rOpts           => $rOpts,
             log_file        => $log_file,
+            log_no_follow   => !$logfile_stream,
             warning_file    => $warning_file,
             fh_stderr       => $fh_stderr,
             display_name    => $display_name,
@@ -2727,8 +2996,8 @@ sub write_tidy_output {
             #-------------------------------------------------------------
             if ( defined($backup_method) && $backup_method eq 'copy' ) {
                 $self->backup_method_copy(
-                    $input_file,       $routput_string,
-                    $backup_extension, $delete_backup
+                    $input_file,    $routput_string, $backup_extension,
+                    $delete_backup, $rinput_file_stat
                 );
             }
 
@@ -2738,8 +3007,8 @@ sub write_tidy_output {
             #-------------------------------------------------------------
             else {
                 $self->backup_method_move(
-                    $input_file,       $routput_string,
-                    $backup_extension, $delete_backup
+                    $input_file,    $routput_string, $backup_extension,
+                    $delete_backup, $rinput_file_stat
                 );
             }
         }
@@ -2773,23 +3042,30 @@ sub write_tidy_output {
         # PATH 3b: output to a named file
         #--------------------------------
         else {
-            if ( open( my $fh, '>', $output_file ) ) {
-                if ($is_encoded_data) { binmode $fh, ":raw:encoding(UTF-8)" }
-                else                  { binmode $fh }
-                $fh->print( ${$routput_string} );
-                $fh->close() or Die("Cannot close '$output_file': $OS_ERROR\n");
-            }
-            else {
+
+            # Do not write through a symbolic link if perltidy made up the
+            # name of the output file, which is then the only case where
+            # an output extension is set.  A name given by the user with
+            # -o or the destination parameter may be a symbolic link.
+            my $fh =
+              defined( $self->[_actual_output_extension_] )
+              ? open_nofollow($output_file)
+              : IO::File->new( $output_file, 'w' );
+            if ( !$fh ) {
                 Die("Cannot open $output_file to write: $OS_ERROR\n");
             }
+            if ($is_encoded_data) { binmode $fh, ":raw:encoding(UTF-8)" }
+            else                  { binmode $fh }
+            $fh->print( ${$routput_string} );
 
             # set output file ownership and permissions if appropriate
-            if ( $output_file && -f $output_file && !-l $output_file ) {
-                if ( @{$rinput_file_stat} ) {
-                    $self->set_output_file_permissions( $output_file,
-                        \@{$rinput_file_stat}, $in_place_modify );
-                }
-            }
+            my $set_permissions =
+                 @{$rinput_file_stat}
+              && -f $fh
+              && !-l $output_file;
+            $self->close_output_file( $fh, $output_file,
+                $set_permissions ? $rinput_file_stat : undef,
+                $in_place_modify );
         }
 
         # Save diagnostic info
@@ -2852,8 +3128,7 @@ sub process_filter_layer {
     my @input_lines_pre;
     my @input_lines_post;
 
-    # vars for checking assertions, if needed
-    my $digest_input;
+    # var for checking assertions and changes, if needed: the whole input
     my $saved_input_buf;
 
     # var for checking --noadd-terminal-newline
@@ -2861,6 +3136,16 @@ sub process_filter_layer {
 
     # Setup post-filter vars; these apply to 'tidy' mode only
     if ( $rOpts->{'format'} eq 'tidy' ) {
+
+        #-----------------------------------------------------------
+        # save the whole input to compare with the output, if needed
+        #-----------------------------------------------------------
+        if (   $rOpts->{'assert-tidy'}
+            || $rOpts->{'assert-untidy'}
+            || $rOpts->{'backup-and-modify-in-place'} )
+        {
+            $saved_input_buf = ${$rinput_string};
+        }
 
         #---------------------------------------------------------------------
         # for --line-range-tidy, clip '$rinput_string' to a limited line range
@@ -2889,17 +3174,6 @@ EOM
                 @input_lines_pre  = @input_lines[ 0 .. $line_tidy_begin - 2 ];
                 @input_lines_post = @input_lines[ $line_tidy_end .. $num - 1 ];
             }
-        }
-
-        #------------------------------------------
-        # evaluate MD5 sum of input file, if needed
-        #------------------------------------------
-        if (   $rOpts->{'assert-tidy'}
-            || $rOpts->{'assert-untidy'}
-            || $rOpts->{'backup-and-modify-in-place'} )
-        {
-            $digest_input    = $md5_hex->( ${$rinput_string} );
-            $saved_input_buf = ${$rinput_string};
         }
 
         # When -noadd-terminal-newline is set, and the input does not
@@ -2941,35 +3215,6 @@ EOM
         $routput_string = \$output_string;
     }
 
-    if ( defined($digest_input) ) {
-        my $digest_output = $md5_hex->( ${$routput_string} );
-        $self->[_input_output_difference_] = $digest_output ne $digest_input;
-    }
-
-    #-----------------------------------------------------
-    # check for changes if requested by 'assert-...' flags
-    #-----------------------------------------------------
-    if ( $rOpts->{'assert-tidy'} ) {
-        if ( $self->[_input_output_difference_] ) {
-            my $diff_msg =
-              compare_string_buffers( \$saved_input_buf, $routput_string );
-            $logger_object->warning(<<EOM);
-assertion failure: '--assert-tidy' is set but output differs from input
-EOM
-            $logger_object->interrupt_logfile();
-            $logger_object->warning( $diff_msg . "\n" );
-            $logger_object->resume_logfile();
-        }
-    }
-
-    if ( $rOpts->{'assert-untidy'} ) {
-        if ( !$self->[_input_output_difference_] ) {
-            $logger_object->warning(
-"assertion failure: '--assert-untidy' is set but output equals input\n"
-            );
-        }
-    }
-
     #----------------------------------------
     # do --line-range-tidy line recombination
     #----------------------------------------
@@ -2994,22 +3239,85 @@ EOM
     # iterations and filter operations until here so that string
     # operations work ok.
     if ( $self->[_line_separator_] ne "\n" ) {
-        my $line_separator = $self->[_line_separator_];
-        my @output_lines   = split /^/, ${$routput_string};
-        foreach my $line (@output_lines) {
+        $routput_string =
+          convert_line_endings( $routput_string, $self->[_line_separator_] );
+    }
 
-            # must check chomp because last line might not have a newline
-            # if --noadd-terminal-newline is also set (c283)
-            if ( chomp $line ) {
-                $line .= $line_separator;
+    #-----------------------------------------------------------------
+    # compare the output with the input as read, if needed, so that any
+    # changes in line endings or in the final newline are also seen
+    # (git #230)
+    #-----------------------------------------------------------------
+    if ( defined($saved_input_buf) ) {
+
+        # Restore the line endings which were converted to "\n"
+        my $input_line_ending = $self->[_input_line_ending_];
+        my $rinput_as_read    = \$saved_input_buf;
+        if ( defined($input_line_ending) && $input_line_ending ne "\n" ) {
+            $rinput_as_read =
+              convert_line_endings( $rinput_as_read, $input_line_ending );
+        }
+
+        # Input which cannot be restored, as with mixed line endings, is never
+        # output unchanged
+        $self->[_input_output_difference_] = !defined($input_line_ending)
+          || $md5_hex->( ${$rinput_as_read} ) ne
+          $md5_hex->( ${$routput_string} );
+
+        #-----------------------------------------------------
+        # check for changes if requested by 'assert-...' flags
+        #-----------------------------------------------------
+        if ( $rOpts->{'assert-tidy'} ) {
+            if ( $self->[_input_output_difference_] ) {
+                my $diff_msg =
+                  defined($input_line_ending)
+                  ? compare_string_buffers( $rinput_as_read, $routput_string )
+                  : <<EOM;
+Input line endings are not kept: they are mixed, or CR line endings do not
+end with exactly one CR
+EOM
+                $logger_object->warning(<<EOM);
+assertion failure: '--assert-tidy' is set but output differs from input
+EOM
+                $logger_object->interrupt_logfile();
+                $logger_object->warning( $diff_msg . "\n" );
+                $logger_object->resume_logfile();
             }
         }
-        my $output_string = join( EMPTY_STRING, @output_lines );
-        $routput_string = \$output_string;
+
+        if ( $rOpts->{'assert-untidy'} ) {
+            if ( !$self->[_input_output_difference_] ) {
+                $logger_object->warning(
+"assertion failure: '--assert-untidy' is set but output equals input\n"
+                );
+            }
+        }
     }
 
     return $routput_string;
 } ## end sub process_filter_layer
+
+sub convert_line_endings {
+
+    my ( $rstring, $line_separator ) = @_;
+
+    # Given:
+    #   $rstring = ref to a string with "\n" line endings
+    #   $line_separator = the line ending to use instead
+    # Return:
+    #   ref to a new string with the requested line endings
+    my @lines = split /^/, ${$rstring};
+    foreach my $line (@lines) {
+
+        # must check chomp because last line might not have a newline
+        # if --noadd-terminal-newline is also set (c283)
+        if ( chomp $line ) {
+            $line .= $line_separator;
+        }
+    }
+    my $string = join( EMPTY_STRING, @lines );
+    return \$string;
+} ## end sub convert_line_endings
 
 # For safety, set an upper bound on number of iterations before stopping.
 # The average number of iterations is 2. No known cases exceed 5.
@@ -3051,8 +3359,12 @@ sub process_iteration_layer {
     if ( $rOpts->{DEBUG} ) {
         my $debug_file = $self->[_debugfile_stream_]
           || $fileroot . $self->make_file_extension('DEBUG');
+
+        # Do not write through a symbolic link if perltidy made up the name
+        my $no_follow = !$self->[_debugfile_stream_];
         $debugger_object =
-          Perl::Tidy::Debugger->new( $debug_file, $is_encoded_data );
+          Perl::Tidy::Debugger->new( $debug_file, $is_encoded_data,
+            $no_follow );
     }
 
     # make a tee file handle if requested
@@ -3064,7 +3376,12 @@ sub process_iteration_layer {
     {
         $tee_file = $self->[_teefile_stream_]
           || $fileroot . $self->make_file_extension('TEE');
-        $fh_tee = Perl::Tidy::streamhandle( $tee_file, 'w', $is_encoded_data );
+
+        # Do not write through a symbolic link if perltidy made up the name
+        my $no_follow = !$self->[_teefile_stream_];
+        $fh_tee =
+          Perl::Tidy::streamhandle( $tee_file, 'w', $is_encoded_data,
+            $no_follow );
         if ( !$fh_tee ) {
             Warn("couldn't open TEE file $tee_file: $OS_ERROR\n");
         }
@@ -4762,6 +5079,15 @@ q(wbb=% + - * / x != == >= <= =~ !~ < > | & = **= += *= &= <<= &&= -= /= |= >>= 
 # This patch was supplied by Jonathan Swartz Nov 2012 and significantly speeds
 # up masontidy (https://metacpan.org/module/masontidy)
 
+# The result also depends on the profile file, which is found from the
+# current directory and from $ENV{PERLTIDY} and $ENV{HOME}, and which may be
+# edited between calls, so these are part of the cache key, and the cache
+# entry is only used if the profile still has the same size and
+# modification time.  (A profile created where none was found is only seen
+# by a new process.)
+# And since the options hash is modified by the caller, each call returns a
+# copy of it (git #224).
+
 my %process_command_line_cache;
 
 sub process_command_line {
@@ -4777,23 +5103,46 @@ sub process_command_line {
 
     my $use_cache = !defined($perltidyrc_stream) && !$dump_options_type;
     if ($use_cache) {
-        my $cache_key = join( chr(28), @ARGV );
-        if ( my $result = $process_command_line_cache{$cache_key} ) {
-            my ( $argv, @retvals ) = @{$result};
-            @ARGV = @{$argv};
-            return @retvals;
+        my @key_parts = ( Cwd::getcwd(), $ENV{PERLTIDY}, $ENV{HOME} );
+        my $cache_key = join(
+            chr(29),
+            join( chr(28), @ARGV ),
+            map { defined($_) ? $_ : EMPTY_STRING } @key_parts
+        );
+        my $result = $process_command_line_cache{$cache_key};
+        if ($result) {
+            my ( $argv, $profile_signature, @retvals ) = @{$result};
+            if ( profile_signature( $retvals[1] ) eq $profile_signature ) {
+                @ARGV = @{$argv};
+                $retvals[0] = { %{ $retvals[0] } };
+                return @retvals;
+            }
         }
-        else {
-            my @retvals = _process_command_line(@q);
-            $process_command_line_cache{$cache_key} = [ \@ARGV, @retvals ]
-              if ( $retvals[0]->{'memoize'} );
-            return @retvals;
+        my @retvals = _process_command_line(@q);
+        if ( $retvals[0]->{'memoize'} ) {
+            $process_command_line_cache{$cache_key} =
+              [ [@ARGV], profile_signature( $retvals[1] ), @retvals ];
+            $retvals[0] = { %{ $retvals[0] } };
         }
+        return @retvals;
     }
     else {
         return _process_command_line(@q);
     }
 } ## end sub process_command_line
+
+sub profile_signature {
+
+    my ($config_file) = @_;
+
+    # Return the size and modification time of the profile file used, as a
+    # string, or an empty string if there is none
+    return EMPTY_STRING if ( !defined($config_file) || ref($config_file) );
+    my @file_stat = stat($config_file);
+    return @file_stat
+      ? "$file_stat[_size_] $file_stat[_mtime_]"
+      : EMPTY_STRING;
+} ## end sub profile_signature
 } ## end closure process_command_line
 
 # (note the underscore here)
@@ -4879,7 +5228,7 @@ sub _process_command_line {
                     ( $config_file =~ m{^(.*)\.\.\./(.*)$} ) )
                 {
                     $start_dir = '.' if ( !$start_dir );
-                    $start_dir = Cwd::realpath($start_dir);
+                    $start_dir = real_path_or_undef($start_dir);
                     my $found_file =
                       find_file_upwards( $start_dir, $search_file );
                     if ( defined($found_file) ) {
@@ -5081,10 +5430,19 @@ EOM
                 #  dump-block-types,                'dbt',   '=s' );
                 #  dump-keyword-usage-list,         'dkul',  '=s' );
 
+                # The options which choose where the output goes are ignored
+                # too: a config file found in the current directory, which may
+                # come with code from someone else, could otherwise make
+                # perltidy write to any file.
+                #  outfile
+                #  output-path
+
                 foreach my $cmd (
                     @dump_commands,
                     qw{
                     help
+                    outfile
+                    output-path
                     stylesheet
                     version
                     }
@@ -5093,6 +5451,33 @@ EOM
                     if ( defined( $Opts{$cmd} ) ) {
                         delete $Opts{$cmd};
                         Warn("ignoring --$cmd in config file: $config_file\n");
+                    }
+                }
+
+                # For the same reason, a file extension must not contain a
+                # directory separator in a config file: with an extension
+                # such as '_/../.git/config', and a directory 'file.pl_',
+                # 'perltidy file.pl' would write to .git/config.  A '/' in
+                # --backup-file-extension only asks to delete the backup.
+                foreach my $cmd (
+                    qw{
+                    backup-file-extension
+                    html-src-extension
+                    html-toc-extension
+                    output-file-extension
+                    }
+                  )
+                {
+                    my $extension = $Opts{$cmd};
+                    next if ( !defined($extension) );
+                    if ( $cmd eq 'backup-file-extension' ) {
+                        $extension =~ s{/}{}g;
+                    }
+                    if ( $extension =~ m{[/\\]} ) {
+                        delete $Opts{$cmd};
+                        Warn(
+"ignoring --$cmd with a directory separator in config file: $config_file\n"
+                        );
                     }
                 }
             }
@@ -5663,26 +6048,44 @@ sub file_identity {
     return $path;
 } ## end sub file_identity
 
+sub real_path_or_undef {
+
+    my ($dir) = @_;
+
+    # Return the real path of directory $dir, or undef if it cannot be
+    # resolved, for example because it does not exist.  Cwd::realpath then
+    # returns undef on most systems, but before perl 5.28, it died where it
+    # is Cwd::fast_abs_path, as on Windows.
+    my $path = eval { Cwd::realpath($dir) };
+    return $path;
+} ## end sub real_path_or_undef
+
 sub find_file_upwards {
 
     my ( $search_dir, $search_file ) = @_;
 
     # This implements the ... upward search for a file
 
-    $search_dir  =~ s{/+$}{};
+    # $search_dir is undefined if real_path_or_undef could not resolve it, for
+    # example because it does not exist
+    return if ( !defined($search_dir) );
+
+    $search_dir =~ s{/+$}{};
+    $search_dir = '/' if ( !length($search_dir) );
     $search_file =~ s{^/+}{};
 
     while (1) {
-        my $try_path = "$search_dir/$search_file";
+        my $try_path =
+          $search_dir eq '/' ? "/$search_file" : "$search_dir/$search_file";
         if ( -f $try_path ) {
             return $try_path;
         }
-        elsif ( $search_dir eq '/' ) {
-            return;
-        }
-        else {
-            $search_dir = dirname($search_dir);
-        }
+
+        # Stop at the root directory, which is its own parent: '/' on Unix,
+        # but also 'C:\' or 'C:/' on Windows
+        my $parent = dirname($search_dir);
+        return if ( $parent eq $search_dir );
+        $search_dir = $parent;
     } ## end while (1)
 
     # This return is for Perl-Critic.
@@ -6054,7 +6457,7 @@ sub find_config_file {
                 ${$rconfig_file_chatter} .=
                   "# Searching Upward: $config_file\n";
                 $start_dir = '.' if ( !$start_dir );
-                $start_dir = Cwd::realpath($start_dir);
+                $start_dir = real_path_or_undef($start_dir);
                 my $found_file = find_file_upwards( $start_dir, $search_file );
                 if ( defined($found_file) ) {
                     $config_file = $found_file;

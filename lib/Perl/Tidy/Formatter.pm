@@ -24177,6 +24177,32 @@ sub check_indented_here_docs {
         return $here_tag;
     }; ## end $un_escape_quotes = sub
 
+    # Converting between '<<' and '<<~' changes the length of a token after
+    # sub respace_tokens has stored the token lengths, so remember each
+    # change as [ $KK, $change ] to update the lengths before returning.
+    my @length_changes;
+
+    my $update_token_lengths = sub {
+
+        # Update the length of each converted here-doc token and the
+        # cumulative lengths of the following tokens, so that line lengths
+        # are correct when line breaks are chosen.
+        return if ( !@length_changes );
+        my %change_by_K = map { $_->[0] => $_->[1] } @length_changes;
+        my $K_first     = min( keys %change_by_K );
+        my $total       = 0;
+        foreach my $KK ( $K_first .. @{$rLL} - 1 ) {
+            my $change = $change_by_K{$KK};
+            if ($change) {
+                $rLL->[$KK]->[_TOKEN_LENGTH_] += $change;
+                $total += $change;
+            }
+            $rLL->[$KK]->[_CUMULATIVE_LENGTH_] += $total;
+        }
+        @length_changes = ();
+        return;
+    }; ## end $update_token_lengths = sub
+
     # Create the following list which will be used by sub convey_batch for
     # making indentation updates when -hiu is set:
     my @here_doc_update_list;
@@ -24217,6 +24243,7 @@ sub check_indented_here_docs {
             # We are ignoring complex here targets, such as this one in a regex:
             #  s//<<EOV/e if 0;
             #  EOV
+            $update_token_lengths->();
             return;
         }
 
@@ -24354,6 +24381,7 @@ EOM
                     $here_type         = '<<';
                     $token             = $here_type . substr( $token, 3 );
                     $rtoken->[_TOKEN_] = $token;
+                    push @length_changes, [ $KK, -1 ];
 
                     # Remove the leading whitespace characters
                     my $numch = length($leading_whitespace);
@@ -24431,6 +24459,7 @@ EOM
             $here_type         = '<<~';
             $token             = $here_type . substr( $token, 2 );
             $rtoken->[_TOKEN_] = $token;
+            push @length_changes, [ $KK, 1 ];
         }
 
         # Setup for indentation of type '<<~' when indentation becomes known:
@@ -24448,6 +24477,8 @@ EOM
               };
         }
     }
+
+    $update_token_lengths->();
 
     # Do not try to update indentation if there are any whitespace errors
     # in this file

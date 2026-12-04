@@ -52,6 +52,7 @@ sub new {
     my %defaults = (
         rOpts           => undef,
         log_file        => undef,
+        log_no_follow   => undef,
         warning_file    => undef,
         fh_stderr       => undef,
         display_name    => undef,
@@ -62,6 +63,7 @@ sub new {
 
     my $rOpts           = $args{rOpts};
     my $log_file        = $args{log_file};
+    my $log_no_follow   = $args{log_no_follow};
     my $warning_file    = $args{warning_file};
     my $fh_stderr       = $args{fh_stderr};
     my $display_name    = $args{display_name};
@@ -69,9 +71,10 @@ sub new {
 
     my $fh_warnings = $rOpts->{'standard-error-output'} ? $fh_stderr : undef;
 
-    # remove any old error output file if we might write a new one
+    # remove any old error output file if we might write a new one,
+    # including a symbolic link (CVE-2016-10374)
     if ( !$fh_warnings && !ref($warning_file) ) {
-        if ( -e $warning_file ) {
+        if ( -e $warning_file || -l $warning_file ) {
             unlink($warning_file)
               or Perl::Tidy::Die(
                 "couldn't unlink warning file $warning_file: $OS_ERROR\n");
@@ -88,6 +91,7 @@ sub new {
     my $input_stream_name = $display_name ? $display_name       : "??";
     return bless {
         _log_file                      => $log_file,
+        _log_no_follow                 => $log_no_follow,
         _logfile_gap                   => $logfile_gap,
         _rOpts                         => $rOpts,
         _fh_warnings                   => $fh_warnings,
@@ -397,8 +401,10 @@ sub warning {
         my $is_encoded_data = $self->{_is_encoded_data};
         if ( !$fh_warnings ) {
             my $warning_file = $self->{_warning_file};
+            my $no_follow    = 1;
             $fh_warnings =
-              Perl::Tidy::streamhandle( $warning_file, 'w', $is_encoded_data );
+              Perl::Tidy::streamhandle( $warning_file, 'w', $is_encoded_data,
+                $no_follow );
             if ( !$fh_warnings ) {
                 Perl::Tidy::Die("couldn't open warning file '$warning_file'\n");
             }
@@ -522,7 +528,10 @@ sub finish {
 
     if ($save_logfile) {
         my $is_encoded_data = $self->{_is_encoded_data};
-        my $fh = Perl::Tidy::streamhandle( $log_file, 'w', $is_encoded_data );
+        my $no_follow       = $self->{_log_no_follow};
+        my $fh =
+          Perl::Tidy::streamhandle( $log_file, 'w', $is_encoded_data,
+            $no_follow );
         if ( !$fh ) {
             Perl::Tidy::Warn(
                 "unable to open log file '$logfile_display_name'\n");
