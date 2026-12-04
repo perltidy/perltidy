@@ -8213,6 +8213,14 @@ where 's' is an appropriate character string.  Not all of these flags are
 available in older versions of B<Pod::Html>.  See your B<Pod::Html>
 documentation for more information.
 
+B<Pod::Html> keeps a cache file, F<pod2htmd.tmp>, in the directory given by
+B<--cachedir>.  If B<--cachedir> is not given, perltidy creates a new
+temporary directory for this file, removed after use, rather than let
+B<Pod::Html> use the current directory.  B<--cachedir> is ignored, with a
+warning, if it is found in a configuration file such as F<.perltidyrc>: a
+configuration file found in the current directory could otherwise make
+perltidy write to a file in another directory.
+
 =item  The B<-frm>, or B<--frames> flag
 
 By default, a single html output file is produced.  This can be changed
@@ -8540,7 +8548,9 @@ Under the B<-html> option with the default B<--pod2html> flag, and if
 B<Pod::Html> is selected as the pod formatter, a temporary file is required to
 pass text to and from C<Pod::Html>.  A randomly-named temporary file is created
 with C<File::Temp::tempfile> for this purpose. This file is removed after the
-data transfer.
+data transfer.  Unless B<--cachedir> is given, a temporary directory is also
+created with C<File::Temp::tempdir> for the cache file of B<Pod::Html>, and
+removed afterwards.
 
 A temporary file is not normally needed for perl versions 5.10 and later unless
 B<Pod::Html> is specifically requested with the B<--use-pod-formatter>

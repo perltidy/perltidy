@@ -1120,6 +1120,7 @@ sub pod_to_html_old {
     # Pod::Simple formatters instead. These formatters do not require temp
     # files.  So this routine will not normally be used, unless specifically
     # requested with the -ups flag, or if running on perl-5.8.x. (c539).
+    use File::Path qw();
     use File::Temp qw();
     my ( $fh_tmp, $tmpfile ) = File::Temp::tempfile( UNLINK => 1 );
     if ( !$fh_tmp ) {
@@ -1174,6 +1175,23 @@ sub pod_to_html_old {
             if ( $rOpts->{$kw} ) { push @args, "--$kw=$rOpts->{$kw}" }
         }
 
+        # Pod::Html writes its cache file, pod2htmd.tmp, in the current
+        # directory by default, following a symbolic link of that name, and
+        # reads it back from there.  Unless --cachedir is given on the
+        # command line (it is ignored in a configuration file), use a new
+        # private directory instead, removed after use.
+        my $cachedir;
+        if ( !$rOpts->{'cachedir'} ) {
+            $cachedir = eval { File::Temp::tempdir( CLEANUP => 1 ) };
+            if ( !$cachedir ) {
+                Perl::Tidy::Warn(
+"unable to create a temporary directory; cannot use pod2html\n"
+                );
+                return;
+            }
+            push @args, "--cachedir=$cachedir";
+        }
+
         # Toggle switches; these have extra leading 'pod'
         # "header!", "index!", "recurse!", "quiet!", "verbose!", "backlink!'
         # See note above regarding the change for backlink.
@@ -1203,6 +1221,7 @@ sub pod_to_html_old {
         };
 
         Pod::Html::pod2html(@args);
+        File::Path::rmtree($cachedir) if ($cachedir);
     }
 
     my $rhtml_string;

@@ -114,6 +114,7 @@ t/test-symlinks.t
 t/test-profile-output.t
 t/test-backup-replaced.t
 t/test-hardlinks.t
+t/test-pod-html-cache.t
 t/test.t
 t/test_DEBUG.t
 t/testsa.t
