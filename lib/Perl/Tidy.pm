@@ -563,6 +563,11 @@ EOM
         }
         else {
             if ( open( my $fh, '<', $filename ) ) {
+
+                # Read the bytes as they are, so that line endings are seen
+                # on all systems (on Windows, the default :crlf layer would
+                # convert CRLF to LF)
+                binmode $fh;
                 local $INPUT_RECORD_SEPARATOR = undef;
                 my $buf = <$fh>;
                 @{$rfile_stat} = stat($fh) if ($rfile_stat);
@@ -930,6 +935,7 @@ BEGIN {
         _length_function_          => $i++,
         _line_separator_default_   => $i++,
         _line_separator_           => $i++,
+        _input_line_ending_        => $i++,
         _line_tidy_begin_          => $i++,
         _line_tidy_end_            => $i++,
         _logger_object_            => $i++,
@@ -2461,6 +2467,12 @@ sub set_line_separator {
     # First try to find the line separator of the input stream
     my $input_line_separator;
 
+    # The line ending converted to "\n" for processing, so that the output
+    # can be compared with the input as read (git #230): "\n" if nothing was
+    # converted, or undef if the input as read cannot be restored, as with
+    # mixed line endings.
+    my $input_line_ending = "\n";
+
     # Limit the search to a reasonable number of characters, in case we
     # have a weird file
     my $str = substr( ${$rinput_string}, 0, CONST_1024 );
@@ -2514,7 +2526,14 @@ sub set_line_separator {
                     @lines = map { $_ . "\n" } split /$CR/, ${$rinput_string};
                     if ( @lines > 1 ) {
 
-                        # then make the change
+                        # then make the change; unless the input ends with
+                        # exactly one CR, a final newline is added or the
+                        # trailing empty lines are lost (split drops them),
+                        # so the input as read cannot be restored
+                        $input_line_ending =
+                          ${$rinput_string} =~ /[^$CR]$CR\z/
+                          ? $CR
+                          : undef;
                         my $buf = join( EMPTY_STRING, @lines );
                         $rinput_string = \$buf;
                     }
@@ -2523,7 +2542,15 @@ sub set_line_separator {
 
             # convert CR-LF to LF
             elsif ( ( $input_line_separator eq $CRLF ) && ( "\n" eq $LF ) ) {
-                foreach my $line (@lines) { $line =~ s/$CRLF$/\n/ }
+                $input_line_ending = $CRLF;
+                foreach my $line (@lines) {
+                    next if ( $line =~ s/$CRLF$/\n/ );
+
+                    # a line ending with a LF alone: mixed line endings
+                    if ( substr( $line, -1, 1 ) eq "\n" ) {
+                        $input_line_ending = undef;
+                    }
+                }
                 my $buf = join( EMPTY_STRING, @lines );
                 $rinput_string = \$buf;
             }
@@ -2535,7 +2562,8 @@ sub set_line_separator {
         }
     }
 
-    $self->[_line_separator_] = $line_separator;
+    $self->[_line_separator_]    = $line_separator;
+    $self->[_input_line_ending_] = $input_line_ending;
     return $rinput_string;
 } ## end sub set_line_separator
 } ## end closure for line_separator subs
@@ -3100,8 +3128,7 @@ sub process_filter_layer {
     my @input_lines_pre;
     my @input_lines_post;
 
-    # vars for checking assertions, if needed
-    my $digest_input;
+    # var for checking assertions and changes, if needed: the whole input
     my $saved_input_buf;
 
     # var for checking --noadd-terminal-newline
@@ -3109,6 +3136,16 @@ sub process_filter_layer {
 
     # Setup post-filter vars; these apply to 'tidy' mode only
     if ( $rOpts->{'format'} eq 'tidy' ) {
+
+        #-----------------------------------------------------------
+        # save the whole input to compare with the output, if needed
+        #-----------------------------------------------------------
+        if (   $rOpts->{'assert-tidy'}
+            || $rOpts->{'assert-untidy'}
+            || $rOpts->{'backup-and-modify-in-place'} )
+        {
+            $saved_input_buf = ${$rinput_string};
+        }
 
         #---------------------------------------------------------------------
         # for --line-range-tidy, clip '$rinput_string' to a limited line range
@@ -3137,17 +3174,6 @@ EOM
                 @input_lines_pre  = @input_lines[ 0 .. $line_tidy_begin - 2 ];
                 @input_lines_post = @input_lines[ $line_tidy_end .. $num - 1 ];
             }
-        }
-
-        #------------------------------------------
-        # evaluate MD5 sum of input file, if needed
-        #------------------------------------------
-        if (   $rOpts->{'assert-tidy'}
-            || $rOpts->{'assert-untidy'}
-            || $rOpts->{'backup-and-modify-in-place'} )
-        {
-            $digest_input    = $md5_hex->( ${$rinput_string} );
-            $saved_input_buf = ${$rinput_string};
         }
 
         # When -noadd-terminal-newline is set, and the input does not
@@ -3189,35 +3215,6 @@ EOM
         $routput_string = \$output_string;
     }
 
-    if ( defined($digest_input) ) {
-        my $digest_output = $md5_hex->( ${$routput_string} );
-        $self->[_input_output_difference_] = $digest_output ne $digest_input;
-    }
-
-    #-----------------------------------------------------
-    # check for changes if requested by 'assert-...' flags
-    #-----------------------------------------------------
-    if ( $rOpts->{'assert-tidy'} ) {
-        if ( $self->[_input_output_difference_] ) {
-            my $diff_msg =
-              compare_string_buffers( \$saved_input_buf, $routput_string );
-            $logger_object->warning(<<EOM);
-assertion failure: '--assert-tidy' is set but output differs from input
-EOM
-            $logger_object->interrupt_logfile();
-            $logger_object->warning( $diff_msg . "\n" );
-            $logger_object->resume_logfile();
-        }
-    }
-
-    if ( $rOpts->{'assert-untidy'} ) {
-        if ( !$self->[_input_output_difference_] ) {
-            $logger_object->warning(
-"assertion failure: '--assert-untidy' is set but output equals input\n"
-            );
-        }
-    }
-
     #----------------------------------------
     # do --line-range-tidy line recombination
     #----------------------------------------
@@ -3242,22 +3239,85 @@ EOM
     # iterations and filter operations until here so that string
     # operations work ok.
     if ( $self->[_line_separator_] ne "\n" ) {
-        my $line_separator = $self->[_line_separator_];
-        my @output_lines   = split /^/, ${$routput_string};
-        foreach my $line (@output_lines) {
+        $routput_string =
+          convert_line_endings( $routput_string, $self->[_line_separator_] );
+    }
 
-            # must check chomp because last line might not have a newline
-            # if --noadd-terminal-newline is also set (c283)
-            if ( chomp $line ) {
-                $line .= $line_separator;
+    #-----------------------------------------------------------------
+    # compare the output with the input as read, if needed, so that any
+    # changes in line endings or in the final newline are also seen
+    # (git #230)
+    #-----------------------------------------------------------------
+    if ( defined($saved_input_buf) ) {
+
+        # Restore the line endings which were converted to "\n"
+        my $input_line_ending = $self->[_input_line_ending_];
+        my $rinput_as_read    = \$saved_input_buf;
+        if ( defined($input_line_ending) && $input_line_ending ne "\n" ) {
+            $rinput_as_read =
+              convert_line_endings( $rinput_as_read, $input_line_ending );
+        }
+
+        # Input which cannot be restored, as with mixed line endings, is never
+        # output unchanged
+        $self->[_input_output_difference_] = !defined($input_line_ending)
+          || $md5_hex->( ${$rinput_as_read} ) ne
+          $md5_hex->( ${$routput_string} );
+
+        #-----------------------------------------------------
+        # check for changes if requested by 'assert-...' flags
+        #-----------------------------------------------------
+        if ( $rOpts->{'assert-tidy'} ) {
+            if ( $self->[_input_output_difference_] ) {
+                my $diff_msg =
+                  defined($input_line_ending)
+                  ? compare_string_buffers( $rinput_as_read, $routput_string )
+                  : <<EOM;
+Input line endings are not kept: they are mixed, or CR line endings do not
+end with exactly one CR
+EOM
+                $logger_object->warning(<<EOM);
+assertion failure: '--assert-tidy' is set but output differs from input
+EOM
+                $logger_object->interrupt_logfile();
+                $logger_object->warning( $diff_msg . "\n" );
+                $logger_object->resume_logfile();
             }
         }
-        my $output_string = join( EMPTY_STRING, @output_lines );
-        $routput_string = \$output_string;
+
+        if ( $rOpts->{'assert-untidy'} ) {
+            if ( !$self->[_input_output_difference_] ) {
+                $logger_object->warning(
+"assertion failure: '--assert-untidy' is set but output equals input\n"
+                );
+            }
+        }
     }
 
     return $routput_string;
 } ## end sub process_filter_layer
+
+sub convert_line_endings {
+
+    my ( $rstring, $line_separator ) = @_;
+
+    # Given:
+    #   $rstring = ref to a string with "\n" line endings
+    #   $line_separator = the line ending to use instead
+    # Return:
+    #   ref to a new string with the requested line endings
+    my @lines = split /^/, ${$rstring};
+    foreach my $line (@lines) {
+
+        # must check chomp because last line might not have a newline
+        # if --noadd-terminal-newline is also set (c283)
+        if ( chomp $line ) {
+            $line .= $line_separator;
+        }
+    }
+    my $string = join( EMPTY_STRING, @lines );
+    return \$string;
+} ## end sub convert_line_endings
 
 # For safety, set an upper bound on number of iterations before stopping.
 # The average number of iterations is 2. No known cases exceed 5.
