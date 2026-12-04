@@ -620,8 +620,12 @@ sub check_options {
         # forgets to specify the style sheet, like this:
         #    perltidy -html -css myfile1.pl myfile2.pl
         # This would cause myfile1.pl to parsed as the style sheet by GetOpts
-        if ( !-e $css_linkname ) {
-            write_style_sheet_file($css_linkname);
+        # A symbolic link counts as an existing file, even if its target
+        # does not exist, so that the style sheet is never written through
+        # one.
+        if ( !-e $css_linkname && !-l $css_linkname ) {
+            my $create_new = 1;
+            write_style_sheet_file( $css_linkname, $create_new );
         }
     }
     $rOpts_html_entities = $rOpts->{'html-entities'};
@@ -739,11 +743,20 @@ EOM
 
 sub write_style_sheet_file {
 
-    my $filename = shift;
+    my ( $filename, ($create_new) ) = @_;
 
-    # Use streamhandle, which handles '-' for standard output, rather than
-    # a 2-argument open
-    my $fh = Perl::Tidy::streamhandle( $filename, 'w' );
+    # Given:
+    #   $filename = name of the style sheet file, or '-' for standard output
+    #   $create_new (optional flag): if true, the file must not exist; it
+    #     is created with O_EXCL, so that nothing put in its place since
+    #     this was checked, such as a symbolic link, is written through
+
+    # Otherwise, use streamhandle, which handles '-' for standard output,
+    # rather than a 2-argument open
+    my $fh =
+      $create_new
+      ? Perl::Tidy::create_new_file( $filename, oct(666) )
+      : Perl::Tidy::streamhandle( $filename, 'w' );
     if ( !$fh ) {
         Perl::Tidy::Die("can't open $filename: $OS_ERROR\n");
     }

@@ -1,6 +1,6 @@
 # Test that perltidy does not write through a symbolic link when it creates
 # an output file whose name it makes up itself (.tdy, .ERR, .LOG, .bak,
-# .DEBUG, .TEE, .html).
+# .DEBUG, .TEE, .html), nor the style sheet of -html -css.
 # Such a link, planted in a shared or untrusted directory, could otherwise
 # make perltidy create or overwrite any file (see CVE-2016-10374).
 # An output file named by the user, with -o or a perltidy() parameter, may
@@ -14,7 +14,7 @@ use Perl::Tidy;
 if ( !eval { symlink( q{}, q{} ); 1 } ) {
     plan skip_all => 'symbolic links are not supported';
 }
-plan tests => 22;
+plan tests => 23;
 
 my $dir = tempdir( CLEANUP => 1 );
 
@@ -138,3 +138,10 @@ symlink( "$dir/target-j", "$dir/j-link" ) or die "symlink: $!\n";
 $err = run_perltidy( '-html', "$dir/j.pl", '-o', "$dir/j-link" );
 ok( !$err && -l "$dir/j-link" && -s "$dir/target-j",
     '-html -o symlink: target written' );
+
+# The style sheet of -html -css is not written through a symbolic link,
+# which counts as an existing file even if its target does not exist
+write_file( "$dir/k.pl", $good_code );
+symlink( "$dir/target-css", "$dir/css-link" ) or die "symlink: $!\n";
+$err = run_perltidy( '-html', "-css=$dir/css-link", "$dir/k.pl" );
+ok( !$err && !-e "$dir/target-css", '-css symlink: target not written' );

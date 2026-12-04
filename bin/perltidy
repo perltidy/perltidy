@@ -8261,7 +8261,13 @@ link to an external style sheet.  This is indicated with the
 B<-css=filename>,  where the external style sheet is F<filename>.  The
 external style sheet F<filename> will be created if and only if it does
 not exist.  This option is useful for controlling multiple pages from a
-single style sheet.
+single style sheet.  A symbolic link counts as an existing file, even if
+its target does not exist.
+
+In a configuration file such as F<.perltidyrc>, a F<filename> containing a
+directory separator, C</> or C<\>, is ignored, with a warning: a
+configuration file found in the current directory could otherwise make
+perltidy create a file anywhere.
 
 To cause perltidy to write a style sheet to standard output and exit,
 use the B<-ss>, or B<--stylesheet>, flag.  This is useful if the style
