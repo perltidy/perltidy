@@ -108,6 +108,7 @@ t/test-heredoc-convert-length.t
 t/test-memoize-cache.t
 t/test-profile-search.t
 t/test-special-variables.t
+t/test-mangle-use-version.t
 t/test-assert-line-endings.t
 t/test-stdout-layers.t
 t/test-symlinks.t
