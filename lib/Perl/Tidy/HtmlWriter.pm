@@ -579,6 +579,15 @@ sub check_options {
     set_default_color( 'html-color-background',  white );
     set_default_color( 'html-color-punctuation', black );
 
+    # Check the colors given for the other token types too, which have no
+    # default color above
+    foreach my $long_name ( values %short_to_long_names ) {
+        my $key = "html-color-$long_name";
+        if ( $rOpts->{$key} ) {
+            $rOpts->{$key} = check_RGB( $rOpts->{$key}, $key );
+        }
+    }
+
     # setup property lookup tables for tokens based on their short names
     # every token type has a short name, and will use these tables
     # to do the html markup
@@ -804,17 +813,36 @@ sub set_default_color {
     # make sure that options hash $rOpts->{$key} contains a valid color
     my ( $key, $color ) = @_;
     if ( $rOpts->{$key} ) { $color = $rOpts->{$key} }
-    $rOpts->{$key} = check_RGB($color);
+    $rOpts->{$key} = check_RGB( $color, $key );
     return;
 } ## end sub set_default_color
 
 sub check_RGB {
 
-    # if color is a 6 digit hex RGB value, prepend a #, otherwise
-    # assume that it is a valid ascii color name
-    my ($color) = @_;
-    if ( $color =~ /^[0-9a-fA-F]{6,6}$/ ) { $color = "#$color" }
-    return $color;
+    # Given:
+    #   $color = a color, from option $key
+    # Return:
+    #   the color to write: a 6 digit hex RGB value gets a leading '#'
+    # Anything else is written as is in the style sheet or in html
+    # attributes, so it must be a color name or another CSS color value:
+    # a quote, '<' or '}' could otherwise change the page.
+    my ( $color, $key ) = @_;
+    if ( $color =~ /^[0-9a-fA-F]{6}\z/ ) { return "#$color" }
+    if (
+        $color =~ m{^(?:
+              [A-Za-z]+                       # a name, such as 'red'
+            | \#[0-9a-fA-F]{3,8}              # such as '#0f0' or '#00ff00'
+            | (?:rgb|hsl)a?\([\w\s.,%/-]*\)   # such as 'rgb(0, 255, 0)'
+          )\z}xi
+      )
+    {
+        return $color;
+    }
+    Perl::Tidy::Die(<<EOM);
+--$key='$color' is not a color: expecting 6 hex digits, such as 00ff00,
+or a color name, such as green
+EOM
+    return;
 } ## end sub check_RGB
 
 sub set_default_properties {

@@ -95,6 +95,7 @@ t/snippets8.t
 t/snippets9.t
 t/test-duplicate-files.t
 t/test-eol.t
+t/test-html-colors.t
 t/test-stdin-argv.t
 t/test-stdin-dash.t
 t/test-profile-alias.t
