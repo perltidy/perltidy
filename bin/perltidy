@@ -7638,11 +7638,13 @@ a warning for:
 
     $self->gnab_gib(42);
 
-For multiple default call args, place one set of parens around them all. Some
+For multiple default call args, place one set of parens around them all, as
+the last item of the list.  Only this last set of parens is recognized.  Some
 examples:
 
     my ( ($v1) ) = @_;              # <-- $v1 is optional
     my ( $v1, ( $v2, $v3 ) ) = @_;  # <-- $v2, $v3 are optional
+    my ( $v1, ($v2), ($v3) ) = @_;  # <-- only $v3 is optional
 
 =item B<i:> B<indeterminate:> a specific number of expected args for a sub could not be determined, but it is called with a specific number. This issue is reported for the B<--dump-> option but not the B<--warn-> option.
 
@@ -7722,10 +7724,11 @@ error for a program can be determined by running with B<-wma -wmauc=0>.  If
 there are undercount errors, a note at the bottom of the error output
 indicates the value of B<n> required to avoid reporting them.
 
-As noted above for the parameter B<--dump-mismatched-args>, if optional call
-args are enclosed in separate parentheses, then perltidy will recognize them as
-optional args and avoid needless warnings.  If this method is used,
-then B<-wmauc=0> should be used for maximal checking.
+As noted above for the parameter B<--dump-mismatched-args>, if the optional
+args of a sub are enclosed together in an extra set of parentheses at the
+end of its list of args, then perltidy will recognize them as optional args
+and avoid needless warnings.  If this method is used, then B<-wmauc=0>
+should be used for maximal checking.
 
 =item *
 

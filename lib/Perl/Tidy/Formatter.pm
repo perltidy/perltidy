@@ -23912,7 +23912,7 @@ EOM
             my $wmauc_min = $max_shift_count_with_undercount + 1;
             $call_arg_hint = <<EOM;
 Note: use -wmauc=$wmauc_min or greater to prevent undercount warnings in this file
-or put parentheses around default sub args and use -wmauc=0
+or put the optional sub args together in one set of parens and use -wmauc=0
 EOM
             $call_arg_warning_output .= $call_arg_hint;
         }
