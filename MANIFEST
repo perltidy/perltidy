@@ -105,6 +105,7 @@ t/test-undef-source.t
 t/test-file-glob.t
 t/test-html-frames.t
 t/test-html-quote-indent.t
+t/test-tabs-labels.t
 t/test-label-first-line.t
 t/test-case-match-xor.t
 t/test-heredoc-convert-length.t
