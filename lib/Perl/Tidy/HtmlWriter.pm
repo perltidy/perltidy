@@ -620,8 +620,12 @@ sub check_options {
         # forgets to specify the style sheet, like this:
         #    perltidy -html -css myfile1.pl myfile2.pl
         # This would cause myfile1.pl to parsed as the style sheet by GetOpts
-        if ( !-e $css_linkname ) {
-            write_style_sheet_file($css_linkname);
+        # A symbolic link counts as an existing file, even if its target
+        # does not exist, so that the style sheet is never written through
+        # one.
+        if ( !-e $css_linkname && !-l $css_linkname ) {
+            my $create_new = 1;
+            write_style_sheet_file( $css_linkname, $create_new );
         }
     }
     $rOpts_html_entities = $rOpts->{'html-entities'};
@@ -739,11 +743,20 @@ EOM
 
 sub write_style_sheet_file {
 
-    my $filename = shift;
+    my ( $filename, ($create_new) ) = @_;
 
-    # Use streamhandle, which handles '-' for standard output, rather than
-    # a 2-argument open
-    my $fh = Perl::Tidy::streamhandle( $filename, 'w' );
+    # Given:
+    #   $filename = name of the style sheet file, or '-' for standard output
+    #   $create_new (optional flag): if true, the file must not exist; it
+    #     is created with O_EXCL, so that nothing put in its place since
+    #     this was checked, such as a symbolic link, is written through
+
+    # Otherwise, use streamhandle, which handles '-' for standard output,
+    # rather than a 2-argument open
+    my $fh =
+      $create_new
+      ? Perl::Tidy::create_new_file( $filename, oct(666) )
+      : Perl::Tidy::streamhandle( $filename, 'w' );
     if ( !$fh ) {
         Perl::Tidy::Die("can't open $filename: $OS_ERROR\n");
     }
@@ -1107,6 +1120,7 @@ sub pod_to_html_old {
     # Pod::Simple formatters instead. These formatters do not require temp
     # files.  So this routine will not normally be used, unless specifically
     # requested with the -ups flag, or if running on perl-5.8.x. (c539).
+    use File::Path qw();
     use File::Temp qw();
     my ( $fh_tmp, $tmpfile ) = File::Temp::tempfile( UNLINK => 1 );
     if ( !$fh_tmp ) {
@@ -1161,6 +1175,23 @@ sub pod_to_html_old {
             if ( $rOpts->{$kw} ) { push @args, "--$kw=$rOpts->{$kw}" }
         }
 
+        # Pod::Html writes its cache file, pod2htmd.tmp, in the current
+        # directory by default, following a symbolic link of that name, and
+        # reads it back from there.  Unless --cachedir is given on the
+        # command line (it is ignored in a configuration file), use a new
+        # private directory instead, removed after use.
+        my $cachedir;
+        if ( !$rOpts->{'cachedir'} ) {
+            $cachedir = eval { File::Temp::tempdir( CLEANUP => 1 ) };
+            if ( !$cachedir ) {
+                Perl::Tidy::Warn(
+"unable to create a temporary directory; cannot use pod2html\n"
+                );
+                return;
+            }
+            push @args, "--cachedir=$cachedir";
+        }
+
         # Toggle switches; these have extra leading 'pod'
         # "header!", "index!", "recurse!", "quiet!", "verbose!", "backlink!'
         # See note above regarding the change for backlink.
@@ -1190,6 +1221,7 @@ sub pod_to_html_old {
         };
 
         Pod::Html::pod2html(@args);
+        File::Path::rmtree($cachedir) if ($cachedir);
     }
 
     my $rhtml_string;

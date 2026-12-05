@@ -1,15 +1,16 @@
-# Test that --outfile and --output-path, and file extensions containing a
-# directory separator, are ignored with a warning in a configuration file:
-# a .perltidyrc found in the current directory, which may come with code
-# from someone else, must not decide where perltidy writes.  They still
-# work on the command line.
+# Test that --outfile and --output-path, and file extensions and a style
+# sheet name containing a directory separator, are ignored with a warning
+# in a configuration file: a .perltidyrc found in the current directory,
+# which may come with code from someone else, must not decide where
+# perltidy writes.  They still work on the command line.
 use strict;
 use warnings;
+use Cwd        ();
 use File::Temp qw( tempdir );
 use Test::More;
 use Perl::Tidy;
 
-plan tests => 16;
+plan tests => 20;
 
 my $dir = tempdir( CLEANUP => 1 );
 
@@ -90,3 +91,32 @@ open( $fh, '<', "$dir/a.pl" ) or die "cannot read '$dir/a.pl': $!\n";
 my $text = do { local $/ = undef; <$fh> };
 close($fh);
 is( $text, "my \$x = 1;\n", '--backup-file-extension: file modified' );
+
+# --html-linked-style-sheet with a directory separator in a config file:
+# the style sheet would otherwise be created anywhere
+( $err, $stderr ) = run_perltidy( "-css=$dir/style.css\n", '-html' );
+like(
+    $stderr,
+    qr/ignoring --html-linked-style-sheet with a directory separator/,
+    '--html-linked-style-sheet with a separator in a config file: warning'
+);
+ok( !-e "$dir/style.css",
+    '--html-linked-style-sheet with a separator in a config file: ignored' );
+unlink("$dir/a.pl.html");
+
+# A plain file name still works in a config file: the style sheet is
+# written in the current directory
+my $cwd = Cwd::getcwd();
+chdir($dir) or die "cannot change to '$dir': $!\n";
+( $err, $stderr ) = run_perltidy( "-css=plain.css\n", '-html' );
+chdir($cwd) or die "cannot change to '$cwd': $!\n";
+ok(
+    -f "$dir/plain.css" && $stderr eq q{},
+    '--html-linked-style-sheet in a config file'
+);
+unlink("$dir/a.pl.html");
+
+# And a directory separator still works on the command line
+( $err, $stderr ) = run_perltidy( q{}, '-html', "-css=$dir/style.css" );
+ok( -f "$dir/style.css",
+    '--html-linked-style-sheet with a separator on the command line' );

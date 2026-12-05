@@ -105,10 +105,12 @@ use Fcntl      ();
 use Errno      ();
 use Config     ();
 
-# Flags and error code used to create output files without following a
-# symbolic link; O_NOFOLLOW and ELOOP do not exist on all systems.
+# Flag and error codes used to create output files without following a
+# symbolic or hard link; O_NOFOLLOW, ELOOP and EMLINK do not exist on all
+# systems.
 use constant O_NOFOLLOW_FLAG => eval { Fcntl::O_NOFOLLOW() } || 0;
 use constant ELOOP_ERRNO     => eval { Errno::ELOOP() }      || 0;
+use constant EMLINK_ERRNO    => eval { Errno::EMLINK() }     || 0;
 
 # chmod, chown and utime can change a file through a handle open on it,
 # instead of its name, where the system has fchmod, fchown and futimes.
@@ -124,6 +126,7 @@ use constant {
     _dev_   => 0,    # device number of filesystem
     _ino_   => 1,    # inode number
     _mode_  => 2,    # file mode  (type and permissions)
+    _nlink_ => 3,    # number of (hard) links to the file
     _uid_   => 4,    # numeric user ID of file's owner
     _gid_   => 5,    # numeric group ID of file's owner
     _size_  => 7,    # total size of file, in bytes
@@ -364,11 +367,10 @@ sub open_nofollow {
     my ($filename) = @_;
 
     # Open $filename for writing, creating it or truncating it, but never
-    # write through a symbolic link.  This is used for the output files
-    # whose names perltidy makes up itself (.tdy, .bak, .ERR, .LOG, ...):
-    # a symbolic link with such a name, planted in a shared or untrusted
-    # directory, must not redirect the output to another file (see
-    # CVE-2016-10374).
+    # write through a symbolic or hard link.  This is used for the output
+    # files whose names perltidy makes up itself (.tdy, .ERR, .LOG, ...):
+    # a link with such a name, planted in a shared or untrusted directory,
+    # must not redirect the output to another file (see CVE-2016-10374).
 
     # Given:
     #   $filename = name of the file to open
@@ -382,30 +384,48 @@ sub open_nofollow {
     }
 
     # Where available, O_NOFOLLOW also catches a symbolic link created
-    # between the above test and the open.
-    my $flags =
-      Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_TRUNC() | O_NOFOLLOW_FLAG;
-    return IO::File->new( $filename, $flags, oct(666) );
+    # between the above test and the open.  The file is only truncated once
+    # it is known to have a single name: a hard link, which someone else
+    # may have made to one of their victim's files, is refused.
+    my $flags = Fcntl::O_WRONLY() | Fcntl::O_CREAT() | O_NOFOLLOW_FLAG;
+    my $fh    = IO::File->new( $filename, $flags, oct(666) );
+    return if ( !$fh );
+    my @file_stat = stat($fh);
+    if ( @file_stat && $file_stat[_nlink_] > 1 ) {
+        $fh->close();
+        $OS_ERROR = EMLINK_ERRNO;
+        return;
+    }
+    if ( -f $fh && !truncate( $fh, 0 ) ) {
+        my $error = $OS_ERROR;
+        $fh->close();
+        $OS_ERROR = $error;
+        return;
+    }
+    return $fh;
 } ## end sub open_nofollow
 
 sub create_new_file {
 
-    my ($filename) = @_;
+    my ( $filename, ($mode) ) = @_;
 
     # Create $filename for writing.  It must not exist: perltidy has just
-    # removed or renamed it, so whatever is there now, such as a symbolic
-    # or hard link to another file, was put there by someone else and is
-    # not written to.  The new file is only readable by its owner until
-    # it gets the permissions of the input file.
+    # removed or renamed it, or checked that it does not exist, so whatever
+    # is there now, such as a symbolic or hard link to another file, was
+    # put there by someone else and is not written to.  By default, the new
+    # file is only readable by its owner until it gets the permissions of
+    # the input file.
 
     # Given:
     #   $filename = name of the file to create
+    #   $mode (optional) = its permissions before the umask, default 0600
     # Return:
     #   an IO::File object, or
     #   undef, with $OS_ERROR set, if the file cannot be created
 
+    $mode = oct(600) if ( !defined($mode) );
     my $flags = Fcntl::O_WRONLY() | Fcntl::O_CREAT() | Fcntl::O_EXCL();
-    return IO::File->new( $filename, $flags, oct(600) );
+    return IO::File->new( $filename, $flags, $mode );
 } ## end sub create_new_file
 
 sub copy_to_new_file {
@@ -5441,12 +5461,14 @@ EOM
                 # too: a config file found in the current directory, which may
                 # come with code from someone else, could otherwise make
                 # perltidy write to any file.
+                #  cachedir (where Pod::Html writes its cache file)
                 #  outfile
                 #  output-path
 
                 foreach my $cmd (
                     @dump_commands,
                     qw{
+                    cachedir
                     help
                     outfile
                     output-path
@@ -5486,6 +5508,17 @@ EOM
 "ignoring --$cmd with a directory separator in config file: $config_file\n"
                         );
                     }
+                }
+
+                # Likewise for the style sheet which -html writes if it does
+                # not exist: '-css=/home/user/.profile' would create that
+                # file, with text taken from the color options.
+                my $css = $Opts{'html-linked-style-sheet'};
+                if ( defined($css) && $css =~ m{[/\\]} ) {
+                    delete $Opts{'html-linked-style-sheet'};
+                    Warn(
+"ignoring --html-linked-style-sheet with a directory separator in config file: $config_file\n"
+                    );
                 }
             }
         }
