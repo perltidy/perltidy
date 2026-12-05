@@ -7783,8 +7783,8 @@ Hash of cuddled block types prepared for a run with these parameters:
 ------------------------------------------------------------------------
 EOM
 
-    use Data::Dumper;
-    $fh->print( Dumper($rcuddled_block_types) );
+    require Data::Dumper;
+    $fh->print( Data::Dumper::Dumper($rcuddled_block_types) );
 
     $fh->print(<<EOM);
 ------------------------------------------------------------------------

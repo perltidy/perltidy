@@ -96,10 +96,8 @@ use vars qw{
 
 use Cwd;
 use Encode ();
-use Encode::Guess;
 use IO::File;
 use File::Basename;
-use File::Copy;
 use File::Spec ();
 use Fcntl      ();
 use Errno      ();
@@ -442,6 +440,7 @@ sub copy_to_new_file {
     }
     binmode $fh;
     binmode $fh_from;
+    require File::Copy;
     File::Copy::copy( $fh_from, $fh )
       or Die("File::Copy failed trying to backup source: $OS_ERROR\n");
     return $fh;
@@ -2290,7 +2289,9 @@ sub get_decoded_string_buffer {
 
         my $decoder;
         if ( !$is_pure_ascii_data ) {
-            $decoder = guess_encoding( ${$rinput_string}, 'utf8' );
+            require Encode::Guess;
+            $decoder =
+              Encode::Guess::guess_encoding( ${$rinput_string}, 'utf8' );
         }
         if ( $decoder && ref($decoder) ) {
             $encoding_in = $decoder->name;
