@@ -6323,6 +6323,12 @@ EOM
           || $typel eq 'n' && $tokenr eq '.'
           || $typer eq 'n' && $tokenl eq '.'
 
+          # keep a space after the version in 'use Foo 1.2 LIST': perl only
+          # takes a number as a version if a space, ';', '{' or '}' follows
+          # it, so that 'use Foo 1.2-setup' would be a subtraction.  This
+          # also keeps a needless space in rare code like 'foo 1 + 2'.
+          || ( $typel eq 'n' || $typel eq 'v' ) && $typell eq 'w'
+
           # cases of a space before a bareword...
           || (
             $tokenr_is_bareword && (
