@@ -99,6 +99,7 @@ t/test-stdin-argv.t
 t/test-stdin-dash.t
 t/test-profile-alias.t
 t/test-guess-log.t
+t/test-io-quote-whitespace.t
 t/test-undef-source.t
 t/test-file-glob.t
 t/test-html-frames.t
