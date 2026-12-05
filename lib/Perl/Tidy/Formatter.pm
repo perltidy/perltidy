@@ -5319,6 +5319,14 @@ sub set_whitespace_flags {
     my $last_token = SPACE;
     my $last_type  = 'b';
 
+    # The type of the last token which is not a word or a quote (nor a blank
+    # or a comment).  It is 'A', the ':' before sub attributes, when a paren
+    # after a word or a quote follows a list of attributes, and so starts the
+    # sub signature, as in
+    #     sub f :lvalue :method ($x) { ... }
+    #     sub g :prototype($$) ($x, $y) { ... }
+    my $last_type_before_words = 'b';
+
     my $last_token_dbg = SPACE;
     my $last_type_dbg  = 'b';
 
@@ -5658,6 +5666,16 @@ sub set_whitespace_flags {
                 # case won't go through here.
                 if ( $last_type eq '}' && $last_token ne ')' ) { $ws = WS_YES }
 
+                # A paren after sub attributes starts the signature.  After
+                # an attribute without arguments, the space must remain, or
+                # the paren would become the arguments of the attribute.
+                elsif ( ( $last_type eq 'w' || $last_type eq 'q' )
+                    && $last_type_before_words eq 'A' )
+                {
+                    $ws = $ws_signature_paren->($j);
+                    if ( $last_type eq 'w' ) { $ws = WS_YES }
+                }
+
                 # NOTE: some older versions of Perl had occasional problems if
                 # spaces are introduced between keywords or functions and
                 # opening parens.  So the default is not to do this except is
@@ -5916,6 +5934,7 @@ sub set_whitespace_flags {
         $last_type       = $type;
         $rtokh_last_last = $rtokh_last;
         $rtokh_last      = $rtokh;
+        if ( $type ne 'w' && $type ne 'q' ) { $last_type_before_words = $type }
 
         # Programming note: for some reason, it is very much faster to 'next'
         # out of this loop here than to put the DEBUG coding in a block.
