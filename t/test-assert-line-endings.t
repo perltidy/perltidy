@@ -13,6 +13,7 @@ my $tidy_nonl = "my \$x = 1;\nprint \$x;";
 my $mixed     = "my \$x = 1;\r\nprint \$x;\n";
 my $tidy_cr   = "my \$x = 1;\rprint \$x;\r";
 my $cr_blank  = "my \$x = 1;\rprint \$x;\r\r";
+my $cr_lf     = "my \$x = 1;\rprint \$x;\n";
 my $untidy_1  = "my   \$x=1;\nprint \$x;\n";
 
 # [ name, source, parameters, expected assertion failure ]
@@ -22,7 +23,8 @@ my @assert_cases = (
     [ 'LF converted to CRLF',    $tidy_lf,   '-ast -ole=dos', 1 ],
     [ 'no final newline kept',   $tidy_nonl, '-ast -natnl',   0 ],
     [ 'CR preserved',            $tidy_cr,   '-ast -ple',     0 ],
-    [ 'CR, final empty line',    $cr_blank,  '-ast -ple',     1 ],
+    [ 'CR, final empty line',    $cr_blank,  '-ast -ple',     0 ],
+    [ 'CR, final LF',            $cr_lf,     '-ast -ple',     1 ],
     [ 'mixed line endings',      $mixed,     '-ast -ple',     1 ],
     [ 'untidy outside range',    $untidy_1,  '-ast -lrt=2:2', 0 ],
     [ 'untidy: output equals',   $tidy_lf,   '-asu',          1 ],
