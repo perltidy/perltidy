@@ -8341,6 +8341,10 @@ and this should be equivalent for most browsers:
         perltidy -html -hck=aqua somefile.pl
 
 Perltidy merely writes any non-hex names that it sees in the html file.
+Such a value must be a name made of letters only, a C<#> followed by hex
+digits, such as C<#0f0>, or a value in C<rgb()>, C<rgba()>, C<hsl()> or
+C<hsla()> notation, such as C<rgb(0, 255, 0)>.  Perltidy stops with an error
+otherwise, since another value could change the html page.
 The following 16 color names are defined in the HTML 3.2 standard:
 
         black   => 000000,
