@@ -2560,18 +2560,17 @@ sub set_line_separator {
                 if ( @lines == 1 ) {
 
                     # and becomes multiple lines with the change ..
-                    @lines = map { $_ . "\n" } split /$CR/, ${$rinput_string};
+                    my $buf = ${$rinput_string};
+                    $buf =~ s/$CR/\n/g;
+                    @lines = split /^/, $buf;
                     if ( @lines > 1 ) {
 
-                        # then make the change; unless the input ends with
-                        # exactly one CR, a final newline is added or the
-                        # trailing empty lines are lost (split drops them),
-                        # so the input as read cannot be restored
+                        # then make the change, which keeps the empty lines
+                        # at the end and a missing final line ending; the
+                        # input as read can be restored unless it also ends
+                        # with a LF
                         $input_line_ending =
-                          ${$rinput_string} =~ /[^$CR]$CR\z/
-                          ? $CR
-                          : undef;
-                        my $buf = join( EMPTY_STRING, @lines );
+                          ${$rinput_string} =~ /$LF/ ? undef : $CR;
                         $rinput_string = \$buf;
                     }
                 }
@@ -3310,8 +3309,7 @@ EOM
                   defined($input_line_ending)
                   ? compare_string_buffers( $rinput_as_read, $routput_string )
                   : <<EOM;
-Input line endings are not kept: they are mixed, or CR line endings do not
-end with exactly one CR
+Input line endings are not kept: they are mixed
 EOM
                 $logger_object->warning(<<EOM);
 assertion failure: '--assert-tidy' is set but output differs from input

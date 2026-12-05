@@ -114,6 +114,7 @@ t/test-profile-search.t
 t/test-special-variables.t
 t/test-mangle-use-version.t
 t/test-assert-line-endings.t
+t/test-cr-line-endings.t
 t/test-stdout-layers.t
 t/test-symlinks.t
 t/test-signature-attributes.t
