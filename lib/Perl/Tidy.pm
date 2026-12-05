@@ -5338,6 +5338,12 @@ sub _process_command_line {
         Exit(1);
     }
 
+    # -npro would silently discard the profile given with -pro=filename
+    if ( defined($config_file) && $saw_ignore_profile ) {
+        Warn("-pro=$config_file cannot be used with -npro\n");
+        Exit(1);
+    }
+
     #----------------------------------------
     # read any .perltidyrc configuration file
     #----------------------------------------

@@ -403,6 +403,8 @@ on the command line.  If no F<.perltidyrc> file is found, it looks for one
 in your home directory.
 
 If you set the B<-npro> flag, perltidy will not look for this file.
+It cannot be used with B<-pro=filename>, described next: perltidy exits
+with an error if both are given.
 
 =item B<-pro=filename> or  B<--profile=filename>
 
