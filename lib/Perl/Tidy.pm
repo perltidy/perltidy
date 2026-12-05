@@ -5476,14 +5476,12 @@ EOM
                 # too: a config file found in the current directory, which may
                 # come with code from someone else, could otherwise make
                 # perltidy write to any file.
-                #  cachedir (where Pod::Html writes its cache file)
                 #  outfile
                 #  output-path
 
                 foreach my $cmd (
                     @dump_commands,
                     qw{
-                    cachedir
                     help
                     outfile
                     output-path

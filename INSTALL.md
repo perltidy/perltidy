@@ -343,14 +343,6 @@ interest, please let us know.
 You do not need a configuration file, but you may eventually want to
 create one to save typing; the tutorial and man page discuss this.
 
-# SYSTEM TEMPORARY FILES
-
-Perltidy needs to create a system temporary file when it invokes
-Pod::Html to format pod text under the -html option.  For Unix systems,
-this will normally be a file in /tmp, and for other systems, it will be
-a file in the current working directory named `perltidy.TMP`.  This file
-will be removed when the run finishes.
-
 # DOCUMENTATION
 
 Documentation is contained in **.pod** format, either in the `docs` directory

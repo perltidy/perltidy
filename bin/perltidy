@@ -8178,60 +8178,37 @@ B<Pod::Simple::XHTML>
 =item *
 B<Pod::Simple::HTML>
 
-=item *
-B<Pod::Html>
-
 =back
 
-Older versions of perl should at least have B<Pod::Html>, and newer versions
-will have all of them.  The formatter which is actually selected when B<-html>
-is used can be found by adding the B<-log> parameter to create a F<.LOG> file
-with this information.
+Both formatters are part of B<Pod::Simple>, which is included with perl since
+version 5.10, with B<Pod::Simple::XHTML> since version 5.10.1.  Older versions
+of perl may need a newer B<Pod::Simple> from CPAN.  If neither formatter is
+available, the pod is written without special formatting, as with B<-npod>.
+The formatter which is actually selected when B<-html> is used can be found by
+adding the B<-log> parameter to create a F<.LOG> file with this information.
 
-The default is usually the best choice.  But if a different
-formatter is available and preferred, it can be selected by setting
-B<--use-pod-formatter=s>, where B<s> is the name of one of the above three
-formatters.
-For example, if for some reason B<Pod::Simple::HTML> is selected by default and
-not working correctly, the older formatter B<Pod::Html> could be selected with
+The default is usually the best choice.  But if the other formatter is
+preferred, it can be selected by setting B<--use-pod-formatter=s>, where B<s>
+is the name of one of the above two formatters.  For example, if for some
+reason B<Pod::Simple::XHTML> is selected by default and not working correctly,
+B<Pod::Simple::HTML> could be selected with
 
-  --use-pod-formatter='Pod::Html'
+  --use-pod-formatter='Pod::Simple::HTML'
 
-=item B<Some notes on the Pod::Html formatter>
+The older B<Pod::Html> formatter is no longer supported.  If it is selected
+with B<--use-pod-formatter='Pod::Html'>, the default formatter is used instead,
+and a note is written in the F<.LOG> file.  The following parameters, which
+were only passed to B<Pod::Html>, are still accepted for backwards
+compatibility, but they are ignored:
 
-B<Pod::Html> is the oldest pod formatter and is normally available on all
-installations. However it has some limitations and issues which make the
-B<Pod::Simple> formatters preferable.
-
-One of the problems with B<Pod::Html> is that perltidy must create a temporary
-file when B<Pod::Html> is used; see L<"FILES">.  Temporary files are not needed
-with either of the B<Pod::Simple> formatters.
-
-Most of the flags accepted by the C<pod2html> utility may be included in the
-perltidy command line, and they will be passed to B<Pod::Html::pod2html>.  In
-some cases, the flags have a prefix C<pod> to emphasize that they are for the
-C<pod2html>, and this prefix will be removed before they are passed to C<pod2html>.
-The flags which have the additional C<pod> prefix are:
-
+   --cachedir=s --htmlroot=s --libpods=s --podpath=s --podroot=s
    --[no]podheader --[no]podindex --[no]podrecurse --[no]podquiet
    --[no]podverbose --podflush --[no]podbacklink
 
-The flags which are unchanged from their use in C<pod2html> are:
+=item  The B<--title=s> parameter
 
-   --cachedir=s --htmlroot=s --libpods=s --title=s
-   --podpath=s --podroot=s
-
-where 's' is an appropriate character string.  Not all of these flags are
-available in older versions of B<Pod::Html>.  See your B<Pod::Html>
-documentation for more information.
-
-B<Pod::Html> keeps a cache file, F<pod2htmd.tmp>, in the directory given by
-B<--cachedir>.  If B<--cachedir> is not given, perltidy creates a new
-temporary directory for this file, removed after use, rather than let
-B<Pod::Html> use the current directory.  B<--cachedir> is ignored, with a
-warning, if it is found in a configuration file such as F<.perltidyrc>: a
-configuration file found in the current directory could otherwise make
-perltidy write to a file in another directory.
+By default, the title of the html page is the name of the input file.  Use
+B<--title=s> to give it the title B<s> instead.
 
 =item  The B<-frm>, or B<--frames> flag
 
@@ -8557,20 +8534,6 @@ in any way.  And, of course, it does not modify pod documents.
 =head1 FILES
 
 =over 4
-
-=item B<Temporary files>
-
-Under the B<-html> option with the default B<--pod2html> flag, and if
-B<Pod::Html> is selected as the pod formatter, a temporary file is required to
-pass text to and from C<Pod::Html>.  A randomly-named temporary file is created
-with C<File::Temp::tempfile> for this purpose. This file is removed after the
-data transfer.  Unless B<--cachedir> is given, a temporary directory is also
-created with C<File::Temp::tempdir> for the cache file of B<Pod::Html>, and
-removed afterwards.
-
-A temporary file is not normally needed for perl versions 5.10 and later unless
-B<Pod::Html> is specifically requested with the B<--use-pod-formatter>
-parameter.
 
 =item B<Special files when standard input is used>
 

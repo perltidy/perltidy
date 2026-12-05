@@ -66,6 +66,17 @@
      this container. But with --converge, -btct=m can now give a different
      result for a list which is too long to fit on one line.
 
+   - The Pod::Html formatter is no longer used for the pod under -html; it
+     needed a temporary file and a cache directory.  The pod is formatted
+     with Pod::Simple::XHTML, included with perl since version 5.10.1, or
+     else with Pod::Simple::HTML, included since version 5.10.  With
+     --use-pod-formatter='Pod::Html', the default formatter is now used, and
+     a note is written in the log file.  The parameters which were only
+     passed to Pod::Html (--cachedir, --htmlroot, --libpods, --podpath,
+     --podroot, --[no]podheader, --[no]podindex, --[no]podrecurse,
+     --[no]podquiet, --[no]podverbose, --podflush and --[no]podbacklink)
+     are still accepted for backwards compatibility, but they are ignored.
+
 ## 2026 08 26
 
    - Fixed git #213, --heredoc-extra-spaces flag not working correctly.
