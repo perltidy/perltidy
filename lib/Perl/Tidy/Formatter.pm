@@ -31666,8 +31666,15 @@ EOM
             my $line = $input_line;
 
             # Fix for rt #125506 Unexpected string formatting
-            # in which leading space of a terminal quote was removed
-            $line =~ s/\s+$//;
+            # in which leading space of a terminal quote was removed.
+            # Likewise, the trailing space of a line ending in a quote belongs
+            # to the quote, so only the newline is removed then.
+            if ( $line_of_tokens->{_ending_in_quote} ) {
+                $line =~ s/\n\z//;
+            }
+            else {
+                $line =~ s/\s+$//;
+            }
             $line =~ s/^\s+// unless ( $line_of_tokens->{_starting_in_quote} );
 
             my $Ktoken_vars = $K_first;
