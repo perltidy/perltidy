@@ -445,17 +445,15 @@ sub make_getopt_long_names {
     push @{$rgetopt_names}, "frames!";
     push @{$rgetopt_names}, "html-toc-extension=s";
     push @{$rgetopt_names}, "html-src-extension=s";
+    push @{$rgetopt_names}, "title=s";
 
-    # Pod::Html parameters:
+    # Pod::Html parameters, which are still accepted, with their values,
+    # for backwards compatibility, but ignored: Pod::Html is no longer used
     push @{$rgetopt_names}, "cachedir=s";
     push @{$rgetopt_names}, "htmlroot=s";
     push @{$rgetopt_names}, "libpods=s";
     push @{$rgetopt_names}, "podpath=s";
     push @{$rgetopt_names}, "podroot=s";
-    push @{$rgetopt_names}, "title=s";
-
-    # Pod::Html parameters with leading 'pod' which will be removed
-    # before the call to Pod::Html
     push @{$rgetopt_names}, "podbacklink!";
     push @{$rgetopt_names}, "podquiet!";
     push @{$rgetopt_names}, "podverbose!";
@@ -665,13 +663,22 @@ sub load_pod_formatter {
 
     # Built-in search order is higher values to lower values
     my %formatters = (
-        'Pod::Simple::XHTML' => 3,
+        'Pod::Simple::XHTML' => 2,
         'Pod::Simple::HTML'  => 1,
-        'Pod::Html'          => 2,
     );
 
     # Start search with any user-selected formatter
     my $use_pod_formatter = $rOpts->{'use-pod-formatter'};
+
+    # Pod::Html is no longer supported: as for a formatter which cannot be
+    # loaded, just note it in the log and use the default
+    if ( $use_pod_formatter && $use_pod_formatter eq 'Pod::Html' ) {
+        $log_message .= <<EOM;
+Pod::Html is no longer supported; using the default pod formatter
+EOM
+        $use_pod_formatter = undef;
+    }
+
     if ($use_pod_formatter) {
         my @q  = keys %formatters;
         my %ok = map { $_ => 1 } @q;
@@ -705,21 +712,6 @@ EOM
         }
         if ( $formatter eq 'Pod::Simple::HTML' ) {
             if ( !eval { require Pod::Simple::HTML; 1 } ) {
-                $log_message .= <<EOM;
-Unable to load $formatter
-EOM
-                next;
-            }
-            else {
-                $loaded_pod_formatter = $formatter;
-                $log_message .= <<EOM;
-Loaded $formatter
-EOM
-                last;
-            }
-        }
-        if ( $formatter eq 'Pod::Html' ) {
-            if ( !eval { require Pod::Html; 1 } ) {
                 $log_message .= <<EOM;
 Unable to load $formatter
 EOM
@@ -890,9 +882,6 @@ sub pod_to_html {
         my $psx = Pod::Simple::HTML->new;
         $rhtml_string = $self->pod_to_html_simple( $pod_string, $psx );
     }
-    elsif ( $loaded_pod_formatter eq 'Pod::Html' ) {
-        $rhtml_string = $self->pod_to_html_old($pod_string);
-    }
     else {
         # Looks like a pod formatter could not be loaded
         return $success_flag;
@@ -964,27 +953,7 @@ sub pod_to_html {
             $html_print->("<h1>$title</h1>\n");
         }
 
-        # check for start of index, old pod2html
-        # before Pod::Html VERSION 1.15_02 it is delimited by comments as:
-        #    <!-- INDEX BEGIN -->
-        #    <ul>
-        #     ...
-        #    </ul>
-        #    <!-- INDEX END -->
-        #
-        elsif ( $line =~ /^\s*<!-- INDEX BEGIN -->\s*$/i ) {
-            $in_toc = 'INDEX';
-
-            # when frames are used, an extra table of contents in the
-            # contents panel is confusing, so don't print it
-            $no_print = $rOpts->{'frames'}
-              || !$rOpts->{'html-table-of-contents'};
-            $html_print->("<h2>Doc Index:</h2>\n") if ( $rOpts->{'frames'} );
-            $html_print->($line);
-        }
-
-        # check for start of index, new pod2html
-        # After Pod::Html VERSION 1.15_02 it is delimited as:
+        # check for start of index; Pod::Simple::XHTML delimits it as:
         # <ul id="index">
         # ...
         # </ul>
@@ -1000,34 +969,18 @@ sub pod_to_html {
             $html_print->($line);
         }
 
-        # Check for end of index, old pod2html
-        elsif ( $line =~ /^\s*<!-- INDEX END -->\s*$/i ) {
-            $saw_index = 1;
-            $html_print->($line);
-
-            # Copy the perltidy toc, if any, after the Pod::Html toc
-            if ($toc_string) {
-                $html_print->("<hr />\n") if ( $rOpts->{'frames'} );
-                $html_print->("<h2>Code Index:</h2>\n");
-                my @toc_st = split /^/, $toc_string;
-                $html_print->(@toc_st);
-            }
-            $in_toc   = EMPTY_STRING;
-            $no_print = 0;
-        }
-
-        # must track <ul> depth level for new pod2html
+        # must track <ul> depth level
         elsif ( $line =~ /\s*<ul>\s*$/i && $in_toc && $in_toc eq 'UL' ) {
             $ul_level++;
             $html_print->($line);
         }
 
-        # Check for end of index, for new pod2html
+        # Check for end of index
         elsif ( $line =~ /\s*<\/ul>/i && $in_toc && $in_toc eq 'UL' ) {
             $ul_level--;
             $html_print->($line);
 
-            # Copy the perltidy toc, if any, after the Pod::Html toc
+            # Copy the perltidy toc, if any, after the pod toc
             if ( $ul_level <= 0 ) {
                 $saw_index = 1;
                 if ($toc_string) {
@@ -1109,7 +1062,8 @@ sub pod_to_html {
 
     # Added check on $in_toc to handle small files without an index at all
     if ( !$saw_index && defined($in_toc) ) {
-        Perl::Tidy::Warn("Did not find INDEX END in pod2html output\n");
+        Perl::Tidy::Warn(
+            "Did not find the end of the index in pod2html output\n");
         $success_flag = 0;
     }
 
@@ -1122,154 +1076,6 @@ sub pod_to_html {
     }
     return $success_flag;
 } ## end sub pod_to_html
-
-sub pod_to_html_old {
-
-    my ( $self, $pod_string ) = @_;
-
-    # Use Pod::Html to process pod text
-    # Given:
-    #    $pod_string = string with pod to process
-    # Return:
-    #    $rhtml_string = ref to string with pod as html, or
-    #                   undef if error
-
-    my $is_encoded_data    = $self->{_is_encoded_data};
-    my $is_pure_ascii_data = $self->{_is_pure_ascii_data};
-
-    # Make a temporary named file for data transfer to and from Pod::Html.
-    # NOTE: For perl perl-5.10 and later, the default will use one of the
-    # Pod::Simple formatters instead. These formatters do not require temp
-    # files.  So this routine will not normally be used, unless specifically
-    # requested with the -ups flag, or if running on perl-5.8.x. (c539).
-    require File::Path;
-    require File::Temp;
-    my ( $fh_tmp, $tmpfile ) = File::Temp::tempfile( UNLINK => 1 );
-    if ( !$fh_tmp ) {
-        Perl::Tidy::Warn(
-            "unable to open temporary file $tmpfile; cannot use pod2html\n");
-        return;
-    }
-
-    if ($is_encoded_data) { binmode $fh_tmp, ":raw:encoding(UTF-8)" }
-    else                  { binmode $fh_tmp }
-
-    my $pod_is_pure_ascii_data = !( $pod_string =~ /[^[:ascii:]]/ );
-
-    # Pod::Html wants to see =encoding if not pure ascii
-    if ($pod_is_pure_ascii_data) {
-
-        # no '=encoding' needed for pure ascii pod text
-    }
-    elsif ($is_encoded_data) {
-        $pod_string = "\n=encoding UTF-8\n\n$pod_string";
-    }
-    elsif ( !$is_pure_ascii_data ) {
-        $pod_string = "\n=encoding CP1252\n\n$pod_string";
-    }
-    else {
-        ## no '=encoding' needed for pure ascii
-    }
-
-    # write the pod text to the temporary file
-    $fh_tmp->print($pod_string);
-
-    if ( !$fh_tmp->close() ) {
-        Perl::Tidy::Warn(
-            "unable to close temporary file $tmpfile; cannot use pod2html\n");
-        return;
-    }
-
-    # Hand off the pod to pod2html.
-    # Note that we can use the same temporary filename for input and output
-    # because of the way pod2html works.
-    {
-        my $title = $self->{_title};
-        my @args;
-        push @args, "--infile=$tmpfile", "--outfile=$tmpfile", "--title=$title";
-
-        # Flags with string args:
-        # "cachedir=s", "htmlroot=s", "libpods=s", "podpath=s", "podroot=s"
-        # Note: -css=s is handled by perltidy itself
-        # Note: backlink=s was incorrectly in this list up to v20250912:
-        #   backlink can now be input as 'podbacklink', below
-        foreach my $kw (qw( cachedir htmlroot libpods podpath podroot )) {
-            if ( $rOpts->{$kw} ) { push @args, "--$kw=$rOpts->{$kw}" }
-        }
-
-        # Pod::Html writes its cache file, pod2htmd.tmp, in the current
-        # directory by default, following a symbolic link of that name, and
-        # reads it back from there.  Unless --cachedir is given on the
-        # command line (it is ignored in a configuration file), use a new
-        # private directory instead, removed after use.
-        my $cachedir;
-        if ( !$rOpts->{'cachedir'} ) {
-            $cachedir = eval { File::Temp::tempdir( CLEANUP => 1 ) };
-            if ( !$cachedir ) {
-                Perl::Tidy::Warn(
-"unable to create a temporary directory; cannot use pod2html\n"
-                );
-                return;
-            }
-            push @args, "--cachedir=$cachedir";
-        }
-
-        # Toggle switches; these have extra leading 'pod'
-        # "header!", "index!", "recurse!", "quiet!", "verbose!", "backlink!'
-        # See note above regarding the change for backlink.
-        foreach my $kw (
-            qw( podheader podindex podrecurse podquiet podverbose podbacklink ))
-        {
-            my $kwd = $kw;    # allows us to strip 'pod'
-            if    ( $rOpts->{$kw} ) { $kwd =~ s/^pod//; push @args, "--$kwd" }
-            elsif ( defined( $rOpts->{$kw} ) ) {
-                $kwd =~ s/^pod//;
-                push @args, "--no$kwd";
-            }
-            else {
-                ## user did not set this keyword
-            }
-        }
-
-        # "flush",
-        my $kw = 'podflush';
-        if ( $rOpts->{$kw} ) { $kw =~ s/^pod//; push @args, "--$kw" }
-
-        # Must clean up if pod2html dies (it can);
-        # Be careful not to overwrite callers __DIE__ routine
-        local $SIG{__DIE__} = sub {
-            unlink($tmpfile) if ( -e $tmpfile );
-            Perl::Tidy::Die( $_[0] );
-        };
-
-        Pod::Html::pod2html(@args);
-        File::Path::rmtree($cachedir) if ($cachedir);
-    }
-
-    my $rhtml_string;
-    if ( open( my $fh, '<', $tmpfile ) ) {
-        local $INPUT_RECORD_SEPARATOR = undef;
-        if ($is_encoded_data) { binmode $fh, ":raw:encoding(UTF-8)"; }
-        else                  { binmode $fh }
-        my $buf = <$fh>;
-        $rhtml_string = \$buf;
-        $fh->close() or Warn("Cannot close $tmpfile\n");
-    }
-    else {
-        ## this error shouldn't happen ... we just used this filename
-        Perl::Tidy::Warn(
-            "unable to open temporary file $tmpfile; cannot use Pod::Html\n");
-        return;
-    }
-    if ( -e $tmpfile ) {
-        if ( !unlink($tmpfile) ) {
-            Perl::Tidy::Warn(
-                "couldn't unlink temporary file $tmpfile: $OS_ERROR\n");
-            return;
-        }
-    }
-    return $rhtml_string;
-} ## end sub pod_to_html_old
 
 sub pod_to_html_simple {
 
