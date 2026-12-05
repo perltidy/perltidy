@@ -13298,6 +13298,22 @@ sub is_VERSION_line {
     return;
 } ## end sub is_VERSION_line
 
+sub is_line_directive {
+    my ($line) = @_;
+
+    # Given:
+    #   $line = the text of a line
+    # Return:
+    #   true if it is a comment which perl reads as a line directive, such
+    #   as '# line 42 "new_filename.plx"', which sets the line number and
+    #   file name of the next line.  It must start in the first column.
+    # Reference: perlsyn, near end, section Plain Old Comments (Not!)
+    return $line =~ m{^\#   \s*
+                      line \s+ (\d+)   \s*
+                      (?:\s("?)([^"]+)\2)? \s*
+                      $}x;
+} ## end sub is_line_directive
+
 sub set_CODE_type {
     my ( $self, $early_FS_end_marker ) = @_;
 
@@ -13619,16 +13635,7 @@ sub set_CODE_type {
 
             # Check for comments which are line directives
             # Treat exactly as static block comments without leading space
-            # reference: perlsyn, near end, section Plain Old Comments (Not!)
-            # example: '# line 42 "new_filename.plx"'
-            if (
-                   $no_leading_space
-                && $input_line =~ m{^\#   \s*
-                           line \s+ (\d+)   \s*
-                           (?:\s("?)([^"]+)\2)? \s*
-                           $}x
-              )
-            {
+            if ( $no_leading_space && is_line_directive($input_line) ) {
                 $is_static_block_comment = 1;
             }
 
@@ -31551,7 +31558,8 @@ EOM
                   && substr( $token, 1, 1 ) eq '#'
                   && $token =~ /^##\s*no\s+critic\b/;
 
-                if ( !$is_no_critic ) {
+                # do not delete line directives either, since perl reads them
+                if ( !$is_no_critic && !is_line_directive($input_line) ) {
                     $self->flush();
                     return;
                 }
