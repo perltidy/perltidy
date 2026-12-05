@@ -917,6 +917,12 @@ sub pod_to_html {
     }
 
     my @html_lines = split /^/, ${$rhtml_string};
+
+    # The perltidy toc goes after the index of the pod.  If the pod has no
+    # index (it has no heading, or it comes from Pod::Simple::HTML, whose
+    # index is not recognized), it goes after the title instead.
+    my $has_pod_index = grep { /^\s*<ul\s+id="index">/i } @html_lines;
+
     my $saw_charset;
     my $want_charset;
     if ( $is_encoded_data || $is_pure_ascii_data ) {
@@ -951,6 +957,21 @@ sub pod_to_html {
             $html_print->("<a name=\"-top-\"></a>\n");
             $title = escape_html($title);
             $html_print->("<h1>$title</h1>\n");
+
+            # Without an index in the pod, put the perltidy toc, if any,
+            # here, as sub close_html_file does for a file without pod
+            if ( !$has_pod_index && $toc_string ) {
+                my @toc_st = split /^/, $toc_string;
+                if ( $rOpts->{'frames'} ) {
+                    push @toc, @toc_st;
+                }
+                elsif ( $rOpts->{'html-table-of-contents'} ) {
+                    $html_print->(@toc_st);
+                }
+                else {
+                    ## -ntoc: no toc
+                }
+            }
         }
 
         # check for start of index; Pod::Simple::XHTML delimits it as:
