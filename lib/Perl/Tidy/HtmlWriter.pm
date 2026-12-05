@@ -1213,15 +1213,21 @@ sub pod_to_html_old {
         my $kw = 'podflush';
         if ( $rOpts->{$kw} ) { $kw =~ s/^pod//; push @args, "--$kw" }
 
-        # Must clean up if pod2html dies (it can);
-        # Be careful not to overwrite callers __DIE__ routine
-        local $SIG{__DIE__} = sub {
-            unlink($tmpfile) if ( -e $tmpfile );
-            Perl::Tidy::Die( $_[0] );
+        # Pod::Html can die, for example if --podroot is not a directory.
+        # Catch the error with eval, since a die hook cannot call
+        # Perl::Tidy::Die: its goto cannot leave the hook.  A die hook of the
+        # caller is not called for this error, which is reported below.
+        my $ok = eval {
+            local $SIG{__DIE__} = 'DEFAULT';
+            Pod::Html::pod2html(@args);
+            1;
         };
-
-        Pod::Html::pod2html(@args);
+        my $error = $EVAL_ERROR;
         File::Path::rmtree($cachedir) if ($cachedir);
+        if ( !$ok ) {
+            unlink($tmpfile) if ( -e $tmpfile );
+            Perl::Tidy::Die("error in Pod::Html: $error");
+        }
     }
 
     my $rhtml_string;
