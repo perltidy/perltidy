@@ -1814,7 +1814,12 @@ sub write_line {
         my $rtokens     = $line_of_tokens->{_rtokens};
         my $rlevels     = $line_of_tokens->{_rlevels};
 
-        if ( $input_line =~ /(^\s*)/ ) {
+        # The tokenizer removes the leading whitespace of a line, so put it
+        # back; but not if the line continues a quote, whose first token
+        # keeps that whitespace.
+        if (  !$line_of_tokens->{_starting_in_quote}
+            && $input_line =~ /(^\s*)/ )
+        {
             $html_line = $1;
         }
         else {
