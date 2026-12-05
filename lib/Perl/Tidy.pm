@@ -391,6 +391,15 @@ sub open_nofollow {
     my $fh    = IO::File->new( $filename, $flags, oct(666) );
     return if ( !$fh );
     my @file_stat = stat($fh);
+
+    # With older versions of perl on Windows, stat() of a file handle always
+    # gives one link, but stat() of a file name counts them.  The name still
+    # refers to the open file, since Windows does not let a file be renamed
+    # or removed while it is open.
+    if ( @file_stat && $file_stat[_nlink_] == 1 && $OSNAME eq 'MSWin32' ) {
+        my @name_stat = stat($filename);
+        @file_stat = @name_stat if (@name_stat);
+    }
     if ( @file_stat && $file_stat[_nlink_] > 1 ) {
         $fh->close();
         $OS_ERROR = EMLINK_ERRNO;
