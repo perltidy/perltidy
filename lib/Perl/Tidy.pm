@@ -5768,7 +5768,7 @@ EOM
             && substr( $test_string, 0, 1 ) eq '-' )
         {
             my $hint = EMPTY_STRING;
-            if ( $opt_name eq 'outfile' || $opt_name eq 'output_path' ) {
+            if ( $opt_name eq 'outfile' || $opt_name eq 'output-path' ) {
                 $hint .= "; add leading path (like ./) if necessary";
             }
             $message .= <<EOM;
