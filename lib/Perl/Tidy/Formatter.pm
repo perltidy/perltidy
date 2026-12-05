@@ -30090,8 +30090,13 @@ sub process_all_lines {
         #   ERROR          - we are in big trouble, probably not a perl script
 
         # put a blank line after an =cut which comes before __END__ and __DATA__
-        # (required by podchecker)
-        if ( $last_line_type eq 'POD_END' && !$saw_END_or_DATA ) {
+        # (required by podchecker).  Not if the pod was deleted with -dp: this
+        # blank line would not be merged with one before the pod, and would be
+        # kept with -kbl=0, so a second run would change the output.
+        if (   $last_line_type eq 'POD_END'
+            && !$saw_END_or_DATA
+            && !$rOpts->{'delete-pod'} )
+        {
             $i_last_POD_END = $i;
             $file_writer_object->reset_consecutive_blank_lines();
             if ( !$in_format_skipping_section && $input_line !~ /^\s*$/ ) {
