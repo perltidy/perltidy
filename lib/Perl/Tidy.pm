@@ -5222,7 +5222,14 @@ sub _process_command_line {
         if ( $dump_options_type ne 'perltidyrc' ) {
             for my $i ( @{$rdefaults} ) { push @ARGV, "--" . $i }
         }
-        if ( !GetOptions( \%Opts, @{$roption_string} ) ) {
+
+        # The defaults are full option names, so skip the search for
+        # abbreviations, in which Getopt::Long sorts all option names for
+        # each argument.  This was most of the time to set the defaults.
+        my $glc_abbrev = Getopt::Long::Configure('no_auto_abbrev');
+        my $ok         = GetOptions( \%Opts, @{$roption_string} );
+        Getopt::Long::Configure($glc_abbrev);
+        if ( !$ok ) {
             Die(
 "Programming Bug reported by 'GetOptions': error in setting default options"
             );
