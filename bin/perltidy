@@ -6620,6 +6620,12 @@ also set.
 
 =item *
 
+Line directives such as B<'# line 42 "foo.pl"'>, starting in the first
+column, which perl reads to set the line number and file name of the next
+line (see "Plain Old Comments (Not!)" in L<perlsyn>).
+
+=item *
+
 Any leading 'hash-bang' will be retained.
 
 =item *
