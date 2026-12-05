@@ -3841,7 +3841,6 @@ sub check_tabs {
         qw(
         line-up-parentheses
         outdent-keywords
-        outdent-labels
         )
       )
     {
@@ -3851,6 +3850,13 @@ Conflict: -t (tabs) cannot be used with '--$opt'; ignoring -t; see -et.
 EOM
             $rOpts->{'tabs'} = 0;
         }
+    }
+
+    # Labels cannot be outdented by part of a tab either.  But
+    # --outdent-labels is on by default, so -t turns it off, rather than the
+    # reverse, which made -t useless without -nola.
+    if ( $rOpts->{'tabs'} ) {
+        $rOpts->{'outdent-labels'} = 0;
     }
     return;
 } ## end sub check_tabs

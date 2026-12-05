@@ -585,7 +585,8 @@ This flag causes one leading tab character to be inserted for each level
 of indentation.  Certain other features are incompatible with this
 option, and if these options are also given, then a warning message will
 be issued and this flag will be unset.  One example is the B<--line-up-parentheses>
-option. This flag is retained for backwards compatibility, but
+option.  Labels are not outdented with this flag, as if B<--nooutdent-labels>
+were set.  This flag is retained for backwards compatibility, but
 if you use tabs, the B<--entab-leading-whitespace=n> flag is recommended.  If both B<--tabs> and
 B<--entab-leading-whitespace=n> are set, then B<--entab-leading-whitespace=n> is used.
 
@@ -1263,7 +1264,9 @@ This is the default.  For example:
             fixit($i);
         }
 
-Use B<-nola> to prevent this.  To control line breaks after labels see L<"-bal=n, --break-after-labels=n">.
+Use B<-nola> to prevent this.  B<--tabs> (B<-t>) also turns this off,
+since a label cannot be outdented by part of a tab.  To control line
+breaks after labels see L<"-bal=n, --break-after-labels=n">.
 
 =item B<Outdenting Keywords>
 
