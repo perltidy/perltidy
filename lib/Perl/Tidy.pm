@@ -572,6 +572,14 @@ EOM
             # a file name like ' cmd|' would be run as a shell command.
             local $INPUT_RECORD_SEPARATOR = undef;
             my $buf;
+
+            # If the caller is using the alarm, leave it alone and
+            # cancel its use here; see git #226
+            if ( $timeout_in_seconds && $timeout_in_seconds > 0 ) {
+                my $remaining = alarm(0);
+                if ($remaining) { alarm($remaining); $timeout_in_seconds = 0 }
+            }
+
             if ( $timeout_in_seconds && $timeout_in_seconds > 0 ) {
                 eval {
                     local $SIG{ALRM} = sub { die "alarm\n" };
