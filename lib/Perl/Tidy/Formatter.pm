@@ -17089,7 +17089,8 @@ sub interbracket_arrow_check {
     # Scanning left to right:
     #  -arrows can begin once we see an opening token preceded by:
     #    - an ->, or
-    #    - a simple scalar identifier like '$href{' or '$aryref['
+    #    - a simple scalar identifier like '$href{' or '$aryref[', or
+    #    - a scalar dereference block like '${$aref}['
     #  - Once arrows begin they may continue to the end of the bracket chain.
 
     #   To illustrate why we just can't add and remove arrows between
@@ -17098,13 +17099,16 @@ sub interbracket_arrow_check {
     #   my $v2 = [ 1, 2, [ 3, 4 ] ]->[2][0];      # ok, keep required arrow
     #   my $v3 = [ 1, 2, [ 3, 4 ] ][2][0];        # Error
 
-    #   Note that an arrow does not get placed between '}' and '[' here:
+    #   Note that an arrow must not be placed between '}' and '[' here:
     #     my $val = ${$x}[1];
-    #   Perltidy marks the '$' as type 't', and since the logic below checks
-    #   for identifiers of type 'i', it will work ok.
+    #   Perltidy marks the '$' as type 't', or 'Z' after 'print', so the
+    #   logic below checks for these sigils to find dereference blocks.
 
     # We will maintain the flag for this check in the following hash:
     my %trailing_arrow_ok_by_seqno;
+
+    # and remember the '${...}' dereference blocks in this one:
+    my %is_scalar_deref_block;
 
     my $rLL = $self->[_rLL_];
     return unless ( defined($rLL) && @{$rLL} );
@@ -17177,13 +17181,24 @@ sub interbracket_arrow_check {
         # of this container..
 
         # preceded by scalar identifier (such as '$array[' or '$hash{') ?
-        if ( $type_m eq 'i' || $type_m eq 'Z' ) {
+        if ( $type_m eq 'i' || $type_m eq 'Z' || $type_m eq 't' ) {
 
             my $token_m = $rLL->[$K_m]->[_TOKEN_];
-            if ( substr( $token_m, 0, 1 ) eq '$' ) {
+
+            # A '$' sigil, or '$$', starts a dereference block, as in
+            # '${$aref}[1]' (type 't', or 'Z' after 'print').  An arrow
+            # after this block would change the meaning, but arrows can
+            # follow the next container.
+            if ( $type_m ne 'i' && $token_m =~ /^\$+$/ ) {
+                $is_scalar_deref_block{$seqno} = 1;
+            }
+            elsif ( $type_m ne 't' && substr( $token_m, 0, 1 ) eq '$' ) {
 
                 # arrows can follow the CLOSING bracket of this container
                 $trailing_arrow_ok_by_seqno{$seqno} = 1;
+            }
+            else {
+                ## not a scalar
             }
         }
 
@@ -17191,9 +17206,11 @@ sub interbracket_arrow_check {
         elsif ( $type_m eq ']' || $type_m eq 'R' ) {
             my $seqno_m = $rLL->[$K_m]->[_TYPE_SEQUENCE_];
 
-            # propagate the arrow status flag
+            # propagate the arrow status flag; it is not set after an '@{'
+            # or '%{' dereference block, since '@{$aref}[1]' is a slice
             $trailing_arrow_ok_by_seqno{$seqno} =
-              $trailing_arrow_ok_by_seqno{$seqno_m};
+                 $trailing_arrow_ok_by_seqno{$seqno_m}
+              || $is_scalar_deref_block{$seqno_m};
         }
 
         # check a pointer and if found, back up one more token
@@ -17219,8 +17236,6 @@ sub interbracket_arrow_check {
         next if ( $type_mm ne ']' && $type_mm ne 'R' );
         my $seqno_mm = $rLL->[$K_mm]->[_TYPE_SEQUENCE_];
         next if ( !$seqno_mm );
-
-        $trailing_arrow_ok_by_seqno{$seqno} = 1;
 
         # We are between brackets with these two or three sequential tokens,
         # indexes _mm and _m are identical if there is no arrow.

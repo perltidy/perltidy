@@ -127,6 +127,16 @@ $self->_get_meta_data_hash_ref()->{ $p_object->get_key() }->[$p_offset];
 my $v2  = [ 1, 2, [ 3, 4 ] ]->[2]->[0];
 my $val1 = ${$x}[1];
 my $val2 = $${$x}->[1];
+
+# '$' is type 'Z' after print: no arrow may be added or removed after '}'
+print ${$x}->[1];
+print $${$x}->[1];
+print ${$x}[1]->[2];
+
+# arrows are required after slices of dereference blocks
+my @v1 = @{$x}[0]->[1]->[2];
+my @v2 = @{$x}{a}->[1];
+my %v3 = %{$x}[0]->[1];
 ----------
 
         'git125' => <<'----------',
@@ -328,6 +338,16 @@ $self->_get_meta_data_hash_ref()->{ $p_object->get_key() }->[$p_offset];
 my $v2   = [ 1, 2, [ 3, 4 ] ]->[2]->[0];
 my $val1 = ${$x}[1];
 my $val2 = $${$x}->[1];
+
+# '$' is type 'Z' after print: no arrow may be added or removed after '}'
+print ${$x}->[1];
+print $${$x}->[1];
+print ${$x}[1]->[2];
+
+# arrows are required after slices of dereference blocks
+my @v1 = @{$x}[0]->[1]->[2];
+my @v2 = @{$x}{a}->[1];
+my %v3 = %{$x}[0]->[1];
 #5...........
         },
 
@@ -350,6 +370,16 @@ $self->_get_meta_data_hash_ref()->{ $p_object->get_key() }->[$p_offset];
 my $v2   = [ 1, 2, [ 3, 4 ] ]->[2][0];
 my $val1 = ${$x}[1];
 my $val2 = $${$x}->[1];
+
+# '$' is type 'Z' after print: no arrow may be added or removed after '}'
+print ${$x}->[1];
+print $${$x}->[1];
+print ${$x}[1][2];
+
+# arrows are required after slices of dereference blocks
+my @v1 = @{$x}[0]->[1][2];
+my @v2 = @{$x}{a}->[1];
+my %v3 = %{$x}[0]->[1];
 #6...........
         },
 
@@ -372,6 +402,16 @@ $self->_get_meta_data_hash_ref()->{ $p_object->get_key() }->[$p_offset];
 my $v2   = [ 1, 2, [ 3, 4 ] ]->[2]->[0];
 my $val1 = ${$x}[1];
 my $val2 = $${$x}->[1];
+
+# '$' is type 'Z' after print: no arrow may be added or removed after '}'
+print ${$x}->[1];
+print $${$x}->[1];
+print ${$x}[1]->[2];
+
+# arrows are required after slices of dereference blocks
+my @v1 = @{$x}[0]->[1]->[2];
+my @v2 = @{$x}{a}->[1];
+my %v3 = %{$x}[0]->[1];
 #7...........
         },
 
@@ -394,6 +434,16 @@ $self->_get_meta_data_hash_ref()->{ $p_object->get_key() }->[$p_offset];
 my $v2   = [ 1, 2, [ 3, 4 ] ]->[2][0];
 my $val1 = ${$x}[1];
 my $val2 = $${$x}->[1];
+
+# '$' is type 'Z' after print: no arrow may be added or removed after '}'
+print ${$x}->[1];
+print $${$x}->[1];
+print ${$x}[1][2];
+
+# arrows are required after slices of dereference blocks
+my @v1 = @{$x}[0]->[1][2];
+my @v2 = @{$x}{a}->[1];
+my %v3 = %{$x}[0]->[1];
 #8...........
         },
 
