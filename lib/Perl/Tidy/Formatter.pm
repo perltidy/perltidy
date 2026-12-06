@@ -14862,7 +14862,7 @@ EOM
     }; ## end $check_for_unused_names = sub
 
     my $scan_quoted_text = sub {
-        my ($text) = @_;
+        my ( $text, $KK ) = @_;
 
         #---------------------------------------
         # scan interpolated text for vars
@@ -14870,13 +14870,30 @@ EOM
         return unless ($check_unused);
 
         # Looking for something like $word, @word, $word[, $$word, ${word}, ..
-        while ( $text =~ / ([\$\@]  [\$]*) \{?(\w+)\}? ([\[\{]?) /gcx ) {
-            ##              ------1------      -2-      ---3---
+        #                            $word[_dev_],
+        while (
+            $text =~ m{
+             ([\$\@]  [\s\$]*)     # 1: sigils with possible spaces
+             \{?([a-zA-Z_]\w*)\}?  # 2: identifier name
+             (?:
+                  ([\[\{]) \s*     # 3: possible opening, followed by
+                 ([a-zA-Z_]\w*)?   # 4. possible constant after opening
+             )?
+            }gcx
+          )
+        {
             my $sigil_string = $1;
             my $word         = $2;
             my $brace        = $3;
+            my $const        = $4;
+            $sigil_string =~ s/\s//g;
             $update_use_count->( $sigil_string, $word, $brace );
-        } ## end while ( $text =~ ...)
+
+            # Look for a constant as index or hash key, like $var[_const_]
+            if ( $brace && $const ) {
+                $update_constant_count->( $KK, $const );
+            }
+        } ## end while ( $text =~ m{ ) (})
         return;
     }; ## end $scan_quoted_text = sub
 
@@ -15390,7 +15407,7 @@ EOM
 
                     # scan here-doc if it is interpolated
                     if ( is_interpolated_here_doc($token) ) {
-                        $scan_quoted_text->($here_text);
+                        $scan_quoted_text->( $here_text, $KK );
                     }
                 }
             }
@@ -15427,7 +15444,7 @@ EOM
                 }
 
                 if ($interpolated) {
-                    $scan_quoted_text->($token);
+                    $scan_quoted_text->( $token, $KK );
                 }
 
                 if ( $KK == $Klast && $line_of_tokens->{_ending_in_quote} ) {
@@ -16839,6 +16856,12 @@ sub scan_call_parens {
 
         # If no paren after keyword...
         else {
+
+            # Skip if no call args, like '{defined}'
+            if ( $is_closing_token{$token_Kn} ) {
+                next;
+            }
+
             # 1  =>always parens
             # 2,4=>parens if >1 items
             if ( $want_style == 1 ) {
