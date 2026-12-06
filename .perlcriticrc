@@ -61,6 +61,9 @@ lines=30
 [-Subroutines::ProhibitBuiltinHomonyms]
 # allow=print
 
+# Tidy.pm needs two statements which read <STDIN> directly
+[-InputOutput::ProhibitExplicitStdin]
+
 #---------------------------------------------------
 # Policies to be skipped or adjusted for severity=3:
 #---------------------------------------------------
@@ -107,6 +110,10 @@ max_characters=250
 # A problem with ReqireExtendedFormatting is that it makes things needlessly
 # complex when matching things like line feeds and carriage returns.
 [-RegularExpressions::RequireExtendedFormatting]
+
+# Tidy.pm has a use Config and checks $Config::Config{d_fchmod} etc
+[Variables::ProhibitPackageVars]
+add_packages = Config
 
 #---------------------------------------------------
 # Policies to be skipped or adjusted for severity=2:
