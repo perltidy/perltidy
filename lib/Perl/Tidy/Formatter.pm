@@ -7345,6 +7345,16 @@ EOM
                 $bond_str = NO_BREAK;
             }
 
+            # Do not break a postfix slice like '$r->@[0,1]' after the sigil
+            # (a break before '{' is already prevented by the 'i' rules)
+            if (   $type eq 'i'
+                && $next_nonblank_token eq '['
+                && $last_nonblank_type eq '->'
+                && ( $token eq '@' || $token eq '%' ) )
+            {
+                $bond_str = NO_BREAK;
+            }
+
             # extrude.t: do not break before paren at:
             #    -l pid_filename(
             if ( $last_nonblank_type eq 'F' && $next_nonblank_token eq '(' ) {
