@@ -536,7 +536,6 @@ local $Test::Builder::Level = $Test::Builder::Level + 1;          ## no critic (
 
 ## no critic (ValuesAndExpressions::RequireInterpolationOfMetachars)
 
-
 __END__
 
 
@@ -1044,7 +1043,6 @@ $1 = 2;
 sub f {
 
 }
-
 
 $i++;
 #16...........
