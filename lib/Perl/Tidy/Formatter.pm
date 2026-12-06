@@ -5933,6 +5933,14 @@ sub set_whitespace_flags {
             $ws = WS_YES;
         }
 
+        # A space after the number in 'use Foo 1.2,3' would make it a version
+        if (   ( $last_type eq 'n' || $last_type eq 'v' )
+            && $rtokh_last_last->[_TYPE_] eq 'w'
+            && is_number_in_use_list( $rLL, $j - 1 ) )
+        {
+            $ws = WS_NO;
+        }
+
         $rwhitespace_flags->[$j] = $ws;
 
         # remember non-blank, non-comment tokens
@@ -5972,6 +5980,36 @@ sub set_whitespace_flags {
     return $rwhitespace_flags;
 
 } ## end sub set_whitespace_flags
+
+sub is_number_in_use_list {
+
+    my ( $rLL, $K ) = @_;
+
+    # Return true if token $K is a number after 'use Module' or 'no Module'
+    # which is directly followed by another token on the same line, as in
+    # 'use Foo 1.2,3' or 'use Foo 1+2'.  Perl only takes the number as the
+    # module version if a space, ';', '{' or '}' follows it, so adding a
+    # space or a line break after this number would change the meaning.
+    my $type = $rLL->[$K]->[_TYPE_];
+    return if ( $type ne 'n' && $type ne 'v' );
+    my $Kn = $K + 1;
+    return if ( $Kn > $#{$rLL} );
+    my $rtoken_n = $rLL->[$Kn];
+    my $type_n   = $rtoken_n->[_TYPE_];
+    return if ( $type_n eq 'b' || $type_n eq ';' || $type_n eq '#' );
+    return if ( $rtoken_n->[_TOKEN_] eq '{' || $rtoken_n->[_TOKEN_] eq '}' );
+    return if ( $rtoken_n->[_LINE_INDEX_] != $rLL->[$K]->[_LINE_INDEX_] );
+
+    # look back for the module name and the keyword
+    my $Km = $K - 1;
+    $Km--  if ( $Km >= 0 && $rLL->[$Km]->[_TYPE_] eq 'b' );
+    return if ( $Km < 0 || $rLL->[$Km]->[_TYPE_] ne 'w' );
+    $Km--;
+    $Km--  if ( $Km >= 0 && $rLL->[$Km]->[_TYPE_] eq 'b' );
+    return if ( $Km < 0 || $rLL->[$Km]->[_TYPE_] ne 'k' );
+    my $token_m = $rLL->[$Km]->[_TOKEN_];
+    return $token_m eq 'use' || $token_m eq 'no';
+} ## end sub is_number_in_use_list
 
 sub set_container_ws_by_keyword {
 
@@ -7348,6 +7386,13 @@ EOM
             # extrude.t: do not break before paren at:
             #    -l pid_filename(
             if ( $last_nonblank_type eq 'F' && $next_nonblank_token eq '(' ) {
+                $bond_str = NO_BREAK;
+            }
+
+            # A break after the number in 'use Foo 1.2,3' makes it a version
+            if ( ( $type eq 'n' || $type eq 'v' )
+                && is_number_in_use_list( $rLL, $K_to_go[$i] ) )
+            {
                 $bond_str = NO_BREAK;
             }
 
