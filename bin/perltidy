@@ -8139,9 +8139,12 @@ When the B<-nnn> flag is given, the output lines will be numbered.
 By default, a table of contents to packages and subroutines will be
 written at the start of html output.  Use B<-ntoc> to prevent this.
 This might be useful, for example, for a pod document which contains a
-number of unrelated code snippets.  This flag only influences the code
-table of contents; it has no effect on any table of contents produced by
-pod2html (see next item).
+number of unrelated code snippets.  When the pod is formatted with
+B<Pod::Simple::XHTML>, which is the default (see B<-pod> and
+B<--use-pod-formatter> below), the index of the pod is written before the
+code table of contents, and B<-ntoc> removes both of them.  With B<-frm>,
+both are written to the table of contents frame, whatever the setting of
+B<-toc>.
 
 =item  The B<-pod>, or B<--pod2html> flag
 
