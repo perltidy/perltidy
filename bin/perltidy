@@ -463,6 +463,9 @@ without a file to process and therefore waits for input from the system
 standard input (stdin), which never arrives.  The default is B<n=5> seconds.
 This check can be turned off with B<n=0>.
 
+An exception to this behavior is made if perltidy detects that the alarm is in
+use by a calling program.  In this case, perltidy does not do a time check.
+
 =back
 
 =head1 FORMATTING OPTIONS
