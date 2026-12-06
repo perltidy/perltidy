@@ -2320,8 +2320,18 @@ EOM
             }
             else {
 
+                # Decode with the strict 'UTF-8' used for the output, and
+                # fail on any error.  Otherwise, invalid bytes would silently
+                # become U+FFFD, and characters which cannot be written back
+                # in UTF-8, like surrogates, would be written as '\x{D800}'.
                 my $buf;
-                if ( !eval { $buf = $decoder->decode( ${$rinput_string} ); 1 } )
+                if (
+                    !eval {
+                        $buf = Encode::decode( 'UTF-8', ${$rinput_string},
+                            Encode::FB_CROAK | Encode::LEAVE_SRC );
+                        1;
+                    }
+                  )
                 {
 
                     $encoding_log_message .= <<EOM;
@@ -2354,10 +2364,14 @@ EOM
     # Case 4. Decode with a specific encoding
     else {
         $encoding_in = $rOpts_character_encoding;
+
+        # Decode utf8 with the strict 'UTF-8', as in Case 3
+        my $decode_as =
+          $encoding_in =~ /^\s*utf-?8\s*$/i ? 'UTF-8' : $encoding_in;
         my $buf;
         if (
             !eval {
-                $buf = Encode::decode( $encoding_in, ${$rinput_string},
+                $buf = Encode::decode( $decode_as, ${$rinput_string},
                     Encode::FB_CROAK | Encode::LEAVE_SRC );
                 1;
             }
