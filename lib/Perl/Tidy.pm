@@ -192,7 +192,7 @@ EOM
 
 sub streamhandle {
 
-    my ( $filename, $mode, ($is_encoded_data), ($no_follow) ) = @_;
+    my ( $filename, $mode, ( $is_encoded_data, $no_follow ) ) = @_;
 
     # Given:
     #   $filename
@@ -505,7 +505,7 @@ sub same_file {
 
 sub stream_slurp {
 
-    my ( $filename, ($timeout_in_seconds), ($rfile_stat) ) = @_;
+    my ( $filename, ( $timeout_in_seconds, $rfile_stat ) ) = @_;
 
     # Given:
     #   $filename
@@ -2157,7 +2157,7 @@ sub set_output_file_permissions {
 sub close_output_file {
 
     my ( $self, $fh, $output_file, $rinput_file_stat, $in_place_modify,
-        $rtimes )
+        ($rtimes) )
       = @_;
 
     # Close the handle $fh, open for writing on $output_file, after giving
@@ -4042,7 +4042,7 @@ sub fileglob_to_re {
             $re .= "[$negate$class]";
         }
         else { $re .= quotemeta($5) }
-    }
+    } ## end while ( $glob =~ m{\G(?: )})
     return "^$re\\z";
 } ## end sub fileglob_to_re
 
