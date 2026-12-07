@@ -33946,6 +33946,17 @@ EOM
         $self->[_last_line_leading_type_]  = $is_HSC ? 'q' : $leading_type;
         $self->[_last_line_leading_level_] = $leading_level;
 
+        # Turn a phantom semicolon at the end of the batch, which was added
+        # by sub add_phantom_semicolon, into a real one before choosing the
+        # line breaks: it will end a line, so its length must count.
+        if (   $rOpts_add_semicolons
+            && $max_index_to_go > 0
+            && !$token_lengths_to_go[$imax]
+            && $types_to_go[$imax] eq ';' )
+        {
+            $self->unmask_phantom_token($imax);
+        }
+
         #--------------------------
         # scan lists and long lines
         #--------------------------
@@ -34123,21 +34134,16 @@ EOM
               if ( %break_before_container_types && $max_index_to_go > 0 );
 
             # Check for a phantom semicolon at the end of the batch which
-            # were added by sub add_phantom_semicolon.  We leave the phantom
-            # if --noadd-semicolons is set.
+            # was added by sub add_phantom_semicolon.  It is still a phantom
+            # only if --noadd-semicolons is set, and we leave it.
             if ( !$token_lengths_to_go[$imax] && $types_to_go[$imax] eq ';' ) {
-                if ($rOpts_add_semicolons) {
-                    $self->unmask_phantom_token($imax);
-                }
 
                 # Remove any previous space; b1510 b1511 b1512
-                else {
-                    if (   $rOpts_space_terminal_semicolon
-                        && $imax > 0
-                        && $types_to_go[ $imax - 1 ] eq 'b' )
-                    {
-                        $tokens_to_go[ $imax - 1 ] = EMPTY_STRING;
-                    }
+                if (   $rOpts_space_terminal_semicolon
+                    && $imax > 0
+                    && $types_to_go[ $imax - 1 ] eq 'b' )
+                {
+                    $tokens_to_go[ $imax - 1 ] = EMPTY_STRING;
                 }
             }
 
