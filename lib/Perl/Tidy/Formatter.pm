@@ -14916,39 +14916,113 @@ EOM
         return;
     }; ## end $check_for_unused_names = sub
 
+    my $scan_code_for_constants = sub {
+        my ( $rtext, $pos, $KK ) = @_;
+
+        # Given:
+        #   $rtext = reference to interpolated text
+        #   $pos   = position in the text of the '[' or '{' which starts a
+        #            subscript, like in "$var[_const_]", or a block of code,
+        #            like in "@{[ _const_ ]}"
+        #   $KK    = index of the token containing the text
+        # Task:
+        #   Update the counts of the constants used in this subscript or
+        #   block and in any following subscripts, like "$var[A]->{B}[C]"
+
+        my $length = length( ${$rtext} );
+        while ( $pos < $length ) {
+
+            # Find the closing bracket; give up after a long search, which
+            # would mean that the brackets are not balanced
+            my $pos_end;
+            my $depth   = 0;
+            my $pos_max = min( $length, $pos + 1000 ) - 1;
+            foreach my $ii ( $pos .. $pos_max ) {
+                my $char = substr( ${$rtext}, $ii, 1 );
+                if    ( $is_opening_token{$char} ) { $depth++ }
+                elsif ( $is_closing_token{$char} ) {
+                    $depth--;
+                    if ( !$depth ) { $pos_end = $ii; last }
+                }
+                else { }
+            }
+            last if ( !defined($pos_end) );
+
+            # Any bareword in this code might be a constant
+            my $code = substr( ${$rtext}, $pos + 1, $pos_end - $pos - 1 );
+            while (
+                $code =~ m{
+                    (?<![\$\@\%\&\w:]) (?<!->)
+                    ([a-zA-Z_]\w*(?:::\w+)*)
+                }gx
+              )
+            {
+                $update_constant_count->( $KK, $1 );
+            } ## end while ( $code =~ m{ ) (})
+
+            # Continue with any following subscript
+            $pos = $pos_end + 1;
+            if ( substr( ${$rtext}, $pos, 2 ) eq q{->} ) { $pos += 2 }
+            my $char = substr( ${$rtext}, $pos, 1 );
+            last if ( $char ne '[' && $char ne '{' );
+        } ## end while ( $pos < $length )
+        return;
+    }; ## end $scan_code_for_constants = sub
+
     my $scan_quoted_text = sub {
         my ( $text, $KK ) = @_;
 
         #---------------------------------------
         # scan interpolated text for vars
         #---------------------------------------
-        return unless ($check_unused);
+        return if ( !$check_unused && !$check_constant );
 
-        # Looking for something like $word, @word, $word[, $$word, ${word}, ..
-        #                            $word[_dev_],
+        # Looking for something like $word, @word, $word[, $$word, ${word},
+        # ${ word }, $#word, $#{word}, $#$word, $word[_dev_], $word->[_dev_]
         while (
             $text =~ m{
-             ([\$\@]  [\s\$]*)     # 1: sigils with possible spaces
-             \{?([a-zA-Z_]\w*)\}?  # 2: identifier name
+             (\$\#\$* | [\$\@] [\s\$]*)    # 1: sigils with possible spaces,
+                                           #    or $# for a last index
              (?:
-                  ([\[\{]) \s*     # 3: possible opening, followed by
-                 ([a-zA-Z_]\w*)?   # 4. possible constant after opening
-             )?
+                 \{\s*([a-zA-Z_]\w*)\s*\}  # 2: identifier name in braces
+               | ([a-zA-Z_]\w*)            # 3: or identifier name
+             )
+             (->)?                         # 4: possible arrow, and
+             ([\[\{])?                     # 5: possible opening
             }gcx
           )
         {
             my $sigil_string = $1;
-            my $word         = $2;
-            my $brace        = $3;
-            my $const        = $4;
+            my $word         = defined($2) ? $2 : $3;
+            my $arrow        = $4;
+            my $brace        = $5;
             $sigil_string =~ s/\s//g;
-            $update_use_count->( $sigil_string, $word, $brace );
 
-            # Look for a constant as index or hash key, like $var[_const_]
-            if ( $brace && $const ) {
-                $update_constant_count->( $KK, $const );
+            # $#word is the last index of @word, and $#$word uses $word
+            if ( substr( $sigil_string, 0, 2 ) eq '$#' ) {
+                $sigil_string =
+                  length($sigil_string) > 2
+                  ? substr( $sigil_string, 2 )
+                  : '@';
+            }
+
+            # A bracket after an arrow does not change the sigil: $word->[0]
+            my $bracket = $arrow ? undef : $brace;
+            $update_use_count->( $sigil_string, $word, $bracket );
+
+            # Look for constants in a subscript, like $var[_const_]
+            if ( $brace && $check_constant ) {
+                $scan_code_for_constants->( \$text, pos($text) - 1, $KK );
             }
         } ## end while ( $text =~ m{ ) (})
+
+        # Look for constants in blocks of code, like "@{[ _const_ ]}"
+        if ($check_constant) {
+            pos($text) = 0;
+            while ( $text =~ m{ [\$\@] \{ (?! \s* [a-zA-Z_]\w* \s* \} ) }gx ) {
+                $scan_code_for_constants->( \$text, pos($text) - 1, $KK );
+            }
+        }
         return;
     }; ## end $scan_quoted_text = sub
 
@@ -15453,7 +15527,7 @@ EOM
             #-----------
             elsif ( $type eq 'h' ) {
 
-                if ($check_unused) {
+                if ( $check_unused || $check_constant ) {
 
                     # collect the here doc text
                     my $ix_HERE = max( $ix_HERE_END, $ix_line );
