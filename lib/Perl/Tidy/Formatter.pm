@@ -9393,6 +9393,12 @@ EOM
         $self->delete_side_comments($rix_side_comments)
           if ( $rOpts_delete_side_comments
             || $rOpts_delete_closing_side_comments );
+
+        # Likewise for block comments, so that a deleted comment does not
+        # end a statement which continues after it.  The -io option keeps
+        # its own route, through sub process_line_of_CODE.
+        $self->delete_block_comments()
+          if ( $rOpts_delete_block_comments && !$rOpts_indent_only );
     }
 
     # Verify that the line hash does not have any unknown keys.
@@ -17501,6 +17507,60 @@ EOM
     return;
 } ## end sub delete_side_comments
 
+# The CODE types of the block comments which -dbc can delete
+my %is_block_comment_CODE_type;
+
+BEGIN {
+    my @q = qw( BC SBC SBCX );
+    $is_block_comment_CODE_type{$_} = 1 for @q;
+}
+
+sub delete_block_comments {
+    my ($self) = @_;
+
+    # Handle -dbc: change each block comment to be deleted into a blank, as
+    # for side comments.  Sub respace_tokens then leaves its line empty, so
+    # that it does not end a statement which continues after it, and the
+    # whitespace rules do not see the comment between two tokens.
+    my $rLL = $self->[_rLL_];
+    foreach my $line_of_tokens ( @{ $self->[_rlines_] } ) {
+        next if ( $line_of_tokens->{_line_type} ne 'CODE' );
+        next
+          if ( !$is_block_comment_CODE_type{ $line_of_tokens->{_code_type} } );
+        my $Kfirst     = $line_of_tokens->{_rK_range}->[0];
+        my $input_line = $line_of_tokens->{_line_text};
+        next if ( !$self->is_deletable_block_comment( $Kfirst, $input_line ) );
+        $rLL->[$Kfirst]->[_TYPE_]  = 'b';
+        $rLL->[$Kfirst]->[_TOKEN_] = SPACE;
+    }
+    return;
+} ## end sub delete_block_comments
+
+sub is_deletable_block_comment {
+    my ( $self, $K, $input_line ) = @_;
+
+    # Given:
+    #   $K          = index of a block comment
+    #   $input_line = the text of its line
+    # Return:
+    #   true if -dbc is set and this comment is to be deleted
+
+    return if ( !$rOpts_delete_block_comments );
+
+    # do not delete '## no critic' comments
+    my $token = $self->[_rLL_]->[$K]->[_TOKEN_];
+    return
+      if ( !$rOpts_ignore_perlcritic_comments
+        && length($token) > 10
+        && substr( $token, 1, 1 ) eq '#'
+        && $token =~ /^##\s*no\s+critic\b/ );
+
+    # do not delete line directives either, since perl reads them
+    return if ( is_line_directive($input_line) );
+
+    return 1;
+} ## end sub is_deletable_block_comment
+
 my %wU;
 my %wiq;
 my %is_wit;
@@ -17931,6 +17991,12 @@ sub respace_tokens {
             # 'SBCX'=Static Block Comment Without Leading Space
             # 'VER'=VERSION statement
             # '' or (undefined) - no restrictions
+
+            # Skip a block comment deleted by sub delete_block_comments, so
+            # that the line becomes empty
+            next
+              if ( $is_block_comment_CODE_type{$CODE_type}
+                && $rLL->[$Kfirst]->[_TYPE_] eq 'b' );
 
             # Copy tokens unchanged
             foreach my $KK ( $Kfirst .. $Klast ) {
@@ -30850,11 +30916,11 @@ EOM
 
                 # Somewhat unexpected blank line..
                 # $rK_range is normally defined for line type CODE, but this can
-                # happen for example if the input line was a single semicolon
-                # which is being deleted.  In that case there was code in the
-                # input file but it is not being retained. So we can silently
-                # return.
-                return $rhash_of_desires;
+                # happen for example for a block comment deleted with -dbc,
+                # whose line keeps its CODE type.  In that case there was
+                # code in the input file but it is not being retained.  So
+                # we can silently skip it.
+                next;
             }
 
             my $level    = $rLL->[$K_first]->[_LEVEL_];
@@ -31652,21 +31718,11 @@ EOM
         #------------------------------------
         if ($is_block_comment) {
 
-            if ($rOpts_delete_block_comments) {
-
-                # do not delete '## no critic' comments
-                my $token = $rLL->[$K_last]->[_TOKEN_];
-                my $is_no_critic =
-                     !$rOpts_ignore_perlcritic_comments
-                  && length($token) > 10
-                  && substr( $token, 1, 1 ) eq '#'
-                  && $token =~ /^##\s*no\s+critic\b/;
-
-                # do not delete line directives either, since perl reads them
-                if ( !$is_no_critic && !is_line_directive($input_line) ) {
-                    $self->flush();
-                    return;
-                }
+            # -dbc: sub delete_block_comments has already deleted the block
+            # comments, except with -io
+            if ( $self->is_deletable_block_comment( $K_last, $input_line ) ) {
+                $self->flush();
+                return;
             }
 
             $index_start_one_line_block = undef;
