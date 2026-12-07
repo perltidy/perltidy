@@ -7538,6 +7538,9 @@ For builtin keywords which have both a block form and a trailing modifier form,
 such as C<if>, only the trailing modifier form will be checked since
 parens are mandatory for the block form.
 
+A call without arguments, like C<shift;> or C<return if $done;>, is not
+reported by B<-wcp>, since it has no call args to put in parens.
+
 The symbol B<&> may be entered instead of a function name to mean all user-defined
 subs not explicitly listed.  So the compact expression
 

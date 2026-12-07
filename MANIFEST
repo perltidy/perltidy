@@ -99,6 +99,7 @@ t/test-wvt-interpolated.t
 t/test-html-colors.t
 t/test-stdin-argv.t
 t/test-stdin-dash.t
+t/test-wcp-no-args.t
 t/test-profile-alias.t
 t/test-guess-log.t
 t/test-io-quote-whitespace.t
