@@ -5933,6 +5933,14 @@ sub set_whitespace_flags {
             $ws = WS_YES;
         }
 
+        # A space after the sign in 'print $fh -$x' would make perl read it
+        # as a binary operator: 'print $fh - $x' prints $fh minus $x
+        if ( ( $last_type eq 'm' || $last_type eq 'p' )
+            && $rtokh_last_last->[_TYPE_] eq 'Z' )
+        {
+            $ws = WS_NO;
+        }
+
         # A space after the number in 'use Foo 1.2,3' would make it a version
         if (   ( $last_type eq 'n' || $last_type eq 'v' )
             && $rtokh_last_last->[_TYPE_] eq 'w'
@@ -7396,6 +7404,13 @@ EOM
             # extrude.t: do not break before paren at:
             #    -l pid_filename(
             if ( $last_nonblank_type eq 'F' && $next_nonblank_token eq '(' ) {
+                $bond_str = NO_BREAK;
+            }
+
+            # A break after the sign in 'print $fh -$x' makes it a binary minus
+            if ( ( $type eq 'm' || $type eq 'p' )
+                && $last_nonblank_type eq 'Z' )
+            {
                 $bond_str = NO_BREAK;
             }
 
