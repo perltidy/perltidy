@@ -109,6 +109,7 @@ t/test-tabs-labels.t
 t/test-label-first-line.t
 t/test-case-match-xor.t
 t/test-heredoc-convert-length.t
+t/test-hanging-side-comments.t
 t/test-line-directives.t
 t/test-memoize-cache.t
 t/test-profile-search.t
