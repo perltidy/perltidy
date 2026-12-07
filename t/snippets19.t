@@ -201,14 +201,14 @@ $obj->{ $parsed_sql->{ 'table' }[0] };  # test -bt
             source => "misc_tests",
             params => "misc_tests",
             expect => <<'#1...........',
-for( @a = @$ap, $u = shift @a ; @a ; $u = $v ) { ...  }    # test -sfs
-$i = 1 ;                                                   #  test -sts
+for( @a = @$ap, $u = shift @a ; @a ; $u = $v ) { ... }    # test -sfs
+$i = 1 ;                                                  #  test -sts
 $i = 0 ; ##  =1;  test -ssc
 ;
 ;
 ;
-;                                                          # test -ndsm
-my( $a, $b, $c ) = @_ ;                                    # test -nsak="my for"
+;                                                         # test -ndsm
+my( $a, $b, $c ) = @_ ;                                   # test -nsak="my for"
 #1...........
         },
 

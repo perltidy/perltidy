@@ -122,6 +122,7 @@ t/test-symlinks.t
 t/test-signature-attributes.t
 t/test-profile-output.t
 t/test-backup-replaced.t
+t/test-block-semicolons.t
 t/test-hardlinks.t
 t/test-pod-html-options.t
 t/test.t

@@ -19617,28 +19617,27 @@ sub add_phantom_semicolon {
     # advantage of doing this is that (1) we just have to check line
     # endings, and (2) the phantom semicolon has zero width and therefore
     # won't cause needless breaks of one-line blocks.
+
+    # The semicolon goes right after the previous token, so a space wanted
+    # before it with -sts is part of its text, as in sub
+    # unmask_phantom_token.  It is:
+    #   a phantom semicolon for one_line_block option = 0 or 1
+    #   a real semicolon    for one_line_block option = 2
+    my $tok = EMPTY_STRING;
+    if ( $rOpts_one_line_block_semicolons == 2 ) {
+        $tok = $want_left_space{';'} == WS_NO ? ';' : SPACE . ';';
+    }
+
     my $Ktop = -1;
-    if (   $rLL_new->[$Ktop]->[_TYPE_] eq 'b'
-        && $want_left_space{';'} == WS_NO )
-    {
+    if ( $rLL_new->[$Ktop]->[_TYPE_] eq 'b' ) {
 
         # convert the blank into a semicolon..
         # be careful: we are working on the new stack top
         # on a token which has been stored.
         my $rcopy = copy_token_as_type( $rLL_new->[$Ktop], 'b', SPACE );
 
-        # Convert the existing blank to:
-        #   a phantom semicolon for one_line_block option = 0 or 1
-        #   a real semicolon    for one_line_block option = 2
-        my $tok     = EMPTY_STRING;
-        my $len_tok = 0;
-        if ( $rOpts_one_line_block_semicolons == 2 ) {
-            $tok     = ';';
-            $len_tok = 1;
-        }
-
         $rLL_new->[$Ktop]->[_TOKEN_]        = $tok;
-        $rLL_new->[$Ktop]->[_TOKEN_LENGTH_] = $len_tok;
+        $rLL_new->[$Ktop]->[_TOKEN_LENGTH_] = length($tok);
         $rLL_new->[$Ktop]->[_TYPE_]         = ';';
 
         $self->[_rtype_count_by_seqno_]->{$type_sequence}->{';'}++;
@@ -19652,26 +19651,7 @@ sub add_phantom_semicolon {
         $self->store_token($rcopy);
     }
     else {
-
-        # Patch for issue c078: keep line indexes in order.  If the top
-        # token is a space that we are keeping (due to '-wls=';') then
-        # we have to check that old line indexes stay in order.
-        # In very rare
-        # instances in which side comments have been deleted and converted
-        # into blanks, we may have filtered down multiple blanks into just
-        # one. In that case the top blank may have a higher line number
-        # than the previous nonblank token. Although the line indexes of
-        # blanks are not really significant, we need to keep them in order
-        # in order to pass error checks.
-        if ( $rLL_new->[$Ktop]->[_TYPE_] eq 'b' ) {
-            my $old_top_ix = $rLL_new->[$Ktop]->[_LINE_INDEX_];
-            my $new_top_ix = $rLL_new->[$Kp]->[_LINE_INDEX_];
-            if ( $new_top_ix < $old_top_ix ) {
-                $rLL_new->[$Ktop]->[_LINE_INDEX_] = $new_top_ix;
-            }
-        }
-
-        my $rcopy = copy_token_as_type( $rLL_new->[$Kp], ';', EMPTY_STRING );
+        my $rcopy = copy_token_as_type( $rLL_new->[$Kp], ';', $tok );
         $self->store_token($rcopy);
     }
     return;
