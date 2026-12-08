@@ -6414,6 +6414,10 @@ EOM
           || $typel eq 'n' && $tokenr eq '.'
           || $typer eq 'n' && $tokenl eq '.'
 
+          # do not join a range operator and a number starting with a dot:
+          # '1 .. .5' would become '1 ... 5'
+          || $typer eq 'n' && $tokenl eq '..' && $tokenr_leading_ch eq '.'
+
           # keep a space after the version in 'use Foo 1.2 LIST': perl only
           # takes a number as a version if a space, ';', '{' or '}' follows
           # it, so that 'use Foo 1.2-setup' would be a subtraction.  This
