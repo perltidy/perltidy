@@ -34218,14 +34218,26 @@ EOM
         #-------------------------------------------------------------------
         if ($rOpts_blank_lines_after_opening_block) {
             my $iterm = $imax;
+            my $before_hanging_side_comment;
             if ( $types_to_go[$iterm] eq '#' && $iterm > $imin ) {
                 $iterm -= 1;
                 if ( $types_to_go[$iterm] eq 'b' && $iterm > $imin ) {
                     $iterm -= 1;
                 }
+
+                # The blank lines would separate a hanging side comment from
+                # this side comment, so that the next run would see a block
+                # comment instead
+                my $ix_line    = $rLL->[ $K_to_go[$imax] ]->[_LINE_INDEX_];
+                my $rline_next = $self->[_rlines_]->[ $ix_line + 1 ];
+                $before_hanging_side_comment =
+                     $rline_next
+                  && $rline_next->{_code_type}
+                  && $rline_next->{_code_type} eq 'HSC';
             }
 
-            if (   $types_to_go[$iterm] eq '{'
+            if (  !$before_hanging_side_comment
+                && $types_to_go[$iterm] eq '{'
                 && $block_type_to_go[$iterm]
                 && $block_type_to_go[$iterm] =~
                 /$blank_lines_after_opening_block_pattern/ )
