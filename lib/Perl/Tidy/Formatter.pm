@@ -30208,6 +30208,15 @@ sub process_all_lines {
                     $kgb_keep = 1;
                 }
 
+                # With -mbl=0, the blank line will not be written, so it must
+                # not end the current batch either.  Otherwise it would leave
+                # a line break which the next run would remove.
+                if ( $kgb_keep == 1
+                    && !$rOpts_maximum_consecutive_blank_lines )
+                {
+                    $kgb_keep = 0;
+                }
+
                 if ($kgb_keep) {
                     $self->flush($CODE_type);
                     $file_writer_object->write_blank_code_line(
