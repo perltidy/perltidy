@@ -642,6 +642,7 @@ BEGIN {
         _diagnostics_object_        => $i++,
         _logger_object_             => $i++,
         _input_stream_name_         => $i++,
+        _line_number_offset_        => $i++,
         _radjusted_levels_          => $i++,
 
         _ris_special_identifier_token_    => $i++,
@@ -1062,23 +1063,25 @@ sub new {
     if ( @arglist % 2 ) { croak "Odd number of items in arg hash list\n" }
 
     my %defaults = (
-        sink_object        => undef,
-        diagnostics_object => undef,
-        logger_object      => undef,
-        length_function    => undef,
-        is_encoded_data    => EMPTY_STRING,
-        fh_tee             => undef,
-        display_name       => '(not defined)',
+        sink_object          => undef,
+        diagnostics_object   => undef,
+        logger_object        => undef,
+        length_function      => undef,
+        is_encoded_data      => EMPTY_STRING,
+        fh_tee               => undef,
+        display_name         => '(not defined)',
+        starting_line_number => 1,
     );
     my %args = ( %defaults, @arglist );
 
-    my $sink_object        = $args{sink_object};
-    my $diagnostics_object = $args{diagnostics_object};
-    my $logger_object      = $args{logger_object};
-    my $length_function    = $args{length_function};
-    my $is_encoded_data    = $args{is_encoded_data};
-    my $fh_tee             = $args{fh_tee};
-    my $display_name       = $args{display_name};
+    my $sink_object          = $args{sink_object};
+    my $diagnostics_object   = $args{diagnostics_object};
+    my $logger_object        = $args{logger_object};
+    my $length_function      = $args{length_function};
+    my $is_encoded_data      = $args{is_encoded_data};
+    my $fh_tee               = $args{fh_tee};
+    my $display_name         = $args{display_name};
+    my $starting_line_number = $args{starting_line_number};
 
     # Be sure we have a sink_object to receive formatted lines
     if ( !defined($sink_object) ) {
@@ -1113,7 +1116,8 @@ sub new {
     $self->[_logger_object_]           = $logger_object;
     $self->[_save_logfile_] =
       defined($logger_object) && $logger_object->get_save_logfile();
-    $self->[_input_stream_name_] = $display_name;
+    $self->[_input_stream_name_]  = $display_name;
+    $self->[_line_number_offset_] = $starting_line_number - 1;
 
     # Initialize all other self vars
     $self->initialize_self_vars();
@@ -1600,6 +1604,18 @@ sub complain {
     }
     return;
 } ## end sub complain
+
+sub line_number {
+    my ( $self, $line_index ) = @_;
+
+    # Given:
+    #   $line_index = index of a line in $rlines, like _LINE_INDEX_
+    # Return:
+    #   the number of this line in the input file, for messages
+    # Note that this is not $line_index + 1 with --line-range-tidy, which
+    # formats only some lines of the file.
+    return $line_index + 1 + $self->[_line_number_offset_];
+} ## end sub line_number
 
 sub get_saw_brace_error {
     my $self          = shift;
@@ -9131,7 +9147,7 @@ EOM
             }
         }
 
-        my $line_index = $line_number - 1;
+        my $line_index = $line_number - 1 - $self->[_line_number_offset_];
         my $j          = -1;
 
         # NOTE: coding efficiency is critical in this loop over all tokens
@@ -10055,7 +10071,7 @@ EOM
           {
             K_opening   => $K_opening,
             K_closing   => $K_closing,
-            line_start  => $lx_open + 1,
+            line_start  => $self->line_number($lx_open),
             name        => $name,
             type        => $type,
             level       => $level,
@@ -10243,7 +10259,7 @@ sub follow_if_chain {
     my $rchain = {
         K_opening   => $K_opening,
         K_closing   => $K_closing,
-        line_start  => $lx_open + 1,
+        line_start  => $self->line_number($lx_open),
         name        => "elsif+$elsif_count",
         type        => "if-chain",
         level       => $level,
@@ -10934,9 +10950,10 @@ EOM
             if ($birth_id) {
                 my $birth_id_t = $rhash_key_trove->{$word}->{birth_id};
                 if ( $birth_id_t && $birth_id_t eq $birth_id ) {
-                    my $lno     = $rLL->[$KK_last_nb]->[_LINE_INDEX_] + 1;
-                    my $Kx      = $rhash_key_trove->{$word}->{K};
-                    my $lnx     = $rLL->[$Kx]->[_LINE_INDEX_] + 1;
+                    my $lno =
+                      $self->line_number( $rLL->[$KK_last_nb]->[_LINE_INDEX_] );
+                    my $Kx  = $rhash_key_trove->{$word}->{K};
+                    my $lnx = $self->line_number( $rLL->[$Kx]->[_LINE_INDEX_] );
                     my $message = <<EOM;
 $lno: note that hash key '$word' is reused in this list, see line $lnx
 EOM
@@ -11752,7 +11769,7 @@ EOM
     my @list;
     foreach my $word ( keys %K_unique_key ) {
         my $K   = $K_unique_key{$word};
-        my $lno = $rLL->[$K]->[_LINE_INDEX_] + 1;
+        my $lno = $self->line_number( $rLL->[$K]->[_LINE_INDEX_] );
         push @list, [ $word, $lno ];
     }
     @list = sort { $a->[1] <=> $b->[1] || $a->[0] cmp $b->[0] } @list;
@@ -14550,7 +14567,8 @@ sub scan_variable_usage {
                     my $test_name = $sig . $word;
 
                     next unless ( $rhash->{$test_name} );
-                    my $first_line = $rhash->{$test_name}->{line_index} + 1;
+                    my $first_line =
+                      $self->line_number( $rhash->{$test_name}->{line_index} );
                     my $letter;
                     my $note;
                     my $see_line = 0;
@@ -14578,7 +14596,7 @@ sub scan_variable_usage {
                         keyword     => $my_keyword,
                         note        => $note,
                         see_line    => $see_line,
-                        line_number => $line_index + 1,
+                        line_number => $self->line_number($line_index),
                         letter      => $letter,
                         K           => $KK,
                       };
@@ -14943,7 +14961,7 @@ EOM
                     keyword     => $entry->{keyword},
                     note        => EMPTY_STRING,
                     see_line    => 0,
-                    line_number => $entry->{line_index} + 1,
+                    line_number => $self->line_number( $entry->{line_index} ),
                     letter      => 'u',
                     K           => $entry->{K},
                   };
@@ -15537,8 +15555,9 @@ EOM
                                 my $entry = $rhash->{$name};
                                 my $pkg   = $entry->{package};
                                 if ( $pkg ne $package ) {
-                                    my $lno      = $ix_line + 1;
+                                    my $lno      = $self->line_number($ix_line);
                                     my $see_line = $lno;
+                                    my $ix       = $entry->{line_index};
                                     my $note =
 "is accessible in later packages, see line $see_line";
                                     push @{$rpackage_warnings},
@@ -15547,7 +15566,7 @@ EOM
                                         keyword     => $entry->{keyword},
                                         note        => $note,
                                         see_line    => $see_line,
-                                        line_number => $entry->{line_index} + 1,
+                                        line_number => $self->line_number($ix),
                                         letter      => 'p',
                                         K           => $entry->{K},
                                       };
@@ -15712,7 +15731,7 @@ EOM
                     keyword     => 'use constant',
                     see_line    => EMPTY_STRING,
                     note        => "appears unused in package $package",
-                    line_number => $entry->{line_index} + 1,
+                    line_number => $self->line_number( $entry->{line_index} ),
                     letter      => 'c',
                     package     => $package,
                     K           => $entry->{K},
@@ -16598,8 +16617,8 @@ EOM
         my $Kfirst           = $rhash->{Kfirst};
         my $Klast            = $rhash->{Klast};
         my $line_start_count = $rhash->{line_start_count};
-        my $ln_first         = $rLL->[$Kfirst]->[_LINE_INDEX_] + 1;
-        my $ln_last          = $rLL->[$Klast]->[_LINE_INDEX_] + 1;
+        my $ln_first = $self->line_number( $rLL->[$Kfirst]->[_LINE_INDEX_] );
+        my $ln_last  = $self->line_number( $rLL->[$Klast]->[_LINE_INDEX_] );
         $output_string .= "$key,$count,$ln_first,$ln_last";
         if (DEBUG_KEYWORD_USAGE) { $output_string .= ",$line_start_count" }
         $output_string .= "\n";
@@ -16661,8 +16680,8 @@ EOM
         my $Kfirst           = $rhash->{Kfirst};
         my $Klast            = $rhash->{Klast};
         my $line_start_count = $rhash->{line_start_count};
-        my $ln_first         = $rLL->[$Kfirst]->[_LINE_INDEX_] + 1;
-        my $ln_last          = $rLL->[$Klast]->[_LINE_INDEX_] + 1;
+        my $ln_first = $self->line_number( $rLL->[$Kfirst]->[_LINE_INDEX_] );
+        my $ln_last  = $self->line_number( $rLL->[$Klast]->[_LINE_INDEX_] );
         $output_string .= "$key,$count,$ln_first,$ln_last";
         if (DEBUG_KEYWORD_USAGE) { $output_string .= ",$line_start_count" }
         $output_string .= "\n";
@@ -17067,7 +17086,7 @@ sub scan_call_parens {
             token       => $token,
             token_next  => $token_Kn,
             note        => $note,
-            line_number => $rLL->[$KK]->[_LINE_INDEX_] + 1,
+            line_number => $self->line_number( $rLL->[$KK]->[_LINE_INDEX_] ),
 ##          want        => $want_style,
 ##          KK          => $KK,
 ##          Kn          => $Kn,
@@ -17462,7 +17481,7 @@ sub interbracket_arrow_check {
         }
 
         # set a flag telling sub respace_tokens to actually make the change
-        my $lno = 1 + $rLL->[$Ko]->[_LINE_INDEX_];
+        my $lno = $self->line_number( $rLL->[$Ko]->[_LINE_INDEX_] );
         if ( $type_m eq '->' ) {
             if ($rOpts_del) {
                 $self->[_rwant_arrow_before_seqno_]->{$seqno} = -1;
@@ -18725,7 +18744,7 @@ sub respace_tokens_inner_loop {
                 # Do not delete the leading comma of a line with a side
                 # comment. This could promote the side comment to a block
                 # comment.  See test 'mangle4.in'
-                my $lno = 1 + $rLL->[$KK]->[_LINE_INDEX_];
+                my $lno = $self->line_number( $rLL->[$KK]->[_LINE_INDEX_] );
                 if ( $KK eq $Kfirst && $rLL->[$Klast]->[_TYPE_] eq '#' ) {
                     $self->complain(
                         "repeated comma before side comment, not deleted\n",
@@ -18739,7 +18758,7 @@ sub respace_tokens_inner_loop {
             elsif ($last_nonblank_code_type eq '=>'
                 && $rOpts->{'delete-repeated-commas'} )
             {
-                my $lno = 1 + $rLL->[$KK]->[_LINE_INDEX_];
+                my $lno = $self->line_number( $rLL->[$KK]->[_LINE_INDEX_] );
                 $self->complain( "found '=>,' ... error?\n", $lno );
             }
             else {
@@ -18791,7 +18810,7 @@ EOM
                 # Do not delete the leading fat comma of a line with a side
                 # comment. This could promote the side comment to a block
                 # comment.  See test 'mangle4.in'
-                my $lno = 1 + $rLL->[$KK]->[_LINE_INDEX_];
+                my $lno = $self->line_number( $rLL->[$KK]->[_LINE_INDEX_] );
                 if ( $KK eq $Kfirst && $rLL->[$Klast]->[_TYPE_] eq '#' ) {
                     $self->complain(
                         "-repeated '=>' before side comment, not deleted\n",
@@ -19043,7 +19062,8 @@ sub respace_post_loop_ops {
                 # this ';' is in a '(' or '[' container. Checking type '{' is
                 # tricky and not done yet.
                 if ( $token_opening eq '(' || $token_opening eq '[' ) {
-                    my $lno = $rLL_new->[$K_opening]->[_LINE_INDEX_] + 1;
+                    my $lno = $self->line_number(
+                        $rLL_new->[$K_opening]->[_LINE_INDEX_] );
                     $self->complain(<<EOM);
 Unexpected ';' in container beginning with '$token_opening' at line $lno
 EOM
@@ -20863,7 +20883,7 @@ sub check_Q {
         && !( $type_0 eq 'k' && $is_my_our_local{$token_0} )
       )
     {
-        my $lno   = 1 + $rLL_new->[$Kp]->[_LINE_INDEX_];
+        my $lno   = $self->line_number( $rLL_new->[$Kp]->[_LINE_INDEX_] );
         my $guess = substr( $previous_nonblank_token, 0, 1 ) . '~';
         $self->complain(
 "Line $lno: Note: be sure you want '$previous_nonblank_token' instead of '$guess' here\n"
@@ -20880,7 +20900,7 @@ sub add_wucc_error {
     my $token_o = $non_block_container_stack{ $depth_next - 1 };
     my $seqno_o = $seqno_stack{ $depth_next - 1 };
     my $token   = $rtoken_vars->[_TOKEN_];
-    my $lno     = $rtoken_vars->[_LINE_INDEX_] + 1;
+    my $lno     = $self->line_number( $rtoken_vars->[_LINE_INDEX_] );
     push @wucc_error_list,
       {
         line_number      => $lno,
@@ -20954,7 +20974,10 @@ EOM
             }
 
             $count++;
-            my $lno_c = defined($Ko) ? $rLL->[$Ko]->[_LINE_INDEX_] + 1 : $lno;
+            my $lno_c =
+              defined($Ko)
+              ? $self->line_number( $rLL->[$Ko]->[_LINE_INDEX_] )
+              : $lno;
             my $msg =
               "$lno: found '$token_u' in non-block '$token_c' container";
             if ( $lno_c < $lno ) {
@@ -21291,7 +21314,7 @@ sub package_info_maker {
             type        => $keyword,
             name        => $name,
             level       => $level,
-            line_start  => $lx_start + 1,
+            line_start  => $self->line_number($lx_start),
             K_opening   => $K_opening,
             K_closing   => $K_closing,
             is_block    => $is_block,
@@ -23017,7 +23040,7 @@ sub sub_def_info_maker {
         $package = 'main' unless ($package);
 
         # Make a hash of info for this sub
-        my $lno  = $rLL->[$Ko]->[_LINE_INDEX_] + 1;
+        my $lno  = $self->line_number( $rLL->[$Ko]->[_LINE_INDEX_] );
         my $item = {
             seqno       => $seqno,
             package     => $package,
@@ -23221,7 +23244,7 @@ sub update_sub_call_paren_info {
         $self->count_return_values_wanted($item);
 
         # update the hash of info for this item
-        my $line_number = $rLL->[$Ko]->[_LINE_INDEX_] + 1;
+        my $line_number = $self->line_number( $rLL->[$Ko]->[_LINE_INDEX_] );
         $item->{arg_count}   = $arg_count;
         $item->{package}     = $package;
         $item->{name}        = $name;
@@ -24034,7 +24057,7 @@ sub cross_check_sub_calls {
             if ( @K_multi_returns > 1 && !$all_matched ) {
                 @K_multi_returns = sort { $a <=> $b } @K_multi_returns;
                 foreach my $KK (@K_multi_returns) {
-                    my $lnK = $rLL->[$KK]->[_LINE_INDEX_] + 1;
+                    my $lnK = $self->line_number( $rLL->[$KK]->[_LINE_INDEX_] );
                     push @{ $return_issues->{m} }, { line_number => $lnK };
                 }
             }
@@ -24169,7 +24192,8 @@ sub cross_check_sub_calls {
                 # (types 'x' and 'y') it shows the first line of the sub ($lno).
                 my $lno_return =
                   defined($K_return_count_max)
-                  ? $rLL->[$K_return_count_max]->[_LINE_INDEX_] + 1
+                  ? $self->line_number(
+                    $rLL->[$K_return_count_max]->[_LINE_INDEX_] )
                   : $lno;
 
                 $push_return_warning->( $letter, $note, $lno_return );
@@ -24644,8 +24668,8 @@ sub check_indented_here_docs {
                         my $line_length = length($line);
                         next if ( !$line_length );
                         if ( index( $line, $leading_whitespace ) != 0 ) {
-                            my $lno_here_end = $ix_HERE_END + 1;
-                            my $lno_test     = $ix_test + 1;
+                            my $lno_here_end = $self->line_number($ix_HERE_END);
+                            my $lno_test     = $self->line_number($ix_test);
                             $self->warning(<<EOM);
 $lno_test: Leading whitespace of here-doc doesn't match that of tag '$here_tag' at line $lno_here_end
 EOM
@@ -25212,7 +25236,7 @@ sub find_nested_ternaries {
             if ( !$is_contained ) {
                 $depth = 1 + $depth_last;
                 if ( $depth > $maximum_depth ) {
-                    my $lno = 1 + $rLL->[$Ko]->[_LINE_INDEX_];
+                    my $lno = $self->line_number( $rLL->[$Ko]->[_LINE_INDEX_] );
                     $output_string .= "$lno: nested ternary depth=$depth\n";
                 }
                 else {
@@ -25293,7 +25317,7 @@ sub find_c_style_for_loops {
     {
         my $Ko             = $K_opening_container->{$seqno};
         my $lx             = $rLL->[$Ko]->[_LINE_INDEX_];
-        my $ln             = $lx + 1;
+        my $ln             = $self->line_number($lx);
         my $line_of_tokens = $rlines->[$lx];
         my $text           = $line_of_tokens->{_line_text};
         $text =~ s/^\s+//;
@@ -32557,7 +32581,8 @@ EOM
                             # closing elsif brace on the same line.
                             if ( $rOpts_warn_missing_else && !DEVEL_MODE ) {
                                 my $lno =
-                                  $rLL->[$Ktoken_vars]->[_LINE_INDEX_] + 1;
+                                  $self->line_number(
+                                    $rLL->[$Ktoken_vars]->[_LINE_INDEX_] );
                                 $self->warning("$lno: No else block\n");
                             }
                         }
@@ -32574,7 +32599,8 @@ EOM
                             $self->write_logfile_entry("(No else block)\n");
                             if ( $rOpts_warn_missing_else && !DEVEL_MODE ) {
                                 my $lno =
-                                  $rLL->[$Ktoken_vars]->[_LINE_INDEX_] + 1;
+                                  $self->line_number(
+                                    $rLL->[$Ktoken_vars]->[_LINE_INDEX_] );
                                 if ($rOpts_add_missing_else) {
                                     $self->warning(
                                         "$lno: Adding missing else block\n");
@@ -34399,7 +34425,7 @@ EOM
 
         my $rLL         = $self->[_rLL_];
         my $KK          = $K_to_go[$iend];
-        my $line_number = 1 + $rLL->[$KK]->[_LINE_INDEX_];
+        my $line_number = $self->line_number( $rLL->[$KK]->[_LINE_INDEX_] );
 
         my $type = $types_to_go[$iend];
         return unless ( $type eq ';' );
@@ -48920,7 +48946,8 @@ sub add_closing_side_comment {
                         my $msg_line_number;
                         my $K = $K_to_go[$i_terminal];
                         if ( defined($K) ) {
-                            $msg_line_number = $rLL->[$K]->[_LINE_INDEX_] + 1;
+                            $msg_line_number =
+                              $self->line_number( $rLL->[$K]->[_LINE_INDEX_] );
                         }
                         $self->warning(
 "perltidy -cscw replaced: $tokens_to_go[$max_index_to_go]\n",
