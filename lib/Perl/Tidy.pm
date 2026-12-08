@@ -3616,8 +3616,11 @@ EOM
             # or do convergence test
             else {
 
-                # stop if the formatter has converged
-                $stop_now ||= defined($iteration_of_formatter_convergence);
+                # The formatter convergence check is deactivated (git #231).
+                # This causes the more reliable md5_sum check to be made.
+                if (0) {
+                    $stop_now ||= defined($iteration_of_formatter_convergence);
+                }
 
                 my $digest = $md5_hex->($sink_buffer);
                 if ( !defined( $saw_md5{$digest} ) ) {
@@ -3636,8 +3639,7 @@ EOM
                 }
                 else {
 
-                    # Deja vu, stop iterating
-
+                    # We've seen this state before ...
                     $stop_now = 1;
                     my $iterm = $iter - 1;
                     if ( $saw_md5{$digest} != $iterm ) {
@@ -3677,10 +3679,12 @@ EOM
 
                     if ( defined($iteration_of_formatter_convergence) ) {
 
-                        # This message cannot appear unless the formatter
-                        # convergence test above is temporarily skipped for
-                        # testing.
-                        if ( $iteration_of_formatter_convergence < $iter - 1 ) {
+                        # This block can be activated during testing to help
+                        # find code for which the formatter convergence test
+                        # differs from the md5 sum.
+                        if ( 0
+                            && $iteration_of_formatter_convergence < $iter - 1 )
+                        {
                             print {*STDERR}
 "STRANGE Early conv in $display_name: Stopping on it=$iter, converged in formatter on $iteration_of_formatter_convergence\n";
                         }

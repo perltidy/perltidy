@@ -1,0 +1,8 @@
+--maximum-line-length=41
+--continuation-indentation=5
+--want-trailing-commas='i'
+--add-trailing-commas
+--delete-trailing-commas
+--delete-old-whitespace
+--noadd-newlines
+--converge

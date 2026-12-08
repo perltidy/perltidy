@@ -13144,13 +13144,13 @@ foreach my $x (
 
 ==> b978 <==
      $ans = threads->create( sub {
-          threads->create(
-               sub { $p->greeting  } )->join ;
+          threads->create( sub { $p->greeting } )
+                 ->join ;
      } )->join ;
 
      $ans = threads->create( sub {
           threads->create(
-               sub { $p->greeting  }
+               sub { $p->greeting }
           )->join ;
      } )->join ;
 
