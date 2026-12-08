@@ -134,6 +134,7 @@ t/test-block-semicolons.t
 t/test-hardlinks.t
 t/test-pod-html-options.t
 t/test-phantom-semicolon-length.t
+t/test-wma-list-counts.t
 t/test.t
 t/test_DEBUG.t
 t/testsa.t
