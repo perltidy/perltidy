@@ -11711,6 +11711,22 @@ sub write_on_underline {
     return ($underline);
 } ## end sub write_on_underline
 
+# The pre-token type of a token by the ord of its first character, for
+# ASCII characters: 'b', 'd' or 'w', or undef for punctuation, whose type
+# is the token itself
+my @pre_token_type_by_ord;
+
+BEGIN {
+    foreach my $ord ( 0 .. ORD_PRINTABLE_MAX ) {
+        my $char = chr($ord);
+        $pre_token_type_by_ord[$ord] =
+            $char =~ /^\s/ ? 'b'
+          : $char =~ /^\d/ ? 'd'
+          : $char =~ /^\w/ ? 'w'
+          :                  undef;
+    }
+} ## end BEGIN
+
 sub pre_tokenize {
 
     my ( $str, ($max_tokens_wanted) ) = @_;
@@ -11741,7 +11757,28 @@ sub pre_tokenize {
     my @token_map = (0);    # string position of start of each token
     my @type      = ();     # 'b'=whitespace, 'd'=digits, 'w'=alpha, or punct
 
-    if ( !$max_tokens_wanted ) { $max_tokens_wanted = -1 }
+    # Fast path to get all tokens: split the string with a single match, and
+    # find the type of each token from its first character.
+    if ( !$max_tokens_wanted ) {
+        @tokens = $str =~ /(\s+|\W|\d+|\w+)/g;
+        my $pos = 0;
+        foreach my $tok (@tokens) {
+            push @token_map, $pos += length($tok);
+            my $ord = ord($tok);
+            if ( $ord <= ORD_PRINTABLE_MAX ) {
+                my $char_type = $pre_token_type_by_ord[$ord];
+                push @type, defined($char_type) ? $char_type : $tok;
+            }
+            else {
+                push @type,
+                    $tok =~ /^\s/ ? 'b'
+                  : $tok =~ /^\W/ ? $tok
+                  : $tok =~ /^\d/ ? 'd'
+                  :                 'w';
+            }
+        }
+        return ( \@tokens, \@token_map, \@type );
+    }
 
     while ( $max_tokens_wanted-- ) {
 
