@@ -34956,6 +34956,16 @@ EOM
         # Shouldn't happen since i1 and i2 have same parent:
         return unless ( $nesting_depth_to_go[$i2] == $depth_1 );
 
+        #-----------------------------------------------------
+        # This is potentially a slow routine and not critical.
+        # For safety just give up for large differences.
+        # See test file 'infinite_loop.txt'
+        # Do this before both loops: in a long chain of ternaries, the
+        # first loop would otherwise visit every '?' and ':' between i1 and
+        # i2 at each call, which made formatting time cubic in its length.
+        #-----------------------------------------------------
+        return if ( $i2 - $i1 > 200 );
+
         # Select character set to scan for
         my $type_1 = $types_to_go[$i1];
         my $rbreak = ( $type_1 ne ':' ) ? $ris_break_token : $ris_comma_token;
@@ -34988,14 +34998,6 @@ EOM
         } ## end while ( defined( $KK = $rK_next_seqno_by_K...))
 
         # Slow loop checking for certain characters
-
-        #-----------------------------------------------------
-        # This is potentially a slow routine and not critical.
-        # For safety just give up for large differences.
-        # See test file 'infinite_loop.txt'
-        #-----------------------------------------------------
-        return if ( $i2 - $i1 > 200 );
-
         foreach my $ii ( $i1 + 1 .. $i2 - 1 ) {
 
             my $depth_i = $nesting_depth_to_go[$ii];
@@ -40384,7 +40386,10 @@ sub find_token_starting_list {
         # at the previous nonblank. This makes the result insensitive
         # to the flag --space-function-paren, and similar.
         # previous loop: for ( my $j = $im1 ; $j >= 0 ; $j-- ) {
-        foreach my $j ( reverse( 0 .. $iprev_nb ) ) {
+        # Note: 'foreach my $j ( reverse( 0 .. $iprev_nb ) )' would build the
+        # whole list at each call, which is slow for a long list of calls.
+        my $j = $iprev_nb + 1;
+        while ( --$j >= 0 ) {
             if ( $is_key_type{ $types_to_go[$j] } ) {
 
                 # fix for b1211
@@ -40392,7 +40397,7 @@ sub find_token_starting_list {
                 last;
             }
             $i_opening_minus = $j;
-        }
+        } ## end while ( --$j >= 0 )
         if ( $types_to_go[$i_opening_minus] eq 'b' ) { $i_opening_minus++ }
     }
 
