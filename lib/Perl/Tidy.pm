@@ -1051,7 +1051,8 @@ sub perltidy {
     # These variables are related to iterations and convergence testing:
     # iteration_count    => number of iterations done
     #                       ( can be from 1 to opt_max_iterations )
-    # converged          => true if stopped on convergence
+    # converged          => true if the output of the last iteration is the
+    #                       same as that of the previous one
     #                       ( can only happen if opt_max_iterations > 1 )
     # blinking           => true if stopped on blinking states
     #                       ( i.e., unstable formatting, should not happen )
@@ -3593,7 +3594,6 @@ sub process_iteration_layer {
         {
             if ( $formatter->get_convergence_check() ) {
                 $iteration_of_formatter_convergence = $iter;
-                $rstatus->{'converged'} = 1;
             }
         }
 
@@ -3709,6 +3709,23 @@ EOM
                 last;
             }
         } ## end if ( $iter < $max_iterations)
+
+        # After the last allowed iteration, compare its output with that of
+        # the previous one, only to set the convergence flag (git #231)
+        elsif ( $max_iterations > 1
+            && !$self->[_input_copied_verbatim_]
+            && !$tokenizer->get_unexpected_error_count() )
+        {
+            my $digest = $md5_hex->($sink_buffer);
+            if ( defined( $saw_md5{$digest} )
+                && $saw_md5{$digest} == $iter - 1 )
+            {
+                $rstatus->{'converged'} = 1;
+            }
+        }
+        else {
+            ## a single iteration, or errors: not converged
+        }
     } ## end loop over iterations for one source file
 
     $debugger_object->close_debug_file()
