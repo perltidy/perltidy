@@ -13757,6 +13757,20 @@ sub set_CODE_type {
                 }
             }
 
+            # A comment with leading space which perl would read as a line
+            # directive in the first column, like '    # line 42 x', must not
+            # be moved there (at the top level, with -nibc or -i=0, ...)
+            # since this would change the line numbers and file name seen
+            # by perl. So write it as is, unless it is being deleted.
+            if (   !$no_leading_space
+                && !$rOpts_delete_block_comments
+                && $input_line =~ /^\s+(\#.*)$/s
+                && is_line_directive($1) )
+            {
+                $CODE_type = 'VB';
+                next;
+            }
+
             if ($is_static_block_comment) {
                 $CODE_type = $no_leading_space ? 'SBCX' : 'SBC';
                 next;
