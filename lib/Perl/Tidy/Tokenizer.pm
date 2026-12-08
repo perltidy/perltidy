@@ -4229,7 +4229,15 @@ EOM
 
             # check for a quoted word like "-w=>xx";
             # it is sufficient to just check for a following '='
-            if ( $next_nonblank_token eq '=' ) {
+            if (
+                $next_nonblank_token eq '='
+
+                # or for a hash key like $h{-e}, which perl reads as a string,
+                # but as a file test if the '}' is on another line
+                || (   $next_nonblank_token eq '}'
+                    && $rbrace_structural_type->[$brace_depth] eq 'L' )
+              )
+            {
                 $type = 'm';
             }
             else {
