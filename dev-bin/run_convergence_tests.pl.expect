@@ -10128,6 +10128,19 @@ array_accessor_curried_2 =>
 };
 
 
+==> b1620 <==
+sub t032 (
+    $
+      = do
+    {
+        $z++;
+        222;
+    }
+  )
+{
+    $a // "z";
+}
+
 ==> b163 <==
 # State 1
 Readonly::Scalar

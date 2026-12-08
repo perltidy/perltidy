@@ -15234,6 +15234,15 @@ array_accessor_curried_2 =>
 --break-before-square-bracket-and-indent=1
 --square-bracket-vertical-tightness=1
 
+==> b1620.in <==
+sub t032 ($ = do { $z++; 222 }) { $a // "z" }
+
+==> b1620.par <==
+--maximum-line-length=18
+--break-before-all-operators
+--opening-brace-on-new-line
+--keep-old-breakpoints-before='t'
+
 ==> b163.in <==
 # State 1
 Readonly::Scalar
