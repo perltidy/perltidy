@@ -16856,6 +16856,12 @@ sub scan_call_parens {
     return unless (%call_paren_style);
     my $opt_name = 'want-call-parens';
 
+    # Keywords which can follow a call without args, like 'shift or die'
+    my %is_keyword_after_term;
+    my @q = qw( and or xor err eq ne lt gt le ge cmp isa );
+    push @q, qw( if unless while until for foreach );
+    $is_keyword_after_term{$_} = 1 for @q;
+
     my $rLL                 = $self->[_rLL_];
     my $K_closing_container = $self->[_K_closing_container_];
     my $ris_list_by_seqno   = $self->[_ris_list_by_seqno_];
@@ -17022,8 +17028,15 @@ sub scan_call_parens {
         # If no paren after keyword...
         else {
 
-            # Skip if no call args, like '{defined}'
-            if ( $is_closing_token{$token_Kn} ) {
+            # Skip if no call args, like '{defined}', 'shift;', 'shift || 1',
+            # 'defined ? 1 : 0' or 'shift or die'.  The tokenizer has typed
+            # a sign starting an arg as unary ('m' or 'p'), as in 'defined -$x'
+            my $type_Kn = $rLL->[$Kn]->[_TYPE_];
+            if (   $is_closing_token{$token_Kn}
+                || $type_Kn eq ';'
+                || $is_binary_operator_token{$type_Kn}
+                || $type_Kn eq 'k' && $is_keyword_after_term{$token_Kn} )
+            {
                 next;
             }
 
