@@ -3187,6 +3187,9 @@ sub process_filter_layer {
     my @input_lines_pre;
     my @input_lines_post;
 
+    # number of the first line to format in the file, for messages
+    my $starting_line_number = 1;
+
     # var for checking assertions and changes, if needed: the whole input
     my $saved_input_buf;
 
@@ -3228,7 +3231,8 @@ EOM
                 my $input_string = join( EMPTY_STRING,
                     @input_lines[ $line_tidy_begin - 1 .. $line_tidy_end - 1 ]
                 );
-                $rinput_string = \$input_string;
+                $rinput_string        = \$input_string;
+                $starting_line_number = $line_tidy_begin;
 
                 @input_lines_pre  = @input_lines[ 0 .. $line_tidy_begin - 2 ];
                 @input_lines_post = @input_lines[ $line_tidy_end .. $num - 1 ];
@@ -3256,7 +3260,8 @@ EOM
     #-------------------------------------------
     # Format contents of string '$rinput_string'
     #-------------------------------------------
-    my $routput_string = $self->process_iteration_layer($rinput_string);
+    my $routput_string =
+      $self->process_iteration_layer( $rinput_string, $starting_line_number );
 
     #-------------------------------
     # All done if not in 'tidy' mode
@@ -3383,10 +3388,12 @@ use constant ITERATION_LIMIT => 6;
 
 sub process_iteration_layer {
 
-    my ( $self, $rinput_string ) = @_;
+    my ( $self, $rinput_string, $starting_line_number ) = @_;
 
     # This is the iteration layer of processing.
     # Do all formatting, iterating if requested, on the source $rinput_string
+    # The first line of $rinput_string is line $starting_line_number of the
+    # input file (it is not 1 with --line-range-tidy); messages use it.
     # Output depends on format type:
     #   For 'tidy' formatting, output goes to sink object
     #   For 'html' formatting, output goes to the ultimate destination
@@ -3549,13 +3556,14 @@ sub process_iteration_layer {
         }
         elsif ( $rOpts->{'format'} eq 'tidy' ) {
             $formatter = Perl::Tidy::Formatter->new(
-                logger_object      => $logger_object,
-                diagnostics_object => $diagnostics_object,
-                sink_object        => $routput_string,
-                length_function    => $length_function,
-                is_encoded_data    => $is_encoded_data,
-                fh_tee             => $fh_tee,
-                display_name       => $display_name,
+                logger_object        => $logger_object,
+                diagnostics_object   => $diagnostics_object,
+                sink_object          => $routput_string,
+                length_function      => $length_function,
+                is_encoded_data      => $is_encoded_data,
+                fh_tee               => $fh_tee,
+                display_name         => $display_name,
+                starting_line_number => $starting_line_number,
             );
         }
         else {
@@ -3570,12 +3578,13 @@ sub process_iteration_layer {
         # create the tokenizer for this file
         #-----------------------------------
         my $tokenizer = Perl::Tidy::Tokenizer->new(
-            source_object      => $rinput_string,
-            logger_object      => $logger_object,
-            debugger_object    => $debugger_object,
-            diagnostics_object => $diagnostics_object,
-            rOpts              => $rOpts,
-            starting_level     => $rOpts->{'starting-indentation-level'},
+            source_object        => $rinput_string,
+            logger_object        => $logger_object,
+            debugger_object      => $debugger_object,
+            diagnostics_object   => $diagnostics_object,
+            rOpts                => $rOpts,
+            starting_level       => $rOpts->{'starting-indentation-level'},
+            starting_line_number => $starting_line_number,
         );
 
         #---------------------------------
