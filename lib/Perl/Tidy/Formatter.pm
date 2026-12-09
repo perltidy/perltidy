@@ -21346,6 +21346,8 @@ use constant DEBUG_COUNT => 0;
 
 my %is_non_interfering_keyword;
 my %is_keyword_returning_scalar;
+my %is_token_before_list_slice;
+my %matching_qw_delimiter;
 
 BEGIN {
 
@@ -21368,6 +21370,15 @@ BEGIN {
     # scalar value. These can be handled if the args are in parens.
     @q = qw( substr join atan2 );
     $is_keyword_returning_scalar{$_} = 1 for @q;
+
+    # Tokens which may come before the paren of a list slice, as in
+    # 'f( 1, ( $x, $y )[1] )'. A paren after a name or an arrow is that of
+    # a call instead, as in '$code->(1)[0]'.
+    @q = ( ',', '=>', '(', '[', '?', ':' );
+    $is_token_before_list_slice{$_} = 1 for @q;
+
+    # Closing delimiters of 'qw' lists which are not the opening one
+    %matching_qw_delimiter = ( '(' => ')', '[' => ']', '{' => '}', '<' => '>' );
 }
 
 sub count_list_elements {
@@ -21528,6 +21539,29 @@ sub count_list_elements {
                             $KK = $self->[_K_closing_container_]->{$seqno};
                             next;
                         }
+
+                        # Count the subscript, not the list, of a list slice:
+                        #   return (caller)[ 1, 2 ];
+                        #   return ( $v[0], $v[1] )[1];
+                        # But '$code->(1)[0]' is not a slice, so look at the
+                        # token before the paren.
+                        if (
+                            $is_token_before_list_slice{$token_last}
+                            || (   $is_return_list
+                                && $KK_last_nb == $K_list_start )
+                          )
+                        {
+                            my $Kc = $self->[_K_closing_container_]->{$seqno};
+                            my $Kn = $Kc && $self->K_next_code($Kc);
+                            if ( $Kn && $rLL->[$Kn]->[_TOKEN_] eq '[' ) {
+                                my $seqno_n = $rLL->[$Kn]->[_TYPE_SEQUENCE_];
+                                if ($seqno_n) {
+                                    $KK = $Kn;
+                                    push @seqno_stack, $seqno_n;
+                                    next;
+                                }
+                            }
+                        }
                     }
 
                     # If not a list..
@@ -21560,19 +21594,6 @@ sub count_list_elements {
                                         next;
                                     }
                                 }
-                            }
-                        }
-
-                        # enter a list slice, such as '(caller)[1,2]'
-                        my $Kn = $self->K_next_code($Kc);
-                        if ( $Kn && $rLL->[$Kn]->[_TOKEN_] eq '[' ) {
-                            my $seqno_next = $rLL->[$Kn]->[_TYPE_SEQUENCE_];
-                            if (   $seqno_next
-                                && $self->[_ris_list_by_seqno_]->{$seqno_next} )
-                            {
-                                $KK = $Kn;
-                                push @seqno_stack, $seqno_next;
-                                next;
                             }
                         }
 
@@ -21723,6 +21744,34 @@ sub count_list_elements {
             }
             else {
                 ## continue search
+            }
+        }
+
+        # count the words of a qw list, like 'qw(a b)', as items; give up if
+        # it continues on other lines because it is then made of several
+        # tokens
+        elsif ( $type eq 'q' ) {
+            if ( $token !~ /^qw\s*(\W)(.*)(\W)\z/s ) { return }
+            my ( $opening, $words, $closing ) = ( $1, $2, $3 );
+            my $closing_expected = $matching_qw_delimiter{$opening};
+            if ( !defined($closing_expected) ) { $closing_expected = $opening }
+            if ( $closing ne $closing_expected ) { return }
+
+            # This item is counted once at a comma or at the end of the list
+            my $word_count = () = $words =~ /\S+/g;
+            $arg_count += $word_count - 1;
+        }
+
+        # give up at the repetition of a list, like '(1) x 3' or
+        # 'qw(a b) x 2'; 'x' repeats a string otherwise and the count is ok
+        elsif ( $type eq 'x' ) {
+            my $K_last = $self->K_previous_code($KK);
+            if ( defined($K_last) ) {
+                if (   $rLL->[$K_last]->[_TYPE_] eq 'q'
+                    || $rLL->[$K_last]->[_TOKEN_] eq ')' )
+                {
+                    return;
+                }
             }
         }
 
