@@ -2340,9 +2340,8 @@ Guessed encoding '$encoding_in' but decoding was unsuccessful; no encoding is us
 EOM
 
                     # Note that a guess failed, but keep going
-                    # This warning can eventually be removed
                     Warn(
-"file: $display_name: bad guess to decode source as $encoding_in\n"
+"file: $display_name: got bad guess to decode source as $encoding_in, using raw bytes\n"
                     );
                     $encoding_in = EMPTY_STRING;
                 }
