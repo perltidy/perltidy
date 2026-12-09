@@ -1762,6 +1762,27 @@ sub K_next_nonblank {
     return;
 } ## end sub K_next_nonblank
 
+sub here_doc_follows {
+    my ( $self, $KK ) = @_;
+
+    # Given:
+    #    $KK = index of a token in the main token array $rLL
+    # Return:
+    #    true if the next line is here-doc text
+    #    false otherwise
+
+    # A here-doc follows if the line type of the next line is
+    # 'HERE' or 'HERE_END'
+    return if ( !defined($KK) );
+    my $rLL     = $self->[_rLL_];
+    my $rlines  = $self->[_rlines_];
+    my $ix_next = 1 + $rLL->[$KK]->[_LINE_INDEX_];
+    return if ( $ix_next >= @{$rlines} );
+    my $lhash = $rlines->[$ix_next];
+    my $ltype = $lhash->{_line_type};
+    return ( $ltype eq 'HERE' || $ltype eq 'HERE_END' );
+} ## end sub here_doc_follows
+
 sub K_previous_code {
 
     my ( $self, $KK, ($rLL) ) = @_;
@@ -32660,13 +32681,23 @@ EOM
                             || $rLL->[$K_next]->[_TYPE_] ne 'k'
                             || !$is_elsif_else{ $rLL->[$K_next]->[_TOKEN_] } )
                         {
-                            $K_dangling_elsif = $Ktoken_vars;
+                            # We cannot add a missing else block after a
+                            # line which starts a here-doc, because it
+                            # would go into the text of the here-doc.
+                            my $here_doc_follows =
+                              $self->here_doc_follows($K_last);
+                            if ( !$here_doc_follows ) {
+                                $K_dangling_elsif = $Ktoken_vars;
+                            }
                             $self->write_logfile_entry("(No else block)\n");
                             if ( $rOpts_warn_missing_else && !DEVEL_MODE ) {
                                 my $lno =
                                   $self->line_number(
                                     $rLL->[$Ktoken_vars]->[_LINE_INDEX_] );
-                                if ($rOpts_add_missing_else) {
+                                if ($here_doc_follows) {
+                                    $self->warning("$lno: No else block\n");
+                                }
+                                elsif ($rOpts_add_missing_else) {
                                     $self->warning(
                                         "$lno: Adding missing else block\n");
                                 }
@@ -49009,6 +49040,17 @@ sub add_closing_side_comment {
                 # any remaining difference?
                 if ( $new_csc ne $old_csc ) {
 
+                    my $msg_line_number;
+                    my $K = $K_to_go[$i_terminal];
+                    if ( defined($K) ) {
+                        $msg_line_number =
+                          $self->line_number( $rLL->[$K]->[_LINE_INDEX_] );
+                    }
+
+                    # Is the next line the text of a here-doc?
+                    my $here_doc_follows =
+                      $self->here_doc_follows( $K_to_go[$max_index_to_go] );
+
                     # just leave the old comment if we are below the threshold
                     # for creating side comments
                     if ( $block_line_count <
@@ -49017,15 +49059,20 @@ sub add_closing_side_comment {
                         $token = undef;
                     }
 
+                    # also leave it if a here-doc follows this line, because
+                    # the block comment saving it would go into the text of
+                    # the here-doc
+                    elsif ($here_doc_follows) {
+                        $token = undef;
+                        $self->warning(
+"perltidy -cscw kept, as a here-doc follows: $tokens_to_go[$max_index_to_go]\n",
+                            $msg_line_number,
+                        );
+                    }
+
                     # otherwise we'll make a note of it
                     else {
 
-                        my $msg_line_number;
-                        my $K = $K_to_go[$i_terminal];
-                        if ( defined($K) ) {
-                            $msg_line_number =
-                              $self->line_number( $rLL->[$K]->[_LINE_INDEX_] );
-                        }
                         $self->warning(
 "perltidy -cscw replaced: $tokens_to_go[$max_index_to_go]\n",
                             $msg_line_number,
