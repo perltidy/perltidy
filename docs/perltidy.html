@@ -90,13 +90,13 @@
 
 <p>Perltidy reads a perl script and writes an indented, reformatted script. The formatting process involves converting the script into a string of tokens, removing any non-essential whitespace, and then rewriting the string of tokens with whitespace using whatever rules are specified, or defaults. This happens in a series of operations which can be controlled with the parameters described in this document.</p>
 
-<p>Perltidy is a commandline frontend to the module Perl::Tidy. For documentation describing how to call the Perl::Tidy module from other applications see the separate documentation for Perl::Tidy. It is the file Perl::Tidy.pod in the source distribution.</p>
+<p>Perltidy is a command-line frontend to the module Perl::Tidy. For documentation describing how to call the Perl::Tidy module from other applications, see the separate documentation for Perl::Tidy. It is the file Perl::Tidy.pod in the source distribution.</p>
 
 <p>Many users will find enough information in <a href="#EXAMPLES">&quot;EXAMPLES&quot;</a> to get started. New users may benefit from the short tutorial which can be found at http://perltidy.sourceforge.net/tutorial.html</p>
 
 <p>A convenient aid to systematically defining a set of style parameters can be found at http://perltidy.sourceforge.net/stylekey.html</p>
 
-<p>Perltidy can produce output on either of two modes, depending on the existence of an <b>-html</b> flag. Without this flag, the output is passed through a formatter. The default formatting tries to follow the recommendations in perlstyle(1), but it can be controlled in detail with numerous input parameters, which are described in <a href="#FORMATTING-OPTIONS">&quot;FORMATTING OPTIONS&quot;</a>. Many style variations are possible, but it is worth noting that the default style is particularly convenient for working on chunks of code with a line editor because it is easy to select a sequence of lines with balanced containers, which is necessary for formatting a snippet of code with perltidy.</p>
+<p>Perltidy can produce output in either of two modes, depending on the existence of an <b>-html</b> flag. Without this flag, the output is passed through a formatter. The default formatting tries to follow the recommendations in perlstyle(1), but it can be controlled in detail with numerous input parameters, which are described in <a href="#FORMATTING-OPTIONS">&quot;FORMATTING OPTIONS&quot;</a>. Many style variations are possible, but it is worth noting that the default style is particularly convenient for working on chunks of code with a line editor because it is easy to select a sequence of lines with balanced containers, which is necessary for formatting a snippet of code with perltidy.</p>
 
 <p>When the <b>-html</b> flag is given, the output is passed through an HTML formatter which is described in <a href="#HTML-OPTIONS">&quot;HTML OPTIONS&quot;</a>.</p>
 
@@ -116,7 +116,7 @@
 <pre><code>  perltidy *.pl</code></pre>
 
 </li>
-<li><p>Modify <i>file1.pl</i> and <i>file2.pl</i> in place, and backup the originals to <i>file1.pl.bak</i> and <i>file2.pl.bak</i>. If <i>file1.pl.bak</i> and/or <i>file2.pl.bak</i> already exist, they will be overwritten.</p>
+<li><p>Modify <i>file1.pl</i> and <i>file2.pl</i> in place, and back up the originals to <i>file1.pl.bak</i> and <i>file2.pl.bak</i>. If <i>file1.pl.bak</i> and/or <i>file2.pl.bak</i> already exist, they will be overwritten.</p>
 
 <pre><code>  perltidy -b file1.pl file2.pl</code></pre>
 
@@ -211,6 +211,8 @@
 
 <p>Name of the output file (only if a single input file is being processed). If no output file is specified, and output is not redirected to the standard output (see <b>-st</b>), the output will go to <i>filename.tdy</i>. [Note: - does not redirect to standard output. Use <b>-st</b> instead.]</p>
 
+<p>This parameter is ignored, with a warning, if it is found in a configuration file such as <i>.perltidyrc</i>: a configuration file found in the current directory could otherwise make perltidy write to any file.</p>
+
 </dd>
 <dt id="st---standard-output"><b>-st</b>, <b>--standard-output</b></dt>
 <dd>
@@ -251,11 +253,13 @@
 
 <p>This parameter will be ignored if output is being directed to standard output, or if it is being specified explicitly with the <b>--outfile=s</b> parameter.</p>
 
+<p>Like <b>--outfile</b>, this parameter is ignored, with a warning, if it is found in a configuration file.</p>
+
 </dd>
 <dt id="b---backup-and-modify-in-place"><b>-b</b>, <b>--backup-and-modify-in-place</b></dt>
 <dd>
 
-<p>Modify the input file or files in-place and save the original with the extension <i>.bak</i>. Any existing <i>.bak</i> file will be deleted. See next item for changing the default backup extension, and for eliminating the backup file altogether.</p>
+<p>Modify the input file or files in-place and save the original with the extension <i>.bak</i>. Any existing <i>.bak</i> file will be deleted. See the next item for changing the default backup extension, and for eliminating the backup file altogether.</p>
 
 <p><b>Please Note</b>: Writing back to the input file increases the risk of data loss or corruption in the event of a software or hardware malfunction. Before using the <b>-b</b> parameter please be sure to have backups and verify that it works correctly in your environment and operating system.</p>
 
@@ -317,7 +321,7 @@
 <dt id="g-n---logfile-gap-n"><b>-g=n</b>, <b>--logfile-gap=n</b></dt>
 <dd>
 
-<p>Set maximum interval between input code lines in the logfile. This purpose of this flag is to assist in debugging nesting errors. The value of <code>n</code> is optional. If you set the flag <b>-g</b> without the value of <code>n</code>, it will be taken to be 1, meaning that every line will be written to the log file. This can be helpful if you are looking for a brace, paren, or bracket nesting error.</p>
+<p>Set maximum interval between input code lines in the logfile. The purpose of this flag is to assist in debugging nesting errors. The value of <code>n</code> is optional. If you set the flag <b>-g</b> without the value of <code>n</code>, it will be taken to be 1, meaning that every line will be written to the log file. This can be helpful if you are looking for a brace, paren, or bracket nesting error.</p>
 
 <p>Setting <b>-g</b> also causes the logfile to be saved, so it is not necessary to also include <b>-log</b>.</p>
 
@@ -331,7 +335,7 @@
 
 <p>Ignore any <i>.perltidyrc</i> command file. Normally, perltidy looks first in your current directory for a <i>.perltidyrc</i> file of parameters. (The format is described below). If it finds one, it applies those options to the initial default values, and then it applies any that have been defined on the command line. If no <i>.perltidyrc</i> file is found, it looks for one in your home directory.</p>
 
-<p>If you set the <b>-npro</b> flag, perltidy will not look for this file.</p>
+<p>If you set the <b>-npro</b> flag, perltidy will not look for this file. It cannot be used with <b>-pro=filename</b>, described next: perltidy exits with an error if both are given.</p>
 
 </dd>
 <dt id="pro-filename-or---profile-filename"><b>-pro=filename</b> or <b>--profile=filename</b></dt>
@@ -343,7 +347,7 @@
 
 <p>would cause file <i>testcfg</i> to be used instead of the default <i>.perltidyrc</i>.</p>
 
-<p>A pathname begins with three dots, e.g. &quot;.../.perltidyrc&quot;, indicates that the file should be searched for starting in the current directory and working upwards. This makes it easier to have multiple projects each with their own .perltidyrc in their root directories.</p>
+<p>A pathname beginning with three dots, e.g. &quot;.../.perltidyrc&quot;, indicates that the file should be searched for starting in the current directory and working upwards. This makes it easier to have multiple projects each with their own .perltidyrc in their root directories.</p>
 
 </dd>
 <dt id="opt---show-options"><b>-opt</b>, <b>--show-options</b></dt>
@@ -374,6 +378,8 @@
 <dd>
 
 <p>When the standard input supplies the input stream, and the input has not been received within <b>n</b> seconds, perltidy will end with a timeout message. The intention is to catch a situation where perltidy is accidentally invoked without a file to process and therefore waits for input from the system standard input (stdin), which never arrives. The default is <b>n=5</b> seconds. This check can be turned off with <b>n=0</b>.</p>
+
+<p>An exception to this behavior is made if perltidy detects that the alarm is in use by a calling program. In this case, perltidy does not do a time check.</p>
 
 </dd>
 </dl>
@@ -431,7 +437,7 @@
 <dt id="wc-n---whitespace-cycle-n"><b>-wc=n</b>, <b>--whitespace-cycle=n</b></dt>
 <dd>
 
-<p>This flag also addresses problems with very deeply nested code and data structures. When the nesting depth exceeds the value <b>n</b> the leading whitespace will be reduced and start at a depth of 1 again. The result is that blocks of code will shift back to the left rather than moving arbitrarily far to the right. This occurs cyclically to any depth.</p>
+<p>This flag also addresses problems with very deeply nested code and data structures. When the nesting depth exceeds the value <b>n</b>, the leading whitespace will be reduced and start at a depth of 1 again. The result is that blocks of code will shift back to the left rather than moving arbitrarily far to the right. This occurs cyclically to any depth.</p>
 
 <p>For example if one level of indentation equals 4 spaces (<b>-i=4</b>, the default), and one uses <b>-wc=15</b>, then if the leading whitespace on a line exceeds about 4*15=60 spaces it will be reduced back to 4*1=4 spaces and continue increasing from there. If the whitespace never exceeds this limit the formatting remains unchanged.</p>
 
@@ -452,7 +458,7 @@
 <dt id="et-n---entab-leading-whitespace"><b>-et=n</b>, <b>--entab-leading-whitespace</b></dt>
 <dd>
 
-<p>This flag causes each <b>n</b> leading space characters produced by the formatting process to be replaced by one tab character. The formatting process itself works with space characters. The <b>-et=n</b> parameter is applied as a last step, after formatting is complete, to convert leading spaces into tabs. Before starting to use tabs, it is essential to first get the indentation controls set as desired without tabs, particularly the two parameters <b>--indent-columns=n</b> (or <b>-i=n</b>) and <b>--continuation-indentation=n</b> (or <b>-ci=n</b>).</p>
+<p>This flag causes each group of <b>n</b> leading space characters produced by the formatting process to be replaced by one tab character. The formatting process itself works with space characters. The <b>-et=n</b> parameter is applied as a last step, after formatting is complete, to convert leading spaces into tabs. Before starting to use tabs, it is essential to first get the indentation controls set as desired without tabs, particularly the two parameters <b>--indent-columns=n</b> (or <b>-i=n</b>) and <b>--continuation-indentation=n</b> (or <b>-ci=n</b>).</p>
 
 <p>The value of the integer <b>n</b> can be any value but can be coordinated with the number of spaces used for indentation. For example, <b>-et=4 -ci=4 -i=4</b> will produce one tab for each indentation level and one for each continuation indentation level. You may want to coordinate the value of <b>n</b> with what your display software assumes for the spacing of a tab.</p>
 
@@ -462,7 +468,7 @@
 <dt id="t---tabs"><b>-t</b>, <b>--tabs</b></dt>
 <dd>
 
-<p>This flag causes one leading tab character to be inserted for each level of indentation. Certain other features are incompatible with this option, and if these options are also given, then a warning message will be issued and this flag will be unset. One example is the <b>--line-up-parentheses</b> option. This flag is retained for backwards compatibility, but if you use tabs, the <b>--entab-leading-whitespace=n</b> flag is recommended. If both <b>--tabs</b> and <b>--entab-leading-whitespace=n</b> are set, then <b>--entab-leading-whitespace=n</b> is used.</p>
+<p>This flag causes one leading tab character to be inserted for each level of indentation. Certain other features are incompatible with this option, and if these options are also given, then a warning message will be issued and this flag will be unset. One example is the <b>--line-up-parentheses</b> option. Labels are not outdented with this flag, as if <b>--nooutdent-labels</b> were set. This flag is retained for backwards compatibility, but if you use tabs, the <b>--entab-leading-whitespace=n</b> flag is recommended. If both <b>--tabs</b> and <b>--entab-leading-whitespace=n</b> are set, then <b>--entab-leading-whitespace=n</b> is used.</p>
 
 </dd>
 <dt id="dt-n---default-tabsize-n"><b>-dt=n</b>, <b>--default-tabsize=n</b></dt>
@@ -485,9 +491,9 @@
 
 <p>If you also want to keep your existing blank lines exactly as they are, you can add <b>--freeze-blank-lines</b>.</p>
 
-<p>With this option perltidy is still free to modify the indenting (and outdenting) of code and comments as it normally would. If you also want to prevent long comment lines from being outdented, you can add either <b>--nooutdent-long-lines</b> (<b>-noll</b>) or <b>--maximum-line-length=0</b> (<b>l=0</b>).</p>
+<p>With this option perltidy is still free to modify the indenting (and outdenting) of code and comments as it normally would. If you also want to prevent long comment lines from being outdented, you can add either <b>--nooutdent-long-lines</b> (<b>-noll</b>) or <b>--maximum-line-length=0</b> (<b>-l=0</b>).</p>
 
-<p>Setting this flag will prevent perltidy from doing any special operations on closing side comments. You may still delete all side comments however when this flag is in effect.</p>
+<p>Setting this flag will prevent perltidy from doing any special operations on closing side comments. You may still delete all side comments, however, when this flag is in effect.</p>
 
 </dd>
 <dt id="enc-s---character-encoding-s"><b>-enc=s</b>, <b>--character-encoding=s</b></dt>
@@ -551,7 +557,7 @@
 
 <p>This flag controls whether or not perltidy may use module Unicode::GCString to obtain accurate display widths of wide characters. The default is <b>--nouse-unicode-gcstring</b>.</p>
 
-<p>If this flag is set, and text is encoded, perltidy will look for the module Unicode::GCString and, if found, will use it to obtain character display widths. This can improve displayed vertical alignment for files with wide characters. It is a nice feature but it is off by default to avoid conflicting formatting when there are multiple developers. Perltidy installation does not require Unicode::GCString, so users wanting to use this feature need set this flag and also to install Unicode::GCString separately.</p>
+<p>If this flag is set, and text is encoded, perltidy will look for the module Unicode::GCString and, if found, will use it to obtain character display widths. This can improve displayed vertical alignment for files with wide characters. It is a nice feature but it is off by default to avoid conflicting formatting when there are multiple developers. Perltidy installation does not require Unicode::GCString, so users wanting to use this feature need to set this flag and also to install Unicode::GCString separately.</p>
 
 <p>If this flag is set and perltidy does not find module Unicode::GCString, a warning message will be produced and processing will continue but without the potential benefit provided by the module.</p>
 
@@ -561,13 +567,13 @@
 <dt id="ole-s---output-line-ending-s"><b>-ole=s</b>, <b>--output-line-ending=s</b></dt>
 <dd>
 
-<p>where s=<code>win</code>, <code>dos</code>, <code>unix</code>, or <code>mac</code>. This flag tells perltidy to output line endings for a specific system. Normally, perltidy writes files with the line separator character of the host system. The <code>win</code> and <code>dos</code> flags have an identical result.</p>
+<p>where s=<code>win</code>, <code>dos</code>, <code>unix</code>, or <code>mac</code>. This flag tells perltidy to output line endings for a specific system. Without this flag, perltidy writes Unix line endings (LF) on all systems, unless <b>-ple</b> is set. The <code>win</code> and <code>dos</code> flags have an identical result.</p>
 
 </dd>
 <dt id="ple---preserve-line-endings"><b>-ple</b>, <b>--preserve-line-endings</b></dt>
 <dd>
 
-<p>This flag tells perltidy to write its output files with the same line endings as the input file, if possible. It should work for <b>dos</b>, <b>unix</b>, and <b>mac</b> line endings. It will only work if perltidy input comes from a filename (rather than stdin, for example). If perltidy has trouble determining the input file line ending, it will revert to the default behavior of using the line ending of the host system.</p>
+<p>This flag tells perltidy to write its output files with the same line endings as the input file, if possible. It should work for <b>dos</b>, <b>unix</b>, and <b>mac</b> line endings. On Windows, it does not work when the input comes from standard input, which is read in text mode. If perltidy has trouble determining the input line ending, it will revert to the default, Unix line endings.</p>
 
 </dd>
 <dt id="atnl---add-terminal-newline"><b>-atnl</b>, <b>--add-terminal-newline</b></dt>
@@ -581,7 +587,7 @@
 <dt id="it-n---iterations-n"><b>-it=n</b>, <b>--iterations=n</b></dt>
 <dd>
 
-<p>This flag causes perltidy to do <b>n</b> complete iterations. The reason for this flag is that code formatting is an iterative process and in some cases the output from perltidy can be different if it is applied a second time. For most purposes the default of <b>n=1</b> should be satisfactory. However <b>n=2</b> can be useful when a major style change is being made, or when code is being beautified on check-in to a source code control system. It has been found to be extremely rare for the output to change after 2 iterations. If a value <b>n</b> is greater than 2 is input then a convergence test will be used to stop the iterations as soon as possible, almost always after 2 iterations. See the next item for a simplified iteration control.</p>
+<p>This flag causes perltidy to do <b>n</b> complete iterations. The reason for this flag is that code formatting is an iterative process and in some cases the output from perltidy can be different if it is applied a second time. For most purposes the default of <b>n=1</b> should be satisfactory. However <b>n=2</b> can be useful when a major style change is being made, or when code is being beautified on check-in to a source code control system. It has been found to be extremely rare for the output to change after 2 iterations. If a value of <b>n</b> greater than 2 is input, then a convergence test will be used to stop the iterations as soon as possible, almost always after 2 iterations. See the next item for a simplified iteration control.</p>
 
 <p>This flag has no effect when perltidy is used to generate html.</p>
 
@@ -659,7 +665,7 @@
 <dt id="mci---minimize-continuation-indentation"><b>-mci</b>, <b>--minimize-continuation-indentation</b></dt>
 <dd>
 
-<p>This flag allows perltidy to remove continuation indentation in some special cases where it is not really unnecessary. For a simple example, the default formatting for the following snippet is:</p>
+<p>This flag allows perltidy to remove continuation indentation in some special cases where it is not really necessary. For a simple example, the default formatting for the following snippet is:</p>
 
 <pre><code>    # perltidy -nmci
     $self-&gt;blurt( &quot;Error: No INPUT for type &#39;$type&#39;, typekind &#39;&quot;
@@ -681,12 +687,12 @@
 
 <p>By default, perltidy examines the input file and tries to determine the starting indentation level. While it is often zero, it may not be zero for a code snippet being sent from an editing session.</p>
 
-<p>To guess the starting indentation level perltidy simply assumes that indentation scheme used to create the code snippet is the same as is being used for the current perltidy process. This is the only sensible guess that can be made. It should be correct if this is true, but otherwise it probably won&#39;t. For example, if the input script was written with <b>-i=2</b> and the current perltidy flags have <b>-i=4</b>, the wrong initial indentation will be guessed for a code snippet which has non-zero initial indentation. Likewise, if an entabbing scheme is used in the input script and not in the current process then the guessed indentation will be wrong.</p>
+<p>To guess the starting indentation level perltidy simply assumes that the indentation scheme used to create the code snippet is the same as is being used for the current perltidy process. This is the only sensible guess that can be made. It should be correct if this is true, but otherwise it probably won&#39;t. For example, if the input script was written with <b>-i=2</b> and the current perltidy flags have <b>-i=4</b>, the wrong initial indentation will be guessed for a code snippet which has non-zero initial indentation. Likewise, if an entabbing scheme is used in the input script and not in the current process then the guessed indentation will be wrong.</p>
 
-<p>If the default method does not work correctly, or you want to change the starting level, use <b>-sil=n</b>, to force the starting level to be n.</p>
+<p>If the default method does not work correctly, or you want to change the starting level, use <b>-sil=n</b> to force the starting level to be n.</p>
 
 </dd>
-<dt id="List-indentation-using---line-up-parentheses--lp-or---extended--line-up-parentheses--xlp"><b>List indentation</b> using <b>--line-up-parentheses</b>, <b>-lp</b> or <b>--extended--line-up-parentheses</b> , <b>-xlp</b></dt>
+<dt id="List-indentation-using---line-up-parentheses--lp-or---extended-line-up-parentheses--xlp"><b>List indentation</b> using <b>--line-up-parentheses</b>, <b>-lp</b> or <b>--extended-line-up-parentheses</b>, <b>-xlp</b></dt>
 <dd>
 
 <p>These flags provide an alternative indentation method for list data. The original flag for this is <b>-lp</b>, but it has some limitations (explained below) which are avoided with the newer <b>-xlp</b> flag. So <b>-xlp</b> is probably the better choice for new work, but the <b>-lp</b> flag is retained to minimize changes to existing formatting. If you enter both <b>-lp</b> and <b>-xlp</b>, then <b>-xlp</b> will be used.</p>
@@ -699,7 +705,7 @@
         &#39;Jul&#39;, &#39;Aug&#39;, &#39;Sep&#39;, &#39;Oct&#39;, &#39;Nov&#39;, &#39;Dec&#39;
     );</code></pre>
 
-<p>The <b>-lp</b> or <b>-xlp</b> flags add extra indentation to cause the data to begin past the opening parentheses of a sub call or list, or opening square bracket of an anonymous array, or opening curly brace of an anonymous hash. With this option, the above list would become:</p>
+<p>The <b>-lp</b> or <b>-xlp</b> flags add extra indentation to cause the data to begin past the opening parenthesis of a sub call or list, or opening square bracket of an anonymous array, or opening curly brace of an anonymous hash. With this option, the above list would become:</p>
 
 <pre><code>    # perltidy -lp or -xlp
     @month_of_year = (
@@ -707,7 +713,7 @@
                        &#39;Jul&#39;, &#39;Aug&#39;, &#39;Sep&#39;, &#39;Oct&#39;, &#39;Nov&#39;, &#39;Dec&#39;
     );</code></pre>
 
-<p>If the available line length (see <b>-l=n</b> ) does not permit this much space, perltidy will use less. For alternate placement of the closing paren, see the next section.</p>
+<p>If the available line length (see <b>-l=n</b>) does not permit this much space, perltidy will use less. For alternate placement of the closing paren, see the next section.</p>
 
 <p>These flags have no effect on code BLOCKS, such as if/then/else blocks, which always use whatever is specified with <b>-i=n</b>.</p>
 
@@ -721,7 +727,7 @@
 <li><p>For both the <b>-lp</b> and <b>-xlp</b> flags, any parameter which significantly restricts the ability of perltidy to choose newlines will conflict with these flags and will cause them to be deactivated. These include <b>--indent-only</b>, <b>--freeze-newlines</b>, <b>--noadd-newlines</b>, and <b>--nodelete-old-newlines</b>.</p>
 
 </li>
-<li><p>The <b>-lp</b> and <b>-xlp</b> options may not be used together with the <b>-t</b> tabs option. They may, however, be used with the <b>-et=n</b> tab method</p>
+<li><p>The <b>-lp</b> and <b>-xlp</b> options may not be used together with the <b>-t</b> tabs option. They may, however, be used with the <b>-et=n</b> tab method.</p>
 
 </li>
 </ul>
@@ -768,17 +774,17 @@
 
 <p>Only one of these two flags may be used. Both flags can achieve the same result, but the <b>-lpil=s</b> flag is much easier to describe and use and is recommended. The <b>-lpxl=s</b> flag was the original implementation and is only retained for backwards compatibility.</p>
 
-<p>This list <b>s</b> for these parameters is a string with space-separated items. Each item consists of up to three pieces of information in this order: (1) an optional letter code (2) a required container type, and (3) an optional numeric code.</p>
+<p>The list <b>s</b> for these parameters is a string with space-separated items. Each item consists of up to three pieces of information in this order: (1) an optional letter code, (2) a required container type, and (3) an optional numeric code.</p>
 
 <p>The only required piece of information is a container type, which is one of &#39;(&#39;, &#39;[&#39;, or &#39;{&#39;. For example the string</p>
 
 <pre><code>  -lpil=&#39;(&#39;</code></pre>
 
-<p>means use <b>-lp</b> formatting only on lists within parentheses, not lists in square-brackets or braces. The same thing could alternatively be specified with</p>
+<p>means use <b>-lp</b> formatting only on lists within parentheses, not lists in square brackets or braces. The same thing could alternatively be specified with</p>
 
 <pre><code>  -lpxl = &#39;[ {&#39;</code></pre>
 
-<p>which says to exclude lists within square-brackets and braces. So what remains is lists within parentheses.</p>
+<p>which says to exclude lists within square brackets and braces. So what remains is lists within parentheses.</p>
 
 <p>A second optional item of information which can be given for parentheses is an alphanumeric letter which is used to limit the selection further depending on the type of token immediately before the paren. The possible letters are currently &#39;k&#39;, &#39;K&#39;, &#39;f&#39;, &#39;F&#39;, &#39;w&#39;, and &#39;W&#39;, with these meanings for matching whatever precedes an opening paren (see <a href="#Specifying-Paren-Types">&quot;Specifying Paren Types&quot;</a>):</p>
 
@@ -804,7 +810,7 @@
 
 <pre><code>  -lpxl = &#39;[ { W(&#39;</code></pre>
 
-<p>which says exclude <b>-lp</b> for lists within square-brackets, braces, and parens NOT preceded by a keyword or function. Clearly, the <b>-lpil=s</b> method is easier to understand.</p>
+<p>which says exclude <b>-lp</b> for lists within square brackets, braces, and parens NOT preceded by a keyword or function. Clearly, the <b>-lpil=s</b> method is easier to understand.</p>
 
 <p>An optional numeric code may follow any of the container types to further refine the selection based on container contents. The numeric codes are:</p>
 
@@ -854,13 +860,13 @@
 <dt id="icp---indent-closing-paren"><b>-icp</b>, <b>--indent-closing-paren</b></dt>
 <dd>
 
-<p>The <b>-icp</b> flag is equivalent to <b>-cti=2</b>, described in the previous section. The <b>-nicp</b> flag is equivalent <b>-cti=0</b>. They are included for backwards compatibility.</p>
+<p>The <b>-icp</b> flag is equivalent to <b>-cti=2</b>, described in the previous section. The <b>-nicp</b> flag is equivalent to <b>-cti=0</b>. They are included for backwards compatibility.</p>
 
 </dd>
 <dt id="icb---indent-closing-brace"><b>-icb</b>, <b>--indent-closing-brace</b></dt>
 <dd>
 
-<p>The <b>-icb</b> option gives one extra level of indentation to a brace which terminates a code block . For example,</p>
+<p>The <b>-icb</b> option gives one extra level of indentation to a brace which terminates a code block. For example,</p>
 
 <pre><code>        if ($task) {
             yyy();
@@ -916,7 +922,7 @@
 <dt id="nibp-s---non-indenting-brace-prefix-s"><b>-nibp=s</b>, <b>--non-indenting-brace-prefix=s</b></dt>
 <dd>
 
-<p>The <b>-nibp=string</b> parameter may be used to change the marker for non-indenting braces. The default is equivalent to <b>-nibp</b>=&#39;#&lt;&lt;&lt;&#39;. The string that you enter must begin with a # and should be in quotes as necessary to get past the command shell of your system. This string is the leading text of a regex pattern that is constructed by prepending a &#39;^&#39; and appending a&#39;\s&#39;, so you must also include backslashes for characters to be taken literally rather than as patterns.</p>
+<p>The <b>-nibp=string</b> parameter may be used to change the marker for non-indenting braces. The default is equivalent to <b>-nibp</b>=&#39;#&lt;&lt;&lt;&#39;. The string that you enter must begin with a # and should be in quotes as necessary to get past the command shell of your system. This string is the leading text of a regex pattern that is constructed by prepending a &#39;^&#39; and appending a &#39;\s&#39;, so you must also include backslashes for characters to be taken literally rather than as patterns.</p>
 
 <p>For example, to match the side comment &#39;#++&#39;, the parameter would be</p>
 
@@ -926,7 +932,7 @@
 <dt id="olq---outdent-long-quotes"><b>-olq</b>, <b>--outdent-long-quotes</b></dt>
 <dd>
 
-<p>When <b>-olq</b> is set, lines which is a quoted string longer than the value <b>maximum-line-length</b> will have their indentation removed to make them more readable. This is the default. To prevent such out-denting, use <b>-nolq</b>.</p>
+<p>When <b>-olq</b> is set, lines which are quoted strings longer than the value <b>maximum-line-length</b> will have their indentation removed to make them more readable. This is the default. To prevent such outdenting, use <b>-nolq</b>.</p>
 
 </dd>
 <dt id="oll---outdent-long-lines"><b>-oll</b>, <b>--outdent-long-lines</b></dt>
@@ -947,7 +953,7 @@
             fixit($i);
         }</code></pre>
 
-<p>Use <b>-nola</b> to prevent this. To control line breaks after labels see <a href="#bal-n---break-after-labels-n">&quot;-bal=n, --break-after-labels=n&quot;</a>.</p>
+<p>Use <b>-nola</b> to prevent this. <b>--tabs</b> (<b>-t</b>) also turns this off, since a label cannot be outdented by part of a tab. To control line breaks after labels see <a href="#bal-n---break-after-labels-n">&quot;-bal=n, --break-after-labels=n&quot;</a>.</p>
 
 </dd>
 <dt id="Outdenting-Keywords"><b>Outdenting Keywords</b></dt>
@@ -1038,7 +1044,7 @@
 
 <p>The default value <b>n=1</b> adds space only if the container holds multiple tokens. Some perltidy tokens may be rather long, and it can be preferable to space some of them as if they were multiple tokens. This can be done with this parameter.</p>
 
-<p>For example, in the following expression the <code>qw</code> list is a single token and therefore there the default formatting does not put spaces within the square brackets:</p>
+<p>For example, in the following expression the <code>qw</code> list is a single token and therefore the default formatting does not put spaces within the square brackets:</p>
 
 <pre><code>    my $rlist = [qw(alpha beta gamma)];</code></pre>
 
@@ -1047,7 +1053,7 @@
 <pre><code>    # perltidy -mutt=&#39;qw&#39;
     my $rlist = [ qw(alpha beta gamma) ];</code></pre>
 
-<p>This tells perltidy to space a <code>qw</code>list as if it were multiple tokens when the default tightness is used.</p>
+<p>This tells perltidy to space a <code>qw</code> list as if it were multiple tokens when the default tightness is used.</p>
 
 <p>The parameter <b>s</b> may contain any of the following perl operators:</p>
 
@@ -1060,7 +1066,7 @@
     h    - a here-doc target, such as &#39;&lt;&lt;EOT&#39;
     &lt;&lt;&gt;&gt; - the double-diamond operator</code></pre>
 
-<p>A symbol may be negated by preceding it with a carat <b>^</b> symbol. The double-diamond operator is always included unless negated in this way.</p>
+<p>A symbol may be negated by preceding it with a caret <b>^</b> symbol. The double-diamond operator is always included unless negated in this way.</p>
 
 </dd>
 <dt id="xbt---extended-block-tightness"><b>-xbt</b>, <b>--extended-block-tightness</b></dt>
@@ -1075,7 +1081,7 @@
 
 <p>Consequently, the spacing within these small braced containers by default follows the flag <b>--brace-tightness=n</b> rather than <b>--block-brace-tightness=n</b>, as one might expect.</p>
 
-<p>If desired, small blocks such as these can be made to instead follow the spacing defined by the <b>--block-brace-tightness=n</b> flag by setting <b>--extended-block-tightness</b>. The specific types of small blocks to which this parameter applies is controlled by a companion control parameter, described in the next section.</p>
+<p>If desired, small blocks such as these can be made to instead follow the spacing defined by the <b>--block-brace-tightness=n</b> flag by setting <b>--extended-block-tightness</b>. The specific types of small blocks to which this parameter applies are controlled by a companion control parameter, described in the next section.</p>
 
 <p>Note that if the two flags <b>--block-brace-tightness=n</b> and <b>--brace-tightness=n</b> have the same value <b>n</b> then there would be no reason to set this flag.</p>
 
@@ -1154,7 +1160,7 @@
 <dt id="asc---add-semicolons"><b>-asc</b>, <b>--add-semicolons</b></dt>
 <dd>
 
-<p>Setting <b>-asc</b> allows perltidy to add any missing optional semicolon at the end of a line which is followed by a closing curly brace on the next line. This is the default, and may be deactivated with <b>-nasc</b> or <b>--noadd-semicolons</b>.</p>
+<p>Setting <b>-asc</b> allows perltidy to add a missing optional semicolon. This is the default, and may be deactivated with <b>-nasc</b> or <b>--noadd-semicolons</b>. For example, a semicolon which is followed by a closing block brace on a subsequent line will be added if missing unless <b>-nasc</b> has been set. See <a href="#olbs-n---one-line-block-semicolons-n">&quot;-olbs=n, --one-line-block-semicolons=n&quot;</a> for additional control.</p>
 
 </dd>
 <dt id="dsm---delete-semicolons"><b>-dsm</b>, <b>--delete-semicolons</b></dt>
@@ -1172,7 +1178,7 @@
 <dt id="dws---delete-old-whitespace"><b>-dws</b>, <b>--delete-old-whitespace</b></dt>
 <dd>
 
-<p>Setting this option allows perltidy to remove optional whitespace between characters in the input file. The default is to not to do this (<b>-nodelete-old-whitespace</b>). This parameter has little effect by itself. But in combination with <b>--noadd-whitespace</b> it will cause most of the whitespace in a file to be removed.</p>
+<p>Setting this option allows perltidy to remove optional whitespace between characters in the input file. The default is not to do this (<b>-nodelete-old-whitespace</b>). This parameter has little effect by itself. But in combination with <b>--noadd-whitespace</b> it will cause most of the whitespace in a file to be removed.</p>
 
 </dd>
 <dt id="Detailed-whitespace-controls-around-tokens"><b>Detailed whitespace controls around tokens</b></dt>
@@ -1225,7 +1231,7 @@
 <p><b>WARNING</b> Be sure to put these tokens in quotes to avoid having them misinterpreted by your command shell.</p>
 
 </dd>
-<dt id="Note1:-Perltidy-does-always-follow-whitespace-controls"><b>Note1: Perltidy does always follow whitespace controls</b></dt>
+<dt id="Note1:-Perltidy-does-not-always-follow-whitespace-controls"><b>Note1: Perltidy does not always follow whitespace controls</b></dt>
 <dd>
 
 <p>The various parameters controlling whitespace within a program are requests which perltidy follows as well as possible, but there are a number of situations where changing whitespace could change program behavior and is not done. Some of these are obvious; for example, we should not remove the space between the two plus symbols in &#39;$x+ +$y&#39; to avoid creating a &#39;++&#39; operator. Some are more subtle and involve the whitespace around bareword symbols and locations of possible filehandles. For example, consider the problem of formatting the following subroutine:</p>
@@ -1246,7 +1252,7 @@
 
 <p>Related issues arise with other binary operator symbols, such as + and -, and in older versions of perl there could be problems with ternary operators. So to avoid changing program behavior, perltidy has the simple rule that whitespace around possible filehandles is left unchanged. Likewise, whitespace around unknown barewords is left unchanged. The reason is that if the barewords are defined in other modules, or in code that has not even been written yet, perltidy will not have seen their prototypes and must treat them cautiously.</p>
 
-<p>In perltidy this is implemented in the tokenizer by marking token following a <b>print</b> keyword as a special type <b>Z</b>. When formatting is being done, whitespace following this token type is generally left unchanged as a precaution against changing program behavior. This is excessively conservative but simple and easy to implement. Keywords which are treated similarly to <b>print</b> include <b>printf</b>, <b>sort</b>, <b>exec</b>, <b>system</b>. Changes in spacing around parameters following these keywords may have to be made manually. For example, the space, or lack of space, after the parameter $foo in the following line will be unchanged in formatting.</p>
+<p>In perltidy this is implemented in the tokenizer by marking the token following a <b>print</b> keyword as a special type <b>Z</b>. When formatting is being done, whitespace following this token type is generally left unchanged as a precaution against changing program behavior. This is excessively conservative but simple and easy to implement. Keywords which are treated similarly to <b>print</b> include <b>printf</b>, <b>sort</b>, <b>exec</b>, <b>system</b>. Changes in spacing around parameters following these keywords may have to be made manually. For example, the space, or lack of space, after the parameter $foo in the following line will be unchanged in formatting.</p>
 
 <pre><code>   system($foo );
    system($foo);</code></pre>
@@ -1398,11 +1404,32 @@
     -ssp=1 means follow the example of the source code [DEFAULT]
     -ssp=2 means always put a space before the paren</code></pre>
 
-<p>The default is <b>-ssp=1</b>, meaning that will be a space in the output if, and only if, there is one in the input. Given the above line of code, the result of applying the different options would be:</p>
+<p>The default is <b>-ssp=1</b>, meaning that there will be a space in the output if, and only if, there is one in the input. Given the above line of code, the result of applying the different options would be:</p>
 
 <pre><code>    sub circle( $xc, $yc, $rad )   # n=0 [no space]
     sub circle( $xc, $yc, $rad )   # n=1 [default; same as input]
     sub circle ( $xc, $yc, $rad )  # n=2 [space]</code></pre>
+
+</dd>
+<dt id="spit-n-or---signature-paren-inner-tightness-n"><b>-spit=n</b> or <b>--signature-paren-inner-tightness=n</b></dt>
+<dd>
+
+<p>This flag is independent of the previous one: it controls the space <b>inside</b> a sub signature&#39;s parens, rather than the space before the opening paren. Normally this space is controlled by the general <b>-pt=n</b> (<b>--paren-tightness</b>) setting, which by default (<b>-pt=1</b>) omits the space when the signature holds only a single token, such as one scalar variable with no default:</p>
+
+<pre><code>    sub circle($rad)       # -pt=1 [default; single token, no space]
+    sub circle( $xc, $yc ) # -pt=1 [default; multiple tokens, space]</code></pre>
+
+<p><b>-spit=n</b> overrides <b>-pt=n</b> for signature parens only, so that single-argument signatures can be forced to match multi-argument ones (or vice-versa) without changing the tightness of every other paren in the file. <b>n</b> may have the value 0, 1, or 2 with these meanings:</p>
+
+<pre><code>    -spit=0 means always put a space inside the signature parens
+    -spit=1 means ignore this parameter and just use -pt=n [DEFAULT]
+    -spit=2 means never put a space inside the signature parens</code></pre>
+
+<p>For example, given the line <b>sub circle($rad) { ... }</b>:</p>
+
+<pre><code>    sub circle( $rad ) { ... }   # -spit=0 [space]
+    sub circle($rad) { ... }     # -spit=1 [default; follows -pt=n]
+    sub circle($rad) { ... }     # -spit=2 [no space]</code></pre>
 
 </dd>
 <dt id="kpit-n-or---keyword-paren-inner-tightness-n"><b>-kpit=n</b> or <b>--keyword-paren-inner-tightness=n</b></dt>
@@ -1420,9 +1447,9 @@
     if (seek(DATA, 0, 0)) { ... }        # perltidy -pt=2
     if ( seek(DATA, 0, 0) ) { ... }      # perltidy -pt=2 -kpit=0</code></pre>
 
-<p>In the second case the -pt=2 parameter makes all of the parens tight. In the third case the -kpit=0 flag causes the space within the &#39;if&#39; parens to have a space, since &#39;if&#39; is one of the keywords to which the <b>-kpit</b> flag applies by default. The remaining parens are still tight because of the <b>-pt=2</b> parameter.</p>
+<p>In the second case the -pt=2 parameter makes all of the parens tight. In the third case the -kpit=0 flag causes the &#39;if&#39; parens to have spaces inside them, since &#39;if&#39; is one of the keywords to which the <b>-kpit</b> flag applies by default. The remaining parens are still tight because of the <b>-pt=2</b> parameter.</p>
 
-<p>The set of keywords to which this parameter applies are by default are:</p>
+<p>The set of keywords to which this parameter applies is, by default:</p>
 
 <pre><code>   if elsif unless while until for foreach</code></pre>
 
@@ -1432,9 +1459,9 @@
 <dt id="kpitl-string-or---keyword-paren-inner-tightness-list-string"><b>-kpitl=string</b> or <b>--keyword-paren-inner-tightness-list=string</b></dt>
 <dd>
 
-<p>This command can be used to change the keywords to which the previous parameter, <b>-kpit=n</b>, applies. The parameter <b>string</b> is a required list either keywords or functions, which should be placed in quotes if there are more than one. By itself, this parameter does not cause any change in spacing, so the <b>-kpit=n</b> command is still required.</p>
+<p>This command can be used to change the keywords to which the previous parameter, <b>-kpit=n</b>, applies. The parameter <b>string</b> is a required list of either keywords or functions, which should be placed in quotes if there are more than one. By itself, this parameter does not cause any change in spacing, so the <b>-kpit=n</b> command is still required.</p>
 
-<p>For example, the commands <code>-kpitl=&quot;if else while&quot; -kpit=2</code> will cause the just the spaces inside parens following &#39;if&#39;, &#39;else&#39;, and &#39;while&#39; keywords to follow the tightness value indicated by the <b>-kpit=2</b> flag.</p>
+<p>For example, the commands <code>-kpitl=&quot;if else while&quot; -kpit=2</code> will cause just the spaces inside parens following &#39;if&#39;, &#39;else&#39;, and &#39;while&#39; keywords to follow the tightness value indicated by the <b>-kpit=2</b> flag.</p>
 
 </dd>
 <dt id="lop-or---logical-padding"><b>-lop</b> or <b>--logical-padding</b></dt>
@@ -1482,22 +1509,22 @@
 <dt id="Trimming-whitespace-around-qw-quotes"><b>Trimming whitespace around <code>qw</code> quotes</b></dt>
 <dd>
 
-<p><b>-tqw</b> or <b>--trim-qw</b> provide the default behavior of trimming spaces around multiline <code>qw</code> quotes and indenting them appropriately.</p>
+<p><b>-tqw</b> or <b>--trim-qw</b> provides the default behavior of trimming spaces around multiline <code>qw</code> quotes and indenting them appropriately.</p>
 
-<p><b>-ntqw</b> or <b>--notrim-qw</b> cause leading and trailing whitespace around multiline <code>qw</code> quotes to be left unchanged. This option will not normally be necessary, but was added for testing purposes, because in some versions of perl, trimming <code>qw</code> quotes changes the syntax tree.</p>
+<p><b>-ntqw</b> or <b>--notrim-qw</b> causes leading and trailing whitespace around multiline <code>qw</code> quotes to be left unchanged. This option will not normally be necessary, but was added for testing purposes, because in some versions of perl, trimming <code>qw</code> quotes changes the syntax tree.</p>
 
 </dd>
 <dt id="sbq-n-or---space-backslash-quote-n"><b>-sbq=n</b> or <b>--space-backslash-quote=n</b></dt>
 <dd>
 
-<p>lines like</p>
+<p>Lines like</p>
 
 <pre><code>       $str1=\&quot;string1&quot;;
        $str2=\&#39;string2&#39;;</code></pre>
 
 <p>can confuse syntax highlighters unless a space is included between the backslash and the single or double quotation mark.</p>
 
-<p>this can be controlled with the value of <b>n</b> as follows:</p>
+<p>This can be controlled with the value of <b>n</b> as follows:</p>
 
 <pre><code>    -sbq=0 means no space between the backslash and quote
     -sbq=1 means follow the example of the source code
@@ -1596,7 +1623,7 @@
                            # This is a hanging side comment
                            # And so is this</code></pre>
 
-<p>A comment is considered to be a hanging side comment if (1) it immediately follows a line with a side comment, or another hanging side comment, and (2) there is some leading whitespace on the line. To deactivate this feature, use <b>-nhsc</b> or <b>--nohanging-side-comments</b>. If block comments are preceded by a blank line, or have no leading whitespace, they will not be mistaken as hanging side comments.</p>
+<p>A comment is considered to be a hanging side comment if (1) it immediately follows a line with a side comment, or another hanging side comment, and (2) there is some leading whitespace on the line. To deactivate this feature, use <b>-nhsc</b> or <b>--nohanging-side-comments</b>. If block comments are preceded by a blank line, or have no leading whitespace, they will not be mistaken for hanging side comments.</p>
 
 </dd>
 <dt id="Closing-Side-Comments"><b>Closing Side Comments</b></dt>
@@ -1707,7 +1734,7 @@
 
 <p>The default, <b>n=0</b>, places the text of the opening <code>if</code> statement after any terminal <code>else</code>.</p>
 
-<p>If <b>n=2</b> is used, then each <code>elsif</code> is also given the text of the opening <code>if</code> statement. Also, an <code>else</code> will include the text of a preceding <code>elsif</code> statement. Note that this may result some long closing side comments.</p>
+<p>If <b>n=2</b> is used, then each <code>elsif</code> is also given the text of the opening <code>if</code> statement. Also, an <code>else</code> will include the text of a preceding <code>elsif</code> statement. Note that this may result in some long closing side comments.</p>
 
 <p>If <b>n=1</b> is used, the results will be the same as <b>n=2</b> whenever the resulting line length is less than the maximum allowed.</p>
 
@@ -1725,7 +1752,7 @@
 
 <p>This parameter changes the prefix which is used for closing side comments. The default prefix is <code>## end</code>. All closing side comments begin with this prefix, and it is used to recognize them in order to update, delete, and format them. Any comment identified as a closing side comment will be placed just a single space to the right of its closing brace.</p>
 
-<p>This parameter is available in case the default causes a conflict with other software, but it should not normally be used because it can complicate keeping code updated in the event that code formatted with different prefixes are mixed. The problem is that in any formatting pass, the various <b>-csc*</b> parameters are restricted to working with a single closing side comment prefix. So if code has closing side comments with differing prefixes, it will take multiple passes to convert them back to a single new prefix.</p>
+<p>This parameter is available in case the default causes a conflict with other software, but it should not normally be used because it can complicate keeping code updated in the event that code formatted with different prefixes is mixed. The problem is that in any formatting pass, the various <b>-csc*</b> parameters are restricted to working with a single closing side comment prefix. So if code has closing side comments with differing prefixes, it will take multiple passes to convert them back to a single new prefix.</p>
 
 <p>For a simple example, suppose we have code which was formatted with prefix <code>-cscp=&#39;## END&#39;</code>, and we want to convert those comments back to the default prefix. It would take two passes, such as:</p>
 
@@ -1733,7 +1760,7 @@
 
 <pre><code>   perltidy -cscp=&#39;## END&#39; -dcsc oldfile -o tmpfile</code></pre>
 
-<p>Pass 2 could then adds new comments with the default prefix:</p>
+<p>Pass 2 could then add new comments with the default prefix:</p>
 
 <pre><code>   perltidy -csc tmpfile -o newfile</code></pre>
 
@@ -1768,7 +1795,7 @@
 <dt id="Static-Block-Comments"><b>Static Block Comments</b></dt>
 <dd>
 
-<p>Static block comments are block comments with a special leading pattern, <code>##</code> by default, which will be treated slightly differently from other block comments. They effectively behave as if they had glue along their left and top edges, because they stick to the left edge and previous line when there is no blank spaces in those places. This option is particularly useful for controlling how commented code is displayed.</p>
+<p>Static block comments are block comments with a special leading pattern, <code>##</code> by default, which will be treated slightly differently from other block comments. They effectively behave as if they had glue along their left and top edges, because they stick to the left edge and previous line when there are no blank spaces in those places. This option is particularly useful for controlling how commented code is displayed.</p>
 
 <dl>
 
@@ -1831,7 +1858,7 @@
 <dt id="osbc---outdent-static-block-comments"><b>-osbc</b>, <b>--outdent-static-block-comments</b></dt>
 <dd>
 
-<p>The command <b>-osbc</b> will cause static block comments to be outdented by the number of <b>--continuation-spaces=n</b>, if possible.</p>
+<p>The command <b>-osbc</b> will cause static block comments to be outdented by the number of spaces given by <b>--continuation-indentation=n</b>, if possible.</p>
 
 </dd>
 </dl>
@@ -1847,7 +1874,7 @@
 <dt id="ssc---static-side-comments"><b>-ssc</b>, <b>--static-side-comments</b></dt>
 <dd>
 
-<p>When <b>-ssc</b> is used, a side comment with a static leading pattern, which is <code>##</code> by default, will be spaced only a single space from previous character, and it will not be vertically aligned with other side comments.</p>
+<p>When <b>-ssc</b> is used, a side comment with a static leading pattern, which is <code>##</code> by default, will be spaced only a single space from the previous character, and it will not be vertically aligned with other side comments.</p>
 
 <p>The default is <b>-nssc</b>.</p>
 
@@ -1895,11 +1922,11 @@
 
 <p>(The last character V is like a &lt; or &gt; rotated 90 degrees). Additional text may appear on the special comment lines provided that it is separated from the marker by at least one space, as in the above examples.</p>
 
-<p>It is recommended to use <b>--code-skipping</b> only if you need to hide a block of an extended syntax which would produce errors if parsed by perltidy, and use <b>--format-skipping</b> otherwise. This is because the <b>--format-skipping</b> option provides the benefits of error checking, and there are essentially no limitations on which lines to which it can be applied. The <b>--code-skipping</b> option, on the other hand, does not do error checking and its use is more restrictive because the code which remains, after skipping the marked lines, must be syntactically correct code with balanced containers.</p>
+<p>It is recommended to use <b>--code-skipping</b> only if you need to hide a block of an extended syntax which would produce errors if parsed by perltidy, and use <b>--format-skipping</b> otherwise. This is because the <b>--format-skipping</b> option provides the benefits of error checking, and there are essentially no limitations on the lines to which it can be applied. The <b>--code-skipping</b> option, on the other hand, does not do error checking and its use is more restrictive because the code which remains, after skipping the marked lines, must be syntactically correct code with balanced containers.</p>
 
 <p>Any number of code-skipping or format-skipping sections may appear in a file.</p>
 
-<p>When multiple sections of code are marked for <b>format-skipping</b>, the beginning and ending markers must alternate from the beginning of the file to the end (i.e., code skipping sections cannot be stacked). If markers do not alternate, then a warning will occur and formatting will not be done. This is to help catch errors early. Normally, the first marker in a file will be a beginning marker and the last marker will be an ending marker, but this is not necessary. If the first marker is an ending marker, then format skipping starts at the first line and continues to that ending marker (unless the <b>--detect-format-skipping-from-start</b> flag has been turned off; see below). If the last marker is a beginning marker, then skipping continues to the end of the file.</p>
+<p>When multiple sections of code are marked for <b>format-skipping</b>, the beginning and ending markers must alternate from the beginning of the file to the end (i.e., format-skipping sections cannot be stacked). If markers do not alternate, then a warning will occur and formatting will not be done. This is to help catch errors early. Normally, the first marker in a file will be a beginning marker and the last marker will be an ending marker, but this is not necessary. If the first marker is an ending marker, then format skipping starts at the first line and continues to that ending marker (unless the <b>--detect-format-skipping-from-start</b> flag has been turned off; see below). If the last marker is a beginning marker, then skipping continues to the end of the file.</p>
 
 <p>For <b>code-skipping</b>, the rules for multiple sections are a little more primitive because perltidy is simultaneously parsing the text while looking for markers. There are two cases, depending on the companion flag <b>--code-skipping-from-start</b>, described below. If this flag has not been set, which is the default, then code skipping begins when a beginning marker is encountered and continues until an ending marker, or the end of the file, is reached. If the <b>--code-skipping-from-start</b> flag is set, then code skipping begins with the first line and continues until an ending marker, or the end of the file, is reached. In both cases, code skipping will restart if a beginning marker is encountered.</p>
 
@@ -1914,7 +1941,7 @@
 <dt id="fs---format-skipping"><b>-fs</b>, <b>--format-skipping</b></dt>
 <dd>
 
-<p>This is the master switch for format skipping. As explained above, this flag, which is enabled by default, causes any code between special beginning and ending comment markers to be passed to the output without formatting. The code between the comments is still checked for errors however. The default beginning marker is #&lt;&lt;&lt; and the default ending marker is #&gt;&gt;&gt;.</p>
+<p>This is the master switch for format skipping. As explained above, this flag, which is enabled by default, causes any code between special beginning and ending comment markers to be passed to the output without formatting. The code between the comments is still checked for errors, however. The default beginning marker is #&lt;&lt;&lt; and the default ending marker is #&gt;&gt;&gt;.</p>
 
 <p>This feature can be disabled with <b>-nfs</b>. This should not normally be necessary.</p>
 
@@ -1938,13 +1965,13 @@
 <dt id="fse-string---format-skipping-end-string"><b>-fse=string</b>, <b>--format-skipping-end=string</b></dt>
 <dd>
 
-<p>The <b>-fse=string</b> is the corresponding parameter used to change the ending marker for format skipping. The default is equivalent to -fse=&#39;#&lt;&lt;&lt;&#39;.</p>
+<p>The <b>-fse=string</b> is the corresponding parameter used to change the ending marker for format skipping. The default is equivalent to -fse=&#39;#&gt;&gt;&gt;&#39;.</p>
 
 </dd>
 <dt id="dfsfs---detect-format-skipping-from-start"><b>-dfsfs</b>, <b>--detect-format-skipping-from-start</b></dt>
 <dd>
 
-<p>If perltidy encounters a format skipping <b>end</b> comment before any format skipping <b>begin</b> comment, then by default it will assume that format skipping begins with the first line of the file. Use <b>-ndfsfs</b>, or <b>--nodetect-format-skipping-from-start</b> to avoid making this assumption. In that case, if the first format skipping marker in a file is an end marker, it will be ignored.</p>
+<p>If perltidy encounters a format skipping <b>end</b> comment before any format skipping <b>begin</b> comment, then by default it will assume that format skipping begins with the first line of the file. Use <b>-ndfsfs</b>, or <b>--nodetect-format-skipping-from-start</b>, to avoid making this assumption. In that case, if the first format skipping marker in a file is an end marker, it will be ignored.</p>
 
 </dd>
 <dt id="cs---code-skipping"><b>-cs</b>, <b>--code-skipping</b></dt>
@@ -1964,7 +1991,7 @@
 <dt id="cse-string---code-skipping-end-string"><b>-cse=string</b>, <b>--code-skipping-end=string</b></dt>
 <dd>
 
-<p>This may be used to change the ending comment for a <b>--code-skipping</b> section, and its use is similar to the <b>-fse=string</b>. The default is equivalent to <b>-cse=&#39;#</b>&gt;V&#39;&gt;.</p>
+<p>This may be used to change the ending comment for a <b>--code-skipping</b> section, and its use is similar to the <b>-fse=string</b>. The default is equivalent to <b>-cse=&#39;#&gt;&gt;V&#39;</b>.</p>
 
 </dd>
 <dt id="csfs---code-skipping-from-start"><b>-csfs</b>, <b>--code-skipping-from-start</b></dt>
@@ -2014,7 +2041,7 @@
 
 <h2 id="Formatting-a-Limited-Range-of-Lines">Formatting a Limited Range of Lines</h2>
 
-<p>A command <b>--line-range-tidy=n1:n2</b> is available to process just a selected range of lines of an input stream with perltidy. This command is mainly of interest for programming interactive code editors. When it is used, the entire input stream is read but just the selected range of lines of the input file are processed by the perltidy tokenizer and formatter, and then the stream is reassembled for output. The selected lines need to contain a complete statement or balanced container. Otherwise, a syntax error will occur and the code will not be tidied. There are a couple of limitations on the use of this command: (1) it may not be applied to multiple files, and (2) it only applies to code tidying and not, for example, html formatting.</p>
+<p>A command <b>--line-range-tidy=n1:n2</b> is available to process just a selected range of lines of an input stream with perltidy. This command is mainly of interest for programming interactive code editors. When it is used, the entire input stream is read but just the selected range of lines of the input file is processed by the perltidy tokenizer and formatter, and then the stream is reassembled for output. The selected lines need to contain a complete statement or balanced container. Otherwise, a syntax error will occur and the code will not be tidied. There are a couple of limitations on the use of this command: (1) it may not be applied to multiple files, and (2) it only applies to code tidying and not, for example, html formatting.</p>
 
 <dl>
 
@@ -2058,7 +2085,7 @@
 <dt id="fnl---freeze-newlines"><b>-fnl</b>, <b>--freeze-newlines</b></dt>
 <dd>
 
-<p>If you do not want any changes to the line breaks within lines of code in your script, set <b>-fnl</b>, and they will remain fixed, and the rest of the commands in this section and sections <a href="#Controlling-List-Formatting">&quot;Controlling List Formatting&quot;</a>, <a href="#Retaining-or-Ignoring-Existing-Line-Breaks">&quot;Retaining or Ignoring Existing Line Breaks&quot;</a>. You may want to use <b>--nooutdent-long-lines</b> with this.</p>
+<p>If you do not want any changes to the line breaks within lines of code in your script, set <b>-fnl</b>, and they will remain fixed, and the rest of the commands in this section and in sections <a href="#Controlling-List-Formatting">&quot;Controlling List Formatting&quot;</a> and <a href="#Retaining-or-Ignoring-Existing-Line-Breaks">&quot;Retaining or Ignoring Existing Line Breaks&quot;</a> will be ignored. You may want to use <b>--nooutdent-long-lines</b> with this.</p>
 
 <p>Note: If you also want to keep your blank lines exactly as they are, you can use the <b>--freeze-blank-lines</b> flag which is described in the section <a href="#Blank-Line-Control">&quot;Blank Line Control&quot;</a>.</p>
 
@@ -2072,7 +2099,7 @@
 <dt id="ce---cuddled-else"><b>-ce</b>, <b>--cuddled-else</b></dt>
 <dd>
 
-<p>Enable the &quot;cuddled else&quot; style, in which <code>else</code> and <code>elsif</code> are follow immediately after the curly brace closing the previous block. The default is not to use cuddled elses, and is indicated with the flag <b>-nce</b> or <b>--nocuddled-else</b>. Here is a comparison of the alternatives:</p>
+<p>Enable the &quot;cuddled else&quot; style, in which <code>else</code> and <code>elsif</code> follow immediately after the curly brace closing the previous block. The default is not to use cuddled elses, and is indicated with the flag <b>-nce</b> or <b>--nocuddled-else</b>. Here is a comparison of the alternatives:</p>
 
 <pre><code>  # -ce
   if ($task) {
@@ -2093,7 +2120,7 @@
 
 <p>Other block types can be formatted by specifying their names on a separate parameter <b>--cuddled-block-list</b>, described in a later section.</p>
 
-<p>Cuddling between a pair of code blocks requires that the closing brace of the first block start a new line. If this block is entirely on one line in the input file, it is necessary to decide if it should be broken to allow cuddling. This decision is controlled by the flag <b>--cuddled-break-options=n</b> (<b>-cbo=n</b>) discussed below. The default and recommended value of <b>-cbo=1</b> bases this decision on the first block in the chain. If it spans multiple lines then cuddling is made and continues along the chain, regardless of the sizes of subsequent blocks. Otherwise, short lines remain intact.</p>
+<p>Cuddling between a pair of code blocks requires that the closing brace of the first block start a new line. If this block is entirely on one line in the input file, it is necessary to decide if it should be broken to allow cuddling. This decision is controlled by the flag <b>--cuddled-break-option=n</b> (<b>-cbo=n</b>) discussed below. The default and recommended value of <b>-cbo=1</b> bases this decision on the first block in the chain. If it spans multiple lines then cuddling is made and continues along the chain, regardless of the sizes of subsequent blocks. Otherwise, short lines remain intact.</p>
 
 <p>So for example, the <b>--cuddled-else</b> flag would not have any effect if the above snippet is rewritten as</p>
 
@@ -2230,13 +2257,13 @@
     }
  }</code></pre>
 
-<p>This negative version of this flag, <b>-nsbl</b>, turns off <b>-bl</b> for named subs. The same effect can be achieved with the exclusion list method, <b>-blxl=sub</b>.</p>
+<p>The negative version of this flag, <b>-nsbl</b>, turns off <b>-bl</b> for named subs. The same effect can be achieved with the exclusion list method, <b>-blxl=sub</b>.</p>
 
 </dd>
 <dt id="asbl---opening-anonymous-sub-brace-on-new-line"><b>-asbl</b>, <b>--opening-anonymous-sub-brace-on-new-line</b></dt>
 <dd>
 
-<p>The flag <b>-asbl</b> is like the <b>-sbl</b> flag except that it applies to anonymous sub&#39;s instead of named subs. The same effect can be achieved by turning on <b>-bl</b> with the block list set to include <b>-bll=&#39;asub&#39;</b>.</p>
+<p>The flag <b>-asbl</b> is like the <b>-sbl</b> flag except that it applies to anonymous subs instead of named subs. The same effect can be achieved by turning on <b>-bl</b> with the block list set to include <b>-bll=&#39;asub&#39;</b>.</p>
 
 <p>For example</p>
 
@@ -2254,13 +2281,13 @@
      }
  };</code></pre>
 
-<p>This negative version of this flag, <b>-nasbl</b>, turns off <b>-bl</b> for anonymous subs.</p>
+<p>The negative version of this flag, <b>-nasbl</b>, turns off <b>-bl</b> for anonymous subs.</p>
 
 </dd>
 <dt id="bli---brace-left-and-indent"><b>-bli</b>, <b>--brace-left-and-indent</b></dt>
 <dd>
 
-<p>The flag <b>-bli</b> is similar to the <b>-bl</b> flag but in addition it causes one unit of continuation indentation ( see <b>--continuation-indentation</b> ) to be placed before an opening and closing block braces.</p>
+<p>The flag <b>-bli</b> is similar to the <b>-bl</b> flag but in addition it causes one unit of continuation indentation (see <b>--continuation-indentation</b>) to be placed before opening and closing block braces.</p>
 
 <p>For example</p>
 
@@ -2272,7 +2299,7 @@
 
 <p>By default, this extra indentation occurs for block types: <b>if</b>, <b>elsif</b>, <b>else</b>, <b>unless</b>, <b>while</b>, <b>for</b>, <b>foreach</b>, <b>do</b>, and also <b>named subs</b> and blocks preceded by a <b>label</b>. The next item shows how to change this.</p>
 
-<p><b>Note</b>: The <b>-bli</b> flag is similar to the <b>-bl</b> flag, with the difference being that braces get indented. But these two flags are implemented independently, and have different default settings for historical reasons. If desired, a mixture of effects can be achieved if desired by turning them both on with different <b>-list</b> settings. In the event that both settings are selected for a certain block type, the <b>-bli</b> style has priority.</p>
+<p><b>Note</b>: The <b>-bli</b> flag is similar to the <b>-bl</b> flag, with the difference being that braces get indented. But these two flags are implemented independently, and have different default settings for historical reasons. If desired, a mixture of effects can be achieved by turning them both on with different <b>-list</b> settings. In the event that both settings are selected for a certain block type, the <b>-bli</b> style has priority.</p>
 
 </dd>
 <dt id="blil-s---brace-left-and-indent-list-s"><b>-blil=s</b>, <b>--brace-left-and-indent-list=s</b></dt>
@@ -2296,7 +2323,7 @@
 <dt id="bar---opening-brace-always-on-right"><b>-bar</b>, <b>--opening-brace-always-on-right</b></dt>
 <dd>
 
-<p>The default style, <b>-nbl</b> places the opening code block brace on a new line if it does not fit on the same line as the opening keyword, like this:</p>
+<p>The default style, <b>-nbl</b>, places the opening code block brace on a new line if it does not fit on the same line as the opening keyword, like this:</p>
 
 <pre><code>        if ( $bigwasteofspace1 &amp;&amp; $bigwasteofspace2
           || $bigwasteofspace3 &amp;&amp; $bigwasteofspace4 )
@@ -2311,7 +2338,7 @@
             big_waste_of_time();
         }</code></pre>
 
-<p>A conflict occurs if both <b>--opening-brace-on_new-line</b> (<b>-bl</b>) and <b>-bar</b> are specified.</p>
+<p>A conflict occurs if both <b>--opening-brace-on-new-line</b> (<b>-bl</b>) and <b>-bar</b> are specified.</p>
 
 </dd>
 <dt id="cpb---cuddled-paren-brace"><b>-cpb</b>, <b>--cuddled-paren-brace</b></dt>
@@ -2349,7 +2376,7 @@
 <dt id="cpbw---cuddled-paren-brace-weld"><b>-cpbw</b>, <b>--cuddled-paren-brace-weld</b></dt>
 <dd>
 
-<p>This parameter modifies the <b>-cuddled-paren-brace</b> parameter of the previous to actively form these cuddled pairs whenever possible. In situations where the opening block brace will be placed on a new line, and separated from a closing paren on the previous line, it will move a preceding closing paren there too. So in effect, it causes a closing paren to stay with an opening brace as if they were &#39;welded&#39; together.</p>
+<p>This parameter modifies the <b>-cuddled-paren-brace</b> parameter of the previous section to actively form these cuddled pairs whenever possible. In situations where the opening block brace will be placed on a new line, and separated from a closing paren on the previous line, it will move a preceding closing paren there too. So in effect, it causes a closing paren to stay with an opening brace as if they were &#39;welded&#39; together.</p>
 
 <p>To illustrate, formatting with <b>-cpb</b> alone gives:</p>
 
@@ -2361,7 +2388,7 @@
             $Kref = $Kprev;
         }</code></pre>
 
-<p>Here, the option <b>-cpb</b> by itself has no effect here because the <code>)</code> and <code>}</code> are on different lines. But adding ``-cpbw`` gives:</p>
+<p>Here, the option <b>-cpb</b> by itself has no effect because the <code>)</code> and <code>}</code> are on different lines. But adding <b>-cpbw</b> gives:</p>
 
 <pre><code>        # perltidy -cpb -cpbw
         if (
@@ -2372,7 +2399,7 @@
             $Kref = $Kprev;
         }</code></pre>
 
-<p>In this case, the <b>-cpbw</b> modifier has caused the container to be broken open so that its closing paren is on the same line as opening brace.</p>
+<p>In this case, the <b>-cpbw</b> modifier has caused the container to be broken open so that its closing paren is on the same line as the opening brace.</p>
 
 <p>The default is not to do this. Note that <b>-cpbw</b> is a modifier and has no effect unless <b>-cpb</b> is also set.</p>
 
@@ -2441,7 +2468,7 @@
 <li><p>This parameter only applies if the opening brace is preceded by an &#39;=&#39; or &#39;=&gt;&#39;.</p>
 
 </li>
-<li><p>This parameter only applies if the contents of the container looks like a list. The contents need to contain some commas or &#39;=&gt;&#39;s at the next interior level to be considered a list.</p>
+<li><p>This parameter only applies if the contents of the container look like a list. The contents need to contain some commas or &#39;=&gt;&#39;s at the next interior level to be considered a list.</p>
 
 </li>
 <li><p>For the <b>n=2</b> option, a list is considered &#39;complex&#39; if it is part of a nested list structure which spans multiple lines in the input file.</p>
@@ -2552,7 +2579,7 @@
 
 <p>The default is <b>-bfvt=1</b>. The most compact code is achieved with <b>-bfvt=2</b>.</p>
 
-<p>Example (non-cuddled, multiple lines ):</p>
+<p>Example (non-cuddled, multiple lines):</p>
 
 <pre><code>    # -bfvt=0 or -bvft=1 [DEFAULT]
     eval {
@@ -2616,7 +2643,7 @@
 
 <p>When this flag is set perltidy makes a preliminary pass through the file and identifies all nested pairs of containers. To qualify as a nested pair, the closing container symbols must be immediately adjacent and the opening symbols must either (1) be adjacent as in the above example, or (2) have an anonymous sub declaration following an outer opening container symbol which is not a code block brace, or (3) have an outer opening paren separated from the inner opening symbol by any single non-container symbol or something that looks like a function evaluation, as illustrated in the next examples. An additional option (4) which can be turned on with the flag <b>--weld-fat-comma</b> is when the opening container symbols are separated by a hash key and fat comma (=&gt;).</p>
 
-<p>Any container symbol may serve as both the inner container of one pair and as the outer container of an adjacent pair. Consequently, any number of adjacent opening or closing symbols may join together in weld. For example, here are three levels of wrapped function calls:</p>
+<p>Any container symbol may serve as both the inner container of one pair and as the outer container of an adjacent pair. Consequently, any number of adjacent opening or closing symbols may join together in a weld. For example, here are three levels of wrapped function calls:</p>
 
 <pre><code>        # default formatting
         my (@date_time) = Localtime(
@@ -2634,11 +2661,11 @@
             &#39;0&#39;,   $offset, &#39;0&#39;,  &#39;0&#39;
         ) ) );</code></pre>
 
-<p>Notice how the indentation of the inner lines are reduced by two levels in this case. This example also shows the typical result of this formatting, namely it is a sandwich consisting of an initial opening layer, a central section of any complexity forming the &quot;meat&quot; of the sandwich, and a final closing layer. This predictable structure helps keep the compacted structure readable.</p>
+<p>Notice how the indentation of the inner lines is reduced by two levels in this case. This example also shows the typical result of this formatting, namely it is a sandwich consisting of an initial opening layer, a central section of any complexity forming the &quot;meat&quot; of the sandwich, and a final closing layer. This predictable structure helps keep the compacted structure readable.</p>
 
-<p>The inner sandwich layer is required to be at least one line thick. If this cannot be achieved, welding does not occur. This constraint can cause formatting to take a couple of iterations to stabilize when it is first applied to a script. The <b>--converge</b> flag can be used to insure that the final format is achieved in a single run.</p>
+<p>The inner sandwich layer is required to be at least one line thick. If this cannot be achieved, welding does not occur. This constraint can cause formatting to take a couple of iterations to stabilize when it is first applied to a script. The <b>--converge</b> flag can be used to ensure that the final format is achieved in a single run.</p>
 
-<p>Here is an example illustrating a welded container within a welded containers:</p>
+<p>Here is an example illustrating a welded container within a welded container:</p>
 
 <pre><code>    # default formatting
     $x-&gt;badd(
@@ -2672,13 +2699,13 @@
 
 <p>One limitation is that any line length limit still applies and can cause long welded sections to be broken into multiple lines.</p>
 
-<p>Also, the stacking of containers defined by this flag have priority over any other container stacking flags. This is because any welding is done first.</p>
+<p>Also, the stacking of containers defined by this flag has priority over any other container stacking flags. This is because any welding is done first.</p>
 
 </dd>
 <dt id="wfc---weld-fat-comma"><b>-wfc</b>, <b>--weld-fat-comma </b></dt>
 <dd>
 
-<p>When the <b>-wfc</b> flag is set, along with <b>-wn</b> (<b>--weld-nested-containers</b>), perltidy is allowed to weld an opening paren to an inner opening container when they are separated by a hash key and fat comma (=&gt;). for example</p>
+<p>When the <b>-wfc</b> flag is set, along with <b>-wn</b> (<b>--weld-nested-containers</b>), perltidy is allowed to weld an opening paren to an inner opening container when they are separated by a hash key and fat comma (=&gt;). For example</p>
 
 <pre><code>    # perltidy -wn -wfc
     elf-&gt;call_method( method_name_foo =&gt; {
@@ -2702,7 +2729,7 @@
 
 <pre><code>  -wnxl=&#39;[ { q&#39;</code></pre>
 
-<p>means do <b>NOT</b> include square-brackets, braces, or quotes in any welds. The only unspecified container is &#39;(&#39;, so this string means that only welds involving parens will be made.</p>
+<p>means do <b>NOT</b> include square brackets, braces, or quotes in any welds. The only unspecified container is &#39;(&#39;, so this string means that only welds involving parens will be made.</p>
 
 <p>To illustrate, the following welded snippet consists of a chain of three welded containers with types &#39;(&#39; &#39;[&#39; and &#39;q&#39;:</p>
 
@@ -2716,7 +2743,7 @@
 
 <p>Even though the qw term uses parens as the quote delimiter, it has a special type &#39;q&#39; here. If it appears in a weld it always appears at the end of the welded chain.</p>
 
-<p>Any of the container types &#39;[&#39;, &#39;{&#39;, and &#39;(&#39; may be prefixed with a position indicator which is either &#39;^&#39;, to indicate the first token of a welded sequence, or &#39;.&#39;, to indicate an interior token of a welded sequence. (Since a quoted string &#39;q&#39; always ends a chain it does need a position indicator).</p>
+<p>Any of the container types &#39;[&#39;, &#39;{&#39;, and &#39;(&#39; may be prefixed with a position indicator which is either &#39;^&#39;, to indicate the first token of a welded sequence, or &#39;.&#39;, to indicate an interior token of a welded sequence. (Since a quoted string &#39;q&#39; always ends a chain it does not need a position indicator).</p>
 
 <p>For example, if we do not want a sequence of welded containers to start with a square bracket we could use</p>
 
@@ -2763,7 +2790,7 @@
  &#39;[ ( ^K{&#39; - exclude all except nested structures like do {{  ... }}</code></pre>
 
 </dd>
-<dt id="Vertical-tightness-of-non-block-curly-braces-parentheses-and-square-brackets"><b>Vertical tightness</b> of non-block curly braces, parentheses, and square brackets.</dt>
+<dt id="Vertical-tightness-of-non-block-curly-braces-parentheses-and-square-brackets"><b>Vertical tightness</b> of non-block curly braces, parentheses, and square brackets</dt>
 <dd>
 
 <p>These parameters control what shall be called vertical tightness. Here are the main points:</p>
@@ -2875,7 +2902,7 @@
 
 <p>Finally, the parameters for controlling non-code block braces are <b>-bvt=n</b> or <b>--brace-vertical-tightness=n</b>, and <b>-bvtc=n</b> or <b>--brace-vertical-tightness-closing=n</b>.</p>
 
-<p>In fact, the parameter <b>-vt=n</b> is actually just an abbreviation for <b>-pvt=n -bvt=n sbvt=n</b>, and likewise <b>-vtc=n</b> is an abbreviation for <b>-pvtc=n -bvtc=n -sbvtc=n</b>.</p>
+<p>In fact, the parameter <b>-vt=n</b> is actually just an abbreviation for <b>-pvt=n -bvt=n -sbvt=n</b>, and likewise <b>-vtc=n</b> is an abbreviation for <b>-pvtc=n -bvtc=n -sbvtc=n</b>.</p>
 
 </dd>
 <dt id="bbvt-n-or---block-brace-vertical-tightness-n"><b>-bbvt=n</b> or <b>--block-brace-vertical-tightness=n</b></dt>
@@ -2910,7 +2937,7 @@
         close(FILE);
       }</code></pre>
 
-<p>By default this applies to blocks associated with keywords <b>if</b>, <b>elsif</b>, <b>else</b>, <b>unless</b>, <b>for</b>, <b>foreach</b>, <b>sub</b>, <b>while</b>, <b>until</b>, and also with a preceding label. This can be changed with the parameter <b>-bbvtl=string</b>, or <b>--block-brace-vertical-tightness-list=string</b>, where <b>string</b> is a space-separated list of block types. For more information on the possible values of this string, see <a href="#Specifying-Block-Types">&quot;Specifying Block Types&quot;</a></p>
+<p>By default this applies to blocks associated with keywords <b>if</b>, <b>elsif</b>, <b>else</b>, <b>unless</b>, <b>for</b>, <b>foreach</b>, <b>sub</b>, <b>while</b>, <b>until</b>, and also with a preceding label. This can be changed with the parameter <b>-bbvtl=string</b>, or <b>--block-brace-vertical-tightness-list=string</b>, where <b>string</b> is a space-separated list of block types. For more information on the possible values of this string, see <a href="#Specifying-Block-Types">&quot;Specifying Block Types&quot;</a>.</p>
 
 <p>For example, if we want to just apply this style to <code>if</code>, <code>elsif</code>, and <code>else</code> blocks, we could use <code>perltidy -bli -bbvt=1 -bbvtl=&#39;if elsif else&#39;</code>.</p>
 
@@ -2941,7 +2968,7 @@
         }
     );</code></pre>
 
-<p>For detailed control of individual closing tokens the following controls can be used:</p>
+<p>For detailed control of individual opening tokens the following controls can be used:</p>
 
 <pre><code>  -sop  or --stack-opening-paren
   -sohb or --stack-opening-hash-brace
@@ -2950,7 +2977,7 @@
 
 <p>The flag <b>-sot</b> is an abbreviation for <b>-sop -sohb -sosb</b>.</p>
 
-<p>The flag <b>-sobb</b> is an abbreviation for <b>-bbvt=2 -bbvtl=&#39;*&#39;</b>. This will cause a cascade of opening block braces to appear on a single line, although this an uncommon occurrence except in test scripts.</p>
+<p>The flag <b>-sobb</b> is an abbreviation for <b>-bbvt=2 -bbvtl=&#39;*&#39;</b>. This will cause a cascade of opening block braces to appear on a single line, although this is an uncommon occurrence except in test scripts.</p>
 
 </dd>
 <dt id="sct---stack-closing-tokens-and-related-flags"><b>-sct</b>, <b>--stack-closing-tokens</b> and related flags</dt>
@@ -2977,7 +3004,7 @@
             always_quote =&gt; 1,
         } );</code></pre>
 
-<p>The <b>-sct</b> flag is somewhat similar to the <b>-vtc</b> (<b>--vertical-tightness-closing</b> flags, and in some cases it can give a similar result. The difference is that the <b>-vtc</b> flags try to avoid lines with leading opening tokens by &quot;hiding&quot; them at the end of a previous line, whereas the <b>-sct</b> flag merely tries to reduce the number of lines with isolated closing tokens by stacking them but does not try to hide them. For example:</p>
+<p>The <b>-sct</b> flag is somewhat similar to the <b>-vtc</b> (<b>--vertical-tightness-closing</b>) flags, and in some cases it can give a similar result. The difference is that the <b>-vtc</b> flags try to avoid lines with leading closing tokens by &quot;hiding&quot; them at the end of a previous line, whereas the <b>-sct</b> flag merely tries to reduce the number of lines with isolated closing tokens by stacking them but does not try to hide them. For example:</p>
 
 <pre><code>    # -vtc=2
     $opt_c = Text::CSV_XS-&gt;new(
@@ -3007,7 +3034,7 @@
 
 <p>To simplify input even further for the case in which both opening and closing non-block containers are stacked, the flag <b>-sac</b> or <b>--stack-all-containers</b> is an abbreviation for <b>--stack-opening-tokens --stack-closing-tokens</b>.</p>
 
-<p>Please note that if both opening and closing tokens are to be stacked, then the newer flag <b>--weld-nested-containers</b> may be preferable because it insures that stacking is always done symmetrically. It also removes an extra level of unnecessary indentation within welded containers. It is able to do this because it works on formatting globally rather than locally, as the <b>--stack-opening-tokens</b> and <b>--stack-closing-tokens</b> flags do.</p>
+<p>Please note that if both opening and closing tokens are to be stacked, then the newer flag <b>--weld-nested-containers</b> may be preferable because it ensures that stacking is always done symmetrically. It also removes an extra level of unnecessary indentation within welded containers. It is able to do this because it works on formatting globally rather than locally, as the <b>--stack-opening-tokens</b> and <b>--stack-closing-tokens</b> flags do.</p>
 
 </dd>
 </dl>
@@ -3038,7 +3065,7 @@
 
 <p><b>WARNING</b> Be sure to put these tokens in quotes to avoid having them misinterpreted by your command shell.</p>
 
-<p>Two additional parameters are available which, though they provide no further capability, can simplify input are:</p>
+<p>Two additional parameters are available which, though they provide no further capability, can simplify input:</p>
 
 <p><b>-baao</b> or <b>--break-after-all-operators</b>,</p>
 
@@ -3079,7 +3106,7 @@
 
 <p>Perltidy attempts to format lists of comma-separated values in tables which look good. Its default algorithms usually work well, but sometimes they don&#39;t. In this case, there are several methods available to control list formatting.</p>
 
-<p>A very simple way to prevent perltidy from changing the line breaks within a comma-separated list of values is to insert a blank line, comment, or side-comment anywhere between the opening and closing parens (or braces or brackets). This causes perltidy to skip over its list formatting logic. (The reason is that any of these items put a constraint on line breaks, and perltidy needs complete control over line breaks within a container to adjust a list layout). For example, let us consider</p>
+<p>A very simple way to prevent perltidy from changing the line breaks within a comma-separated list of values is to insert a blank line, comment, or side-comment anywhere between the opening and closing parens (or braces or brackets). This causes perltidy to skip over its list formatting logic. (The reason is that any of these items puts a constraint on line breaks, and perltidy needs complete control over line breaks within a container to adjust a list layout). For example, let us consider</p>
 
 <pre><code>    my @list = (1,
                 1, 1,
@@ -3092,7 +3119,7 @@
 <pre><code>    # perltidy (default)
     my @list = ( 1, 1, 1, 1, 2, 1, 1, 3, 3, 1, 1, 4, 6, 4, 1, );</code></pre>
 
-<p>This formatting loses the nice structure. The original line breaks can be retained by adding comment or a blank line somewhere between the two parens. For example,</p>
+<p>This formatting loses the nice structure. The original line breaks can be retained by adding a comment or a blank line somewhere between the two parens. For example,</p>
 
 <pre><code>  my @list = (
       1,    # a side comment forces the original breakpoints to be kept
@@ -3209,13 +3236,13 @@
 
 <p>means that bare trailing commas in function call lists in the input stream should be followed by line breaks in the formatted output stream.</p>
 
-<p>The section <a href="#Adding-and-Deleting-Commas">&quot;Adding and Deleting Commas&quot;</a> describes additional controls for working with trailing commas. These can be combined with the <b>-break-trailing-comma-types</b> parameter for additional control of list formatting.</p>
+<p>The section <a href="#Adding-and-Deleting-Commas">&quot;Adding and Deleting Commas&quot;</a> describes additional controls for working with trailing commas. These can be combined with the <b>--break-at-trailing-comma-types</b> parameter for additional control of list formatting.</p>
 
 </dd>
 <dt id="bocp-s---break-open-compact-parens-s"><b>-bocp=s</b>, <b>--break-open-compact-parens=s</b></dt>
 <dd>
 
-<p>When list contained in parentheses is too long to display on a single line, but short enough to display on two lines, then the default is to display it compactly on two lines. If more than two lines are required, then the default is to put line breaks after the opening paren and before the closing paren. For example, the following short list is displayed with the default formatting:</p>
+<p>When a list contained in parentheses is too long to display on a single line, but short enough to display on two lines, then the default is to display it compactly on two lines. If more than two lines are required, then the default is to put line breaks after the opening paren and before the closing paren. For example, the following short list is displayed with the default formatting:</p>
 
 <pre><code>    initialize_warn_variable_types( $wvt_in_args, $num_files,
         $line_range_clipped );</code></pre>
@@ -3245,7 +3272,7 @@
 <dt id="mft-s---maximum-fields-per-table-s"><b>-mft=s</b>, <b>--maximum-fields-per-table=s</b></dt>
 <dd>
 
-<p>Perltidy will use special formatting rules for lists are relatively small, irregular, or associated with certain keywords such as <code>sprintf</code>. In other words, for data which may not display well as a table. For other lists it will make a table with a certain number of fields <b>n</b> which is computed to fit the page width and the data. This number <b>n</b> can be controlled with this input parameter.</p>
+<p>Perltidy will use special formatting rules for lists which are relatively small, irregular, or associated with certain keywords such as <code>sprintf</code>. In other words, for data which may not display well as a table. For other lists it will make a table with a certain number of fields <b>n</b> which is computed to fit the page width and the data. This number <b>n</b> can be controlled with this input parameter.</p>
 
 <p>If <b>s</b> is a positive number <b>n</b>, and the computed number of fields for a table exceeds <b>n</b>, then it will be reduced to <b>n</b>. This parameter might be used, for example, on a small section of code to force a list to have a particular number of fields per line, and then either the <b>-boc</b> flag could be used to retain this formatting, or a blank line or comment could be introduced somewhere to freeze the formatting in future applications of perltidy. For example,</p>
 
@@ -3261,7 +3288,7 @@
 
 <p>The default value is <b>n=0</b>, which does not place a limit on the number of fields in a table.</p>
 
-<p>Starting with perltidy version 20250311.05, an optional more general input parameter allows some selection of the tables to which this option applies. The integer <b>n</b> may be preceded by one of the container types <code>(</code>, <code>[</code>, or <code>{</code> to selected just that type of container. Different numerical values may be assigned to different container types. For example, the input</p>
+<p>Starting with perltidy version 20250311.05, an optional more general input parameter allows some selection of the tables to which this option applies. The integer <b>n</b> may be preceded by one of the container types <code>(</code>, <code>[</code>, or <code>{</code> to select just that type of container. Different numerical values may be assigned to different container types. For example, the input</p>
 
 <pre><code>    -mft=&#39;(1 [2&#39;</code></pre>
 
@@ -3373,7 +3400,7 @@
 <pre><code>      # perltidy -drc:
       ignoreSpec( $file, &quot;file&quot;, \%spec, \%Rspec );</code></pre>
 
-<p>This parameter also deletes repeated fat commas, &#39;=&gt;&#39;. The complete list of actions taken when this flag is set are as follows:</p>
+<p>This parameter also deletes repeated fat commas, &#39;=&gt;&#39;. The complete list of actions taken when this flag is set is as follows:</p>
 
 <ul>
 
@@ -3436,7 +3463,7 @@
 <p>A paren-less list of parameters is not a list by this definition, so these parameters do not apply to a paren-less list.</p>
 
 </li>
-<li><p>A <b>multiline list</b> is a list for which the opening and closing brackets on different lines.</p>
+<li><p>A <b>multiline list</b> is a list for which the opening and closing brackets are on different lines.</p>
 
 </li>
 <li><p>A <b>bare trailing comma</b> is a comma which is at the end of a line. That is, the closing container token follows on a different line. So a list with a bare trailing comma is a special case of a multiline list.</p>
@@ -3451,9 +3478,9 @@
 </li>
 </ul>
 
-<p>This parameter by itself only indicates where trailing commas are wanted. Perltidy only adds these trailing commas if permission is granted by setting the flag <b>--add-trailing-commas</b>, or <b>-atc</b>. And perltidy only removes unwanted trailing commas if the flag <b>--delete-trailing-commas</b>, or <b>-dtc</b> is set.</p>
+<p>This parameter by itself only indicates where trailing commas are wanted. Perltidy only adds these trailing commas if permission is granted by setting the flag <b>--add-trailing-commas</b>, or <b>-atc</b>. And perltidy only removes unwanted trailing commas if the flag <b>--delete-trailing-commas</b>, or <b>-dtc</b>, is set.</p>
 
-<p>Here are some example parameter combinations and their meanings</p>
+<p>Here are some example parameter combinations and their meanings:</p>
 
 <pre><code> -wtc=0 -dtc   : delete all trailing commas
  -wtc=1 -atc   : add trailing commas to all lists
@@ -3481,13 +3508,13 @@
         &quot;-width&quot;  =&gt; 3,
     )-&gt;select( &quot;red&quot;, &quot;white&quot;, &quot;gold&quot; );</code></pre>
 
-<p>A comma was added after the <code>3</code>, since it is bare, and a comma was removed after <code>&quot;gold&quot;</code>, since it not bare.</p>
+<p>A comma was added after the <code>3</code>, since it is bare, and a comma was removed after <code>&quot;gold&quot;</code>, since it is not bare.</p>
 
 <p>It is possible to apply a different style to each type of container token by including an opening token ahead of the style character in the above table. For example</p>
 
 <pre><code>    -wtc=&#39;(m [b&#39;</code></pre>
 
-<p>means that lists within parens should have multiline trailing commas, and that lists within square brackets have bare trailing commas. Since there is no specification for curly braces in this example, their trailing commas would remain unchanged.</p>
+<p>means that lists within parens should have multiline trailing commas, and that lists within square brackets should have bare trailing commas. Since there is no specification for curly braces in this example, their trailing commas would remain unchanged.</p>
 
 <p>For parentheses, an additional item of information which can be given is an alphanumeric letter which is used to limit the selection further depending on the type of token immediately before the opening paren. The possible letters are currently &#39;k&#39;, &#39;K&#39;, &#39;f&#39;, &#39;F&#39;, &#39;w&#39;, and &#39;W&#39;, with these meanings for matching whatever precedes an opening paren (see <a href="#Specifying-Paren-Types">&quot;Specifying Paren Types&quot;</a>):</p>
 
@@ -3546,10 +3573,10 @@
 <p>A parameter <b>--delay-trailing-comma-operations</b>, or <b>-dtco</b>, is available to control this behavior if desired. Negating this parameter, with <b>-ndtco</b>, tells perltidy to always use the starting state to make decisions regarding comma addition and deletion, even when iterations are requested. This should not normally be necessary.</p>
 
 </li>
-<li><p>Perltidy does not add a trailing comma in some <b>edge cases</b> which appear to be near a stability limit. So if a comma is unexpectedly not added, this is probably the reason.</p>
+<li><p>Perltidy might not add or delete a trailing comma in some <b>edge cases</b> which appear to be near a stability limit. This is because stability has higher priority.</p>
 
 </li>
-<li><p>If the parameter <b>--break-at-trailing-comma-types</b>, or <b>-btct</b>. is also employed, it operates on the state after any adding or deleting of commas. And it will allow trailing commas to be added in most edge cases. For example, given the following input text</p>
+<li><p>If the parameter <b>--break-at-trailing-comma-types</b>, or <b>-btct</b>, is also employed, it operates on the state after any adding or deleting of commas. And it will allow trailing commas to be added in most edge cases. For example, given the following input text</p>
 
 <pre><code>    plot(
         &#39;g&#39;, Canvas =&gt; $overview_canvas
@@ -3595,7 +3622,7 @@
 </li>
 </ul>
 
-<p>One issue with deleting a lone comma is that if it is deleted, then it might not be possible add it back automatically since perltidy uses the existence of commas to help locate containers where commas are appropriate. For example, given</p>
+<p>One issue with deleting a lone comma is that if it is deleted, then it might not be possible to add it back automatically since perltidy uses the existence of commas to help locate containers where commas are appropriate. For example, given</p>
 
 <pre><code>    my ( $self, ) = @_;</code></pre>
 
@@ -3606,7 +3633,7 @@
 
 <p>then we cannot use the trailing comma controls to add this comma back. The parameter <b>--delete-lone-trailing-commas</b> allows such a comma to be deleted, and is on by default, but can be turned off to prevent this. This might be useful if one is experimenting with formatting options and wants to restrict testing to operations which are reversible. Note that this parameter is a fine-tuning control for <b>--delete-trailing-commas</b> which must also be set for it to have any effect.</p>
 
-<p>However, if a single item in a list is itself is a list with multiple lines, such as the item in braces here</p>
+<p>However, if a single item in a list is itself a list with multiple lines, such as the item in braces here</p>
 
 <pre><code>    $self-&gt;make_grammar(
         {
@@ -3627,9 +3654,9 @@
 
 <p>But it turns out that these cases usually coincide with situations where the <b>--weld-nested-containers</b>, or <b>-wn</b>, parameter would apply, and adding such commas can block welding. For example, the <b>-wn</b> parameter would succeed on the first of the above snippets, but it would fail on the second because of the added trailing comma.</p>
 
-<p>The parameter <b>--add-lone-trailing-commas</b>, or <b>-altc</b> allows these commas to be added, provide that <b>--add-trailing-commas</b> is also set. It is on by default. Users of <b>-wn</b> may want to turn it off with <b>--noadd-lone-trailing-commas</b>, <b>-naltc</b> to prevent such commas from being added.</p>
+<p>The parameter <b>--add-lone-trailing-commas</b>, or <b>-altc</b>, allows these commas to be added, provided that <b>--add-trailing-commas</b> is also set. It is on by default. Users of <b>-wn</b> may want to turn it off with <b>--noadd-lone-trailing-commas</b>, <b>-naltc</b>, to prevent such commas from being added.</p>
 
-<p>If such commas do get added, then can be removed to allow welding with the control described in the next section.</p>
+<p>If such commas do get added, then they can be removed to allow welding with the control described in the next section.</p>
 
 </dd>
 <dt id="dwic---delete-weld-interfering-commas"><b>-dwic</b>, <b>--delete-weld-interfering-commas</b></dt>
@@ -3653,7 +3680,7 @@
         parser   =&gt; $self,
     } );</code></pre>
 
-<p>This feature is off by default. Here are some points to note about the <b>-dwic</b> parameter</p>
+<p>This feature is off by default. Here are some points to note about the <b>-dwic</b> parameter:</p>
 
 <ul>
 
@@ -3673,7 +3700,7 @@
 
 <h2 id="Adding-and-Deleting-Interbracket-Arrows">Adding and Deleting Interbracket Arrows</h2>
 
-<p>In the following expression, the arrow operator &#39;-&gt;&#39; between the closing and opening brackets of hash keys and array indexes are optional:</p>
+<p>In the following expression, the arrow operator &#39;-&gt;&#39; between the closing and opening brackets of hash keys and array indexes is optional:</p>
 
 <pre><code>   return $self-&gt;{&#39;commandline&#39;}-&gt;{&#39;args&#39;}-&gt;[0]-&gt;[0]-&gt;{&#39;hgroups&#39;};</code></pre>
 
@@ -3749,7 +3776,7 @@
 
 <pre><code>   perltidy -wia -ias=&#39;][&#39;</code></pre>
 
-<p>will show where a file has arrows like ]-&gt;[&#39; since they do not match the style, but no changes will be made because the delete command <b>-dia</b> has not been given. And</p>
+<p>will show where a file has arrows like &#39;]-&gt;[&#39; since they do not match the style, but no changes will be made because the delete command <b>-dia</b> has not been given. And</p>
 
 <pre><code>   perltidy -wia -ias=0</code></pre>
 
@@ -3799,7 +3826,7 @@
 
 <p>Perl has two types of here-documents, <b>standard</b> and <b>indented</b>. A <b>standard</b> here-document (heredoc) is introduced with the symbol <b>&lt;&lt;</b> followed by a (possibly quoted) <b>delimiter string</b> or <b>tag</b>. The lines of <b>here-text</b> follow immediately and are terminated by a line containing just the delimiter string and a newline character.</p>
 
-<p>In Perl v5.26 and later, an <b>indented</b> heredoc can be introduce with the <b>&lt;&lt;~</b> operator followed by a delimiter string. In this case, the terminating line may have <b>leading whitespace</b>, and this amount of leading whitespace must also appear in the preceding lines of here-text.</p>
+<p>In Perl v5.26 and later, an <b>indented</b> heredoc can be introduced with the <b>&lt;&lt;~</b> operator followed by a delimiter string. In this case, the terminating line may have <b>leading whitespace</b>, and this amount of leading whitespace must also appear in the preceding lines of here-text.</p>
 
 <p>Although the actual leading whitespace of indented here documents is arbitrary, a common practice is to use the same leading whitespace as the line which introduces the here document, possibly with a few added spaces of indentation. The following <b>--heredoc-</b> parameters can be used to adjust the leading whitespace of indented heredocs according to rules like this, and also to convert between heredoc types.</p>
 
@@ -3828,7 +3855,7 @@
 <dt id="heredoc-tag-exclusion-pattern-s-or--htxp-s"><b>--heredoc-tag-exclusion-pattern=s</b>, or <b>-htxp=s</b></dt>
 <dd>
 
-<p>This option prevents any of the <b>--heredoc-</b> parameters from operating on heredocs whose tags match the regex pattern string <b>s</b>. For example, <b>-hds=&#39;^-&#39;</b> prevents operations by all <b>--heredoc-</b> parameters on tags with leading underscores, such as <b>&#39;_END&#39;</b>.</p>
+<p>This option prevents any of the <b>--heredoc-</b> parameters from operating on heredocs whose tags match the regex pattern string <b>s</b>. For example, <b>-htxp=&#39;^_&#39;</b> prevents operations by all <b>--heredoc-</b> parameters on tags with leading underscores, such as <b>&#39;_END&#39;</b>.</p>
 
 </dd>
 <dt id="heredoc-excess-length-option-n-or--hxlo-n"><b>--heredoc-excess-length-option=n</b>, or <b>-hxlo=n</b></dt>
@@ -3850,9 +3877,9 @@
 <pre><code>  &#39;standard&#39; - convert &#39;&lt;&lt;~&#39; to to &#39;&lt;&lt;&#39; heredocs
   &#39;indented&#39; - convert &#39;&lt;&lt;&#39; to &#39;&lt;&lt;~&#39; heredocs</code></pre>
 
-<p>Thus <b>-hcs=&#39;standard&#39;</b> removes the leading whitespace of indented heredocs and changes the symbol <b>&lt;&lt;~</b> to be <b>&lt;&lt;</b>. This might be useful for converting a program to run under older versions of perl.</p>
+<p>Thus <b>-hct=&#39;standard&#39;</b> removes the leading whitespace of indented heredocs and changes the symbol <b>&lt;&lt;~</b> to be <b>&lt;&lt;</b>. This might be useful for converting a program to run under older versions of perl.</p>
 
-<p>The option <b>-hcs=&#39;indented&#39;</b> by itself just changes the symbol <b>&lt;&lt;</b> to <b>&lt;&lt;~</b>. If the master parameter <b>--heredoc-indentation-update</b> is also set, then whitespace will also be added. Otherwise, it will remain zero until the file is formatted with the <b>--heredoc-indentation-update</b> parameter set.</p>
+<p>The option <b>-hct=&#39;indented&#39;</b> by itself just changes the symbol <b>&lt;&lt;</b> to <b>&lt;&lt;~</b>. If the master parameter <b>--heredoc-indentation-update</b> is also set, then whitespace will also be added. Otherwise, it will remain zero until the file is formatted with the <b>--heredoc-indentation-update</b> parameter set.</p>
 
 </dd>
 <dt id="Some-notes-on-these-heredoc--parameters"><b>Some notes on these heredoc- parameters</b></dt>
@@ -3883,7 +3910,7 @@
 
 <h2 id="Missing-Else-Blocks">Missing Else Blocks</h2>
 
-<p>A defensive programming technique is to require that every <b>if-elsif-</b> chain be terminated with an <b>else</b> block, even though it is not strictly required. This helps insure that there are no holes in the logic.</p>
+<p>A defensive programming technique is to require that every <b>if-elsif-</b> chain be terminated with an <b>else</b> block, even though it is not strictly required. This helps ensure that there are no holes in the logic.</p>
 
 <p>For example, consider the following snippet:</p>
 
@@ -3931,7 +3958,7 @@
         ##FIXME - added with perltidy -ame
     }</code></pre>
 
-<p>Any <b>##FIXME</b> comments created in this way should be reviewed and changed appropriately. For example, one might decide that the code fine as is, and just change the comment to indicate that nothing has been overlooked:</p>
+<p>Any <b>##FIXME</b> comments created in this way should be reviewed and changed appropriately. For example, one might decide that the code is fine as is, and just change the comment to indicate that nothing has been overlooked:</p>
 
 <pre><code>    my $type = get_cards();
     if    ( $type == 1 ) { action(&quot;hold &#39;em&quot;) }
@@ -3949,7 +3976,7 @@
     elsif ( $type == 3 ) { action(&quot;walk away&quot;) }
     else                 { action(&quot;run&quot;) }</code></pre>
 
-<p>Sometimes it turns out that the else block should not reachable, in which case an error exit might be appropriate. In any case, having the <b>else</b> block can improve code maintainability.</p>
+<p>Sometimes it turns out that the else block should not be reachable, in which case an error exit might be appropriate. In any case, having the <b>else</b> block can improve code maintainability.</p>
 
 <h2 id="Controlling-Breaks-at-Certain-Chain-Operators">Controlling Breaks at Certain Chain Operators</h2>
 
@@ -3983,7 +4010,7 @@
 <dt id="iob---ignore-old-breakpoints"><b>-iob</b>, <b>--ignore-old-breakpoints</b></dt>
 <dd>
 
-<p>This flag is a master switch which tells perltidy to ignore all line breakpoints in the input script to the maximum extend possible. This will tend to produce the longest possible statements and containers, regardless of type, which do not exceed the line length limit.</p>
+<p>This flag is a master switch which tells perltidy to ignore all line breakpoints in the input script to the maximum extent possible. This will tend to produce the longest possible statements and containers, regardless of type, which do not exceed the line length limit.</p>
 
 <p>To illustrate, consider the following input text:</p>
 
@@ -4005,7 +4032,7 @@
 <pre><code>    # perltidy -iob
     has subcmds =&gt; ( is =&gt; &#39;ro&#39;, default =&gt; sub { [] }, );</code></pre>
 
-<p>Even if this is parameter is not used globally, it provides a convenient way to flatten selected lists from within an editor.</p>
+<p>Even if this parameter is not used globally, it provides a convenient way to flatten selected lists from within an editor.</p>
 
 <p>Rather than ignoring all old breakpoints, it is possible to selectively control which breakpoints to follow or ignore with the controls which follow.</p>
 
@@ -4037,7 +4064,7 @@
 
 <pre><code>   for foreach while until</code></pre>
 
-<p>will remain broken by default. For example, the following input statement will remain unchanged with default formatting, even though it could fit a single line:</p>
+<p>will remain broken by default. For example, the following input statement will remain unchanged with default formatting, even though it could fit on a single line:</p>
 
 <pre><code>    $is_digit{$_} = 1
       for qw( 0 1 2 3 4 5 6 7 8 9 );</code></pre>
@@ -4175,7 +4202,7 @@
 
 <p>These parameters are each followed by a quoted string, <b>s</b>, containing a list of token types (separated only by spaces). No more than one of each of these parameters should be specified, because repeating a command-line parameter always overwrites the previous one before perltidy ever sees it.</p>
 
-<p>For example, <b>-kbb=&#39;=</b>&#39;&gt; means that if an input line begins with a &#39;=&gt;&#39; then the output script should also have a line break before that token.</p>
+<p>For example, <b>-kbb=&#39;=&gt;&#39;</b> means that if an input line begins with a &#39;=&gt;&#39; then the output script should also have a line break before that token.</p>
 
 <p>For example, given the script:</p>
 
@@ -4200,7 +4227,7 @@
         ...;
       };</code></pre>
 
-<p>For the container tokens &#39;{&#39;, &#39;[&#39; and &#39;(&#39; and, their closing counterparts, use the token symbol. Thus, the command to keep a break after all opening parens is:</p>
+<p>For the container tokens &#39;{&#39;, &#39;[&#39; and &#39;(&#39; and their closing counterparts, use the token symbol. Thus, the command to keep a break after all opening parens is:</p>
 
 <pre><code>   perltidy -kba=&#39;(&#39;</code></pre>
 
@@ -4255,7 +4282,7 @@
 <dt id="fbl---freeze-blank-lines"><b>-fbl</b>, <b>--freeze-blank-lines</b></dt>
 <dd>
 
-<p>Set <b>-fbl</b> if you want to the blank lines in your script to remain exactly as they are. The rest of the parameters in this section may then be ignored. (Note: setting the <b>-fbl</b> flag is equivalent to setting <b>-mbl=0</b> and <b>-kbl=2</b>).</p>
+<p>Set <b>-fbl</b> if you want the blank lines in your script to remain exactly as they are. The rest of the parameters in this section may then be ignored. (Note: setting the <b>-fbl</b> flag is equivalent to setting <b>-mbl=0</b> and <b>-kbl=2</b>).</p>
 
 </dd>
 <dt id="bbc---blanks-before-comments"><b>-bbc</b>, <b>--blanks-before-comments</b></dt>
@@ -4275,9 +4302,9 @@
 <dt id="blbs-n---blank-lines-before-subs-n"><b>-blbs=n</b>, <b>--blank-lines-before-subs=n</b></dt>
 <dd>
 
-<p>The parameter <b>-blbs=n</b> requests that least <b>n</b> blank lines precede a sub definition which does not follow a comment and which is more than one-line long. The default is <b>-blbs=1</b>. <b>BEGIN</b> and <b>END</b> blocks are included.</p>
+<p>The parameter <b>-blbs=n</b> requests that at least <b>n</b> blank lines precede a sub definition which does not follow a comment and which is more than one line long. The default is <b>-blbs=1</b>. <b>BEGIN</b> and <b>END</b> blocks are included.</p>
 
-<p>The requested number of blanks statement will be inserted regardless of the value of <b>--maximum-consecutive-blank-lines=n</b> (<b>-mbl=n</b>) with the exception that if <b>-mbl=0</b> then no blanks will be output.</p>
+<p>The requested number of blank lines will be inserted regardless of the value of <b>--maximum-consecutive-blank-lines=n</b> (<b>-mbl=n</b>) with the exception that if <b>-mbl=0</b> then no blanks will be output.</p>
 
 <p>This parameter interacts with the value <b>k</b> of the parameter <b>--maximum-consecutive-blank-lines=k</b> (<b>-mbl=k</b>) as follows:</p>
 
@@ -4285,13 +4312,13 @@
 
 <p>2. If the number of old blank lines in the script is less than <b>n</b> then additional blanks will be inserted to make the total <b>n</b> regardless of the value of <b>-mbl=k</b>.</p>
 
-<p>3. If the number of old blank lines in the script equals or exceeds <b>n</b> then this parameter has no effect, however the total will not exceed value specified on the <b>-mbl=k</b> flag.</p>
+<p>3. If the number of old blank lines in the script equals or exceeds <b>n</b> then this parameter has no effect; however, the total will not exceed the value specified on the <b>-mbl=k</b> flag.</p>
 
 </dd>
 <dt id="blbp-n---blank-lines-before-packages-n"><b>-blbp=n</b>, <b>--blank-lines-before-packages=n</b></dt>
 <dd>
 
-<p>The parameter <b>-blbp=n</b> requests that least <b>n</b> blank lines precede a package which does not follow a comment. The default is <b>-blbp=1</b>.</p>
+<p>The parameter <b>-blbp=n</b> requests that at least <b>n</b> blank lines precede a package which does not follow a comment. The default is <b>-blbp=1</b>.</p>
 
 <p>This parameter interacts with the value <b>k</b> of the parameter <b>--maximum-consecutive-blank-lines=k</b> (<b>-mbl=k</b>) in the same way as described for the previous item <b>-blbs=n</b>.</p>
 
@@ -4307,7 +4334,7 @@
 <dt id="bbb---blanks-before-blocks"><b>-bbb</b>, <b>--blanks-before-blocks</b></dt>
 <dd>
 
-<p>A blank line will be introduced before blocks of coding delimited by <b>for</b>, <b>foreach</b>, <b>while</b>, <b>until</b>, and <b>if</b>, <b>unless</b>, in the following circumstances:</p>
+<p>A blank line will be introduced before blocks of code delimited by <b>for</b>, <b>foreach</b>, <b>while</b>, <b>until</b>, and <b>if</b>, <b>unless</b>, in the following circumstances:</p>
 
 <ul>
 
@@ -4357,7 +4384,7 @@
 <p>This parameter is a list of block type keywords to which the flag <b>-blbc</b> should apply. The section <a href="#Specifying-Block-Types">&quot;Specifying Block Types&quot;</a> explains how to list block types.</p>
 
 </dd>
-<dt id="Note-on-using-the--blao-and--blbc-options"><b>Note on using the</b> <b>-blao</b> and <b>-blbc</b> options.</dt>
+<dt id="Note-on-using-the--blao-and--blbc-options"><b>Note on using the</b> <b>-blao</b> and <b>-blbc</b> options</dt>
 <dd>
 
 <p>These blank line controls introduce a certain minimum number of blank lines in the text, but the final number of blank lines may be greater, depending on values of the other blank line controls and the number of old blank lines. A consequence is that introducing blank lines with these and other controls cannot be exactly undone, so some experimentation with these controls is recommended before using them.</p>
@@ -4368,7 +4395,7 @@
 <dt id="mbl-n---maximum-consecutive-blank-lines-n"><b>-mbl=n</b> <b>--maximum-consecutive-blank-lines=n</b></dt>
 <dd>
 
-<p>This parameter specifies the maximum number of consecutive blank lines which will be output within code sections of a script. The default is n=1. If the input file has more than n consecutive blank lines, the number will be reduced to <b>n</b> except as noted above for the <b>--blank-lines-before-subs</b> and <b>--blank-lines-before-subs</b> parameters. If <b>n=0</b> then no blank lines will be output (unless all old blank lines are retained with the <b>--keep-old-blank-lines=2</b> flag of the next section).</p>
+<p>This parameter specifies the maximum number of consecutive blank lines which will be output within code sections of a script. The default is n=1. If the input file has more than n consecutive blank lines, the number will be reduced to <b>n</b> except as noted above for the <b>--blank-lines-before-subs</b> and <b>--blank-lines-before-packages</b> parameters. If <b>n=0</b> then no blank lines will be output (unless all old blank lines are retained with the <b>--keep-old-blank-lines=2</b> flag of the next section).</p>
 
 <p>This flag obviously does not apply to pod sections, here-documents, and quotes.</p>
 
@@ -4393,7 +4420,7 @@
 <dt id="kblx-s---keep-old-blank-lines-exceptions-s"><b>-kblx=s</b>, <b>--keep-old-blank-lines-exceptions=s</b></dt>
 <dd>
 
-<p>Most of the blank line controls described above specify a minimum number of blank lines, rather than a maximum, so they cannot be used remove lines. This parameter allows blank lines to be removed by selectively ignoring them in the input stream. It operates when <b>--keep-old-blank-lines=1</b>, which is the default as described above. The selection of blank lines to exclude is made with a string with one or more of the following special values:</p>
+<p>Most of the blank line controls described above specify a minimum number of blank lines, rather than a maximum, so they cannot be used to remove lines. This parameter allows blank lines to be removed by selectively ignoring them in the input stream. It operates when <b>--keep-old-blank-lines=1</b>, which is the default as described above. The selection of blank lines to exclude is made with a string with one or more of the following special values:</p>
 
 <pre><code>   &#39;b{&#39; &#39;b}&#39; &#39;{b&#39; &#39;}b&#39; &#39;bp&#39; &#39;bs&#39; &#39;bc&#39; &#39;cb&#39;</code></pre>
 
@@ -4401,7 +4428,7 @@
 
 <p>So for example <b>bs</b> means one or more <b>blank lines before a sub</b> will be ignored in the input stream. Note that this is approximately the opposite of the parameter <b>-blanks-before-subs</b> described above.</p>
 
-<p>In fact, these parameters provide approximate inverses to all of the previously described blank line options. To simplify things, the block types to which the <code>{</code> and <code>}</code> operators apply are the same as the corresponding operator which adds blank lines, described above. The following table shows these relationships:</p>
+<p>In fact, these parameters provide approximate inverses to all of the previously described blank line options. To simplify things, the block types to which the <code>{</code> and <code>}</code> operators apply are the same as for the corresponding operator which adds blank lines, described above. The following table shows these relationships:</p>
 
 <pre><code>   kblx=   Inverse  Applies to block types
    b{      -bbb      if unless while until for foreach
@@ -4422,7 +4449,7 @@
 <li><p>The parameter string may contain multiple operators provided that they are space-separated.</p>
 
 </li>
-<li><p>The comment deletion controls will keep at least one blank line between groups of comments, and between a side comment and following line comment.</p>
+<li><p>The comment deletion controls will keep at least one blank line between groups of comments, and between a side comment and a following line comment.</p>
 
 </li>
 <li><p>These operations occur on the input stream, before other blank line operations, so they may be used in the same run as other blank line controls. So it can happen that these controls will remove blanks from the input stream while other controls add blank lines back.</p>
@@ -4466,11 +4493,11 @@
 
 <p><b>-kgbr=n</b> or <b>--keyword-group-blanks-repeat-count=n</b> can limit the number of times this logic is applied</p>
 
-<p>In addition, the following abbreviations are available to for simplified usage:</p>
+<p>In addition, the following abbreviations are available for simplified usage:</p>
 
-<p><b>-kgb</b> or <b>--keyword-group-blanks</b> is short for <b>-kgbb=2 -kgba=2 kgbi</b></p>
+<p><b>-kgb</b> or <b>--keyword-group-blanks</b> is short for <b>-kgbb=2 -kgba=2 -kgbi</b></p>
 
-<p><b>-nkgb</b> or <b>--nokeyword-group-blanks</b>, is short for <b>-kgbb=1 -kgba=1 nkgbi</b></p>
+<p><b>-nkgb</b> or <b>--nokeyword-group-blanks</b> is short for <b>-kgbb=1 -kgba=1 -nkgbi</b></p>
 
 <p>Before describing the meaning of the parameters in detail let us look at an example which is formatted with default parameter settings.</p>
 
@@ -4531,15 +4558,15 @@
 
 <p><b>-kgba=n</b> or <b>--keyword-group-blanks-after=n</b> likewise specifies whether a blank should appear after the last line of the group, using the same scheme (0=delete, 1=stable, 2=insert).</p>
 
-<p><b>-kgbi</b> or <b>--keyword-group-blanks-inside</b> controls the insertion of blank lines between the first and last statement of the entire group. If there is a continuous run of a single statement type with more than the minimum threshold number (as specified with <b>-kgbs=s</b>) then this switch causes a blank line be inserted between this subgroup and the others. In the example above this happened between the <b>use</b> and <b>my</b> statements.</p>
+<p><b>-kgbi</b> or <b>--keyword-group-blanks-inside</b> controls the insertion of blank lines between the first and last statement of the entire group. If there is a continuous run of a single statement type with more than the minimum threshold number (as specified with <b>-kgbs=s</b>) then this switch causes a blank line to be inserted between this subgroup and the others. In the example above this happened between the <b>use</b> and <b>my</b> statements.</p>
 
 <p><b>-kgbd</b> or <b>--keyword-group-blanks-delete</b> controls the deletion of any blank lines that exist in the group when it is first scanned. When statements are initially scanned, any existing blank lines are included in the collection. Any such original blank lines will be deleted before any other insertions are made when the parameter <b>-kgbd</b> is set. The default is not to do this, <b>-nkgbd</b>.</p>
 
 <p><b>-kgbr=n</b> or <b>--keyword-group-blanks-repeat-count=n</b> specifies <b>n</b>, the maximum number of times this logic will be applied to any file. The special value <b>n=0</b> is the same as n=infinity which means it will be applied to an entire script [Default]. A value <b>n=1</b> could be used to make it apply just one time for example. This might be useful for adjusting just the <b>use</b> statements in the top part of a module for example.</p>
 
-<p><b>-kgb</b> or <b>--keyword-group-blanks</b> is an abbreviation equivalent to setting <b>-kgbb=1 -kgba=1 -kgbi</b>. This turns on keyword group formatting with a set of default values.</p>
+<p><b>-kgb</b> or <b>--keyword-group-blanks</b> is an abbreviation equivalent to setting <b>-kgbb=2 -kgba=2 -kgbi</b>. This turns on keyword group formatting with a set of default values.</p>
 
-<p><b>-nkgb</b> or <b>--nokeyword-group-blanks</b> is equivalent to <b>-kgbb=0 -kgba nkgbi</b>. This flag turns off keyword group blank lines and is the default setting.</p>
+<p><b>-nkgb</b> or <b>--nokeyword-group-blanks</b> is equivalent to <b>-kgbb=1 -kgba=1 -nkgbi</b>. This flag turns off keyword group blank lines and is the default setting.</p>
 
 <p>Here are a few notes about the functioning of this technique.</p>
 
@@ -4596,7 +4623,7 @@
 
 <p>Please note that this parameter set includes <b>-st</b> (<b>--standard-output</b>) and <b>-se</b> (<b>--standard-error-output</b>) flags, which make perltidy act as a filter on one file only. These can be overridden by placing <b>-nst</b> and/or <b>-nse</b> after the <b>-pbp</b> parameter.</p>
 
-<p>Also note that the value of continuation indentation, <b>-ci=4</b>, is equal to the value of the full indentation, <b>-i=4</b>. It is recommended that the either (1) the parameter <b>-ci=2</b> be used instead, or (2) the flag <b>-xci</b> be set. This will help show structure, particularly when there are ternary statements. The following snippet illustrates these options.</p>
+<p>Also note that the value of continuation indentation, <b>-ci=4</b>, is equal to the value of the full indentation, <b>-i=4</b>. It is recommended that either (1) the parameter <b>-ci=2</b> be used instead, or (2) the flag <b>-xci</b> be set. This will help show structure, particularly when there are ternary statements. The following snippet illustrates these options.</p>
 
 <pre><code>    # perltidy -pbp
     $self-&gt;{_text} = (
@@ -4639,7 +4666,7 @@
 <dt id="Making-a-file-unreadable"><b>Making a file unreadable</b></dt>
 <dd>
 
-<p>The goal of perltidy is to improve the readability of files, but there are two commands which have the opposite effect, <b>--mangle</b> and <b>--extrude</b>. They are actually merely aliases for combinations of other parameters. Both of these strip all possible whitespace, but leave comments and pod documents, so that they are essentially reversible. The difference between these is that <b>--mangle</b> puts the fewest possible line breaks in a script while <b>--extrude</b> puts the maximum possible. Note that these options do not provided any meaningful obfuscation, because perltidy can be used to reformat the files. They were originally developed to help test the tokenization logic of perltidy, but they have other uses. One use for <b>--mangle</b> is the following:</p>
+<p>The goal of perltidy is to improve the readability of files, but there are two commands which have the opposite effect, <b>--mangle</b> and <b>--extrude</b>. They are actually merely aliases for combinations of other parameters. Both of these strip all possible whitespace, but leave comments and pod documents, so that they are essentially reversible. The difference between these is that <b>--mangle</b> puts the fewest possible line breaks in a script while <b>--extrude</b> puts the maximum possible. Note that these options do not provide any meaningful obfuscation, because perltidy can be used to reformat the files. They were originally developed to help test the tokenization logic of perltidy, but they have other uses. One use for <b>--mangle</b> is the following:</p>
 
 <pre><code>  perltidy --mangle myfile.pl -st | perltidy -o myfile.pl.new</code></pre>
 
@@ -4654,13 +4681,13 @@
 
 <h2 id="One-Line-Blocks">One-Line Blocks</h2>
 
-<p>A one-line block is a block of code where the contents within the curly braces is short enough to fit on a single line. For example,</p>
+<p>A one-line block is a block of code where the contents within the curly braces are short enough to fit on a single line. For example,</p>
 
 <pre><code>    if ( -e $file ) { print &quot;&#39;$file&#39; exists\n&quot; }</code></pre>
 
 <p>The alternative, a block which spans multiple lines, is said to be a broken block. With few exceptions, perltidy retains existing one-line blocks, if it is possible within the line-length constraint, but it does not attempt to form new ones. In other words, perltidy will try to follow the input file regarding broken and unbroken blocks.</p>
 
-<p>The main exception to this rule is that perltidy will attempt to form new one-line blocks following the keywords <code>map</code>, <code>eval</code>, and <code>sort</code>, <code>eval</code>, because these code blocks are often small and most clearly displayed in a single line. This behavior can be controlled with the flag <b>--one-line-block-exclusion-list</b> described below.</p>
+<p>The main exception to this rule is that perltidy will attempt to form new one-line blocks following the keywords <code>sort</code>, <code>map</code>, <code>grep</code>, and <code>eval</code>, because these code blocks are often small and most clearly displayed in a single line. This behavior can be controlled with the flag <b>--one-line-block-exclusion-list</b> described below.</p>
 
 <p>When the <b>cuddled-else</b> style is used, the default treatment of one-line blocks may interfere with the cuddled style. In this case, the default behavior may be changed with the flag <b>--cuddled-break-option=n</b> described elsewhere.</p>
 
@@ -4673,7 +4700,7 @@
 
 <p>As noted above, perltidy will, by default, attempt to create new one-line blocks for certain block types. This flag allows the user to prevent this behavior for the block types listed in the string <b>s</b>. The list <b>s</b> may include any of the words <code>sort</code>, <code>map</code>, <code>grep</code>, <code>eval</code>, or it may be <code>*</code> to indicate all of these.</p>
 
-<p>So for example to prevent multiline <b>eval</b> blocks from becoming one-line blocks, the command would be <b>-olbxl=&#39;eval&#39;</b>. In this case, existing one-line <b>eval</b> blocks will remain on one-line if possible, and existing multiline <b>eval</b> blocks will remain multiline blocks.</p>
+<p>So for example to prevent multiline <b>eval</b> blocks from becoming one-line blocks, the command would be <b>-olbxl=&#39;eval&#39;</b>. In this case, existing one-line <b>eval</b> blocks will remain on one line if possible, and existing multiline <b>eval</b> blocks will remain multiline blocks.</p>
 
 </dd>
 <dt id="olbn-n---one-line-block-nesting-n"><b>-olbn=n</b>, <b>--one-line-block-nesting=n</b></dt>
@@ -4698,16 +4725,16 @@
 <p>If the parameter <b>-olbn=1</b> is given, then the line will be left intact if it is a single line in the source, or it will be broken into multiple lines if it is broken in multiple lines in the source.</p>
 
 </dd>
-<dt id="olbs-n---one-line-block-semicolons-n"><b>-olbs=n</b>, <b>--one-line-block-semicolons=n</b></dt>
+<dt id="olbs-n---one-line-block-semicolons-n"><b>-olbs=n, --one-line-block-semicolons=n</b></dt>
 <dd>
 
-<p>This flag controls the placement of semicolons at the end of one-line blocks. Semicolons are optional before a closing block brace, and frequently they are omitted at the end of a one-line block containing just a single statement. By default, perltidy follows the input file regarding these semicolons, but this behavior can be controlled by this flag. The values of n are:</p>
+<p>This flag controls the placement of semicolons at the end of one-line blocks. Semicolons are optional before a closing block brace, and frequently they are omitted at the end of a one-line block containing just a single statement. By default, perltidy follows the input file regarding these semicolons, but this behavior can be controlled by this flag. The values of <b>n</b> are:</p>
 
 <pre><code> n=0 remove terminal semicolons in single-statement one-line blocks
  n=1 stable; keep input terminal semicolons [DEFAULT ]
  n=2 add terminal semicolons in all one-line blocks</code></pre>
 
-<p>Note that the <b>n=2</b> option has no effect if adding semicolons is prohibited with the <b>-nasc</b> flag. Also not that while <b>n=2</b> adds missing semicolons to all one-line blocks, regardless of complexity, the <b>n=0</b> option only removes ending semicolons which terminate one-line blocks containing just one semicolon. So these two options are not exact inverses.</p>
+<p>Note that the <b>n=2</b> option has no effect if adding semicolons is prohibited with the <b>-nasc</b> flag. Also note that while <b>n=2</b> adds missing semicolons to all one-line blocks, regardless of complexity, the <b>n=0</b> option only removes ending semicolons which terminate one-line blocks containing just one semicolon. So these two options are not exact inverses.</p>
 
 </dd>
 <dt id="Forming-new-one-line-blocks"><b>Forming new one-line blocks</b></dt>
@@ -4787,7 +4814,7 @@
 <dt id="Completely-turning-off-vertical-alignment-with--novalign"><b>Completely turning off vertical alignment with -novalign</b></dt>
 <dd>
 
-<p>The default is to use vertical alignment, but vertical alignment can be completely turned of with the <b>-novalign</b> flag.</p>
+<p>The default is to use vertical alignment, but vertical alignment can be completely turned off with the <b>-novalign</b> flag.</p>
 
 <p>A lower level of control of vertical alignment is possible with three parameters <b>-vc</b>, <b>-vsc</b>, and <b>-vbc</b>. These independently control alignment of code, side comments and block comments. They are described in the next section.</p>
 
@@ -4797,7 +4824,7 @@
 <dt id="Controlling-code-alignment-with---valign-code-or--vc"><b>Controlling code alignment with --valign-code or -vc</b></dt>
 <dd>
 
-<p>The <b>-vc</b> flag enables alignment of code symbols such as <b>=</b>. The default is <b>-vc</b>. For detailed control of which symbols to align, see the <b>-valign-exclude-list</b> parameter below.</p>
+<p>The <b>-vc</b> flag enables alignment of code symbols such as <b>=</b>. The default is <b>-vc</b>. For detailed control of which symbols to align, see the <b>--valign-exclusion-list</b> parameter below.</p>
 
 </dd>
 <dt id="Controlling-side-comment-alignment-with---valign-side-comments-or--vsc"><b>Controlling side comment alignment with --valign-side-comments or -vsc</b></dt>
@@ -4805,13 +4832,13 @@
 
 <p>The basic rule for side comment alignment is that side comments on a sequence of lines with the same leading indentation will be aligned if space allows. Side comments on lines with different leading indentations will generally not be aligned.</p>
 
-<p>The <b>-vsc</b> flag enables alignment of side comments and is enabled by default. If side comment alignment is disabled with <b>-nvsc</b> they will appear at a fixed space from the preceding code token. The default is <b>-vsc</b></p>
+<p>The <b>-vsc</b> flag enables alignment of side comments and is enabled by default. If side comment alignment is disabled with <b>-nvsc</b> they will appear at a fixed space from the preceding code token. The default is <b>-vsc</b>.</p>
 
 </dd>
 <dt id="Controlling-block-comment-alignment-with---valign-block-comments-or--vbc"><b>Controlling block comment alignment with --valign-block-comments or -vbc</b></dt>
 <dd>
 
-<p>When <b>-vbc</b> is enabled, block comments can become aligned for example if one comment of a consecutive sequence of comments becomes outdented due a length in excess of the maximum line length. If this occurs, the entire group of comments will remain aligned and be outdented by the same amount. This coordinated alignment will not occur if <b>-nvbc</b> is set. The default is <b>-vbc</b>.</p>
+<p>When <b>-vbc</b> is enabled, block comments can become aligned for example if one comment of a consecutive sequence of comments becomes outdented due to a length in excess of the maximum line length. If this occurs, the entire group of comments will remain aligned and be outdented by the same amount. This coordinated alignment will not occur if <b>-nvbc</b> is set. The default is <b>-vbc</b>.</p>
 
 </dd>
 <dt id="Finer-alignment-control-with---valign-exclusion-list-s-or--vxl-s-and---valign-inclusion-list-s-or--vil-s"><b>Finer alignment control with --valign-exclusion-list=s or -vxl=s and --valign-inclusion-list=s or -vil=s</b></dt>
@@ -4862,12 +4889,12 @@
   $co_prompt = ($color) ? &#39;bold green&#39; : &#39;&#39;;         # prompt
   $co_unused = ($color) ? &#39;on_green&#39; : &#39;reverse&#39;;    # unused</code></pre>
 
-<p>Notice in this last example that although only the equals alignment was excluded, the ternary alignments were also lost. This happens because the vertical aligner sweeps from left-to-right and usually stops if an important alignment cannot be made for some reason.</p>
+<p>Notice in this last example that although only the equals alignment was excluded, the ternary alignments were also lost. This happens because the vertical aligner sweeps from left to right and usually stops if an important alignment cannot be made for some reason.</p>
 
 <p>But also notice that side comments remain aligned because their alignment is controlled separately with the parameter <b>--valign-side-comments</b> described above.</p>
 
 </dd>
-<dt id="Aligning-postfix-unless-and-if-with---valign-if-unless-or--viu"><b>Aligning postfix unless and if with --valign-if-unless or -viu</b></dt>
+<dt id="Aligning-postfix-if-and-unless-with---valign-if-unless-or--viu"><b>Aligning postfix &#39;if&#39; and &#39;unless&#39; with --valign-if-unless or -viu</b></dt>
 <dd>
 
 <p>By default, postfix <b>if</b> terms align and postfix <b>unless</b> terms align, but separately. For example,</p>
@@ -4885,6 +4912,34 @@
   print &quot;Would need: @DepList\n&quot;     if ( @DepList and !$Quiet );
   print &quot;Output:\n&quot;                  unless $Quiet;
   print join( &quot;\n&quot;, @Output ) . &quot;\n&quot; unless $Quiet;</code></pre>
+
+</dd>
+<dt id="Aligning-across-a-gap-in-postfix-if-and-unless-with---valign-postfix-if-gaps-or--vpig"><b>Aligning across a gap in postfix &#39;if&#39; and &#39;unless&#39; with --valign-postfix-if-gaps or -vpig</b></dt>
+<dd>
+
+<p>Normally, vertical alignment ends if two lines do not contain the same alignment token. The main exception is for trailing comments. Another exception is for lines with postfix <b>if</b> and <b>unless</b> terms. For such lines, perltidy can continue vertical alignment across a gap of one or two lines missing such terms, provided that the lines have a similar leading alignment.</p>
+
+<p>This behavior is controlled with <b>--valign-postfix-if-gaps</b>, and it is the default. This parameter was added in an update for issue git #207. For example:</p>
+
+<pre><code>        # Default (-vpig)
+        $eval .= q{use re &#39;eval&#39;; }   if $has_re_eval;
+        $eval .= q{$match = $str =~ };
+        $eval .= q{qr}                if $has_qr;
+        $eval .= q{/^abc};
+        $eval .= q{(?{$blocks++})}    if $has_code;
+        $eval .= q{$runtime}          if $has_runtime;</code></pre>
+
+<p>It is worth noting that for code containing a mixture of postfix <b>if</b> and <b>unless</b> terms, best results will occur by setting the previous parameter, <b>--valign-if-unless</b>.</p>
+
+<p>This feature can be turned off by setting <b>--novalign-postfix-if-gaps</b>:</p>
+
+<pre><code>        # perltidy -nvpig
+        $eval .= q{use re &#39;eval&#39;; } if $has_re_eval;
+        $eval .= q{$match = $str =~ };
+        $eval .= q{qr} if $has_qr;
+        $eval .= q{/^abc};
+        $eval .= q{(?{$blocks++})} if $has_code;
+        $eval .= q{$runtime}       if $has_runtime;</code></pre>
 
 </dd>
 <dt id="Aligning-cmp-and-with---valign-comparison-operators-or--vco"><b>Aligning cmp and &lt;=&gt; with --valign-comparison-operators or -vco</b></dt>
@@ -4919,7 +4974,7 @@
         [  10.9,        10.9,             11 ],
     );</code></pre>
 
-<p>The default is <b>-vsn</b>. This can be turned off to get is strict left justification:</p>
+<p>The default is <b>-vsn</b>. This can be turned off to get strict left justification:</p>
 
 <pre><code>    # perltidy -nvsn
     my @correct = (
@@ -4940,7 +4995,7 @@
 <li><p>This option is mainly limited to lists of comma-separated numbers. For multiline lists of numbers, having trailing commas can sometimes improve the results. If missing, perltidy can add them for example with parameters <b>-wtc=b -atc</b>. See <a href="#Adding-and-Deleting-Commas">&quot;Adding and Deleting Commas&quot;</a>.</p>
 
 </li>
-<li><p>This option has a control parameter <b>--valign-signed-number-limit=N</b>, or <b>-vsnl=N</b>. This value controls formatting of very long columns of numbers and should not normally need to be changed. To see its purpose, consider a very long column of just unsigned numbers, say 1000 lines. If we add a single negative number, it is undesirable to move all of the other numbers over by one space. This could create many lines of file differences but not really improve the appearance when a local section of the table was viewed. The number <b>N</b> avoids this problem by not adding extra indentation to a run of more than <b>N</b> lines of unsigned numbers. The default value, <b>N=20</b>, is set to be a number of lines for which the ends of a long column of unsigned numbers are not normally both in view.</p>
+<li><p>This option has a control parameter <b>--valign-signed-numbers-limit=N</b>, or <b>-vsnl=N</b>. This value controls formatting of very long columns of numbers and should not normally need to be changed. To see its purpose, consider a very long column of just unsigned numbers, say 1000 lines. If we add a single negative number, it is undesirable to move all of the other numbers over by one space. This could create many lines of file differences but not really improve the appearance when a local section of the table was viewed. The number <b>N</b> avoids this problem by not adding extra indentation to a run of more than <b>N</b> lines of unsigned numbers. The default value, <b>N=20</b>, is set to be a number of lines for which the ends of a long column of unsigned numbers are not normally both in view.</p>
 
 </li>
 </ul>
@@ -5008,9 +5063,9 @@
 
 <pre><code>        perltidy -sal=&#39;method fun _sub M4&#39;</code></pre>
 
-<p>will cause the perltidy to treat the words &#39;method&#39;, &#39;fun&#39;, &#39;_sub&#39; and &#39;M4&#39; the same as if they were &#39;sub&#39;. Note that if the alias words are separated by spaces then the string of words should be placed in quotes.</p>
+<p>will cause perltidy to treat the words &#39;method&#39;, &#39;fun&#39;, &#39;_sub&#39; and &#39;M4&#39; the same as if they were &#39;sub&#39;. Note that if the alias words are separated by spaces then the string of words should be placed in quotes.</p>
 
-<p>Note that several other parameters accept a list of keywords, including &#39;sub&#39; (see <a href="#Specifying-Block-Types">&quot;Specifying Block Types&quot;</a>). You do not need to include any sub aliases in these lists. Just include keyword &#39;sub&#39; if you wish, and all aliases are automatically included.</p>
+<p>Note that several other parameters accept a list of keywords, including &#39;sub&#39; (see <a href="#Specifying-Block-Types">&quot;Specifying Block Types&quot;</a>). You do not need to include any sub aliases in these lists. Just include the keyword &#39;sub&#39; if you wish, and all aliases are automatically included.</p>
 
 </dd>
 <dt id="gal-s---grep-alias-list-s"><b>-gal=s</b>, <b>--grep-alias-list=s</b></dt>
@@ -5044,17 +5099,17 @@
 <dt id="uf-s---use-feature-s"><b>-uf=s</b>, <b>--use-feature=s</b></dt>
 <dd>
 
-<p>This flag tells perltidy to allow or disallow the syntax associated a pragma in string <b>s</b>. The current possible settings are:</p>
+<p>This flag tells perltidy to allow or disallow the syntax associated with a pragma in string <b>s</b>. The current possible settings are:</p>
 
 <ul>
 
-<li><p><b>--use-feature=&#39;class&#39;</b>. This tells perltidy to recognized the special words <b>class</b>, <b>method</b>, <b>field</b>, and <b>ADJUST</b> as defined for this feature.</p>
+<li><p><b>--use-feature=&#39;class&#39;</b>. This tells perltidy to recognize the special words <b>class</b>, <b>method</b>, <b>field</b>, and <b>ADJUST</b> as defined for this feature.</p>
 
 </li>
-<li><p><b>--use-feature=&#39;noclass&#39;</b>. This tells perltidy <b>not</b> to treat words <b>class</b>, <b>method</b>, <b>field</b>, <b>ADJUST</b> specially.</p>
+<li><p><b>--use-feature=&#39;noclass&#39;</b>. This tells perltidy <b>not</b> to treat the words <b>class</b>, <b>method</b>, <b>field</b>, and <b>ADJUST</b> specially.</p>
 
 </li>
-<li><p><b>Neither of these</b> (<b>--use-feature</b> not defined). This is the DEFAULT and recommended setting. In this case perltidy will try to automatically handle both the newer <code>feature &#39;class&#39;</code> syntax as well as some conflicting uses of some of these special words by existing modules.</p>
+<li><p><b>Neither of these</b> (<b>--use-feature</b> not defined). This is the DEFAULT and recommended setting. In this case perltidy will try to automatically handle both the newer <code>feature &#39;class&#39;</code> syntax and some conflicting uses of some of these special words by existing modules.</p>
 
 </li>
 </ul>
@@ -5062,7 +5117,7 @@
 <p>Note that this parameter is independent of any <b>use feature</b> control lines within a script. Perltidy does not look for or read such control lines. This is because perltidy must be able to work on small chunks of code sent from an editor, so it cannot assume that such lines will be within the lines being formatted.</p>
 
 </dd>
-<dt id="Working-around-problems-with-older-version-of-Perl"><b>Working around problems with older version of Perl</b></dt>
+<dt id="Working-around-problems-with-older-versions-of-Perl"><b>Working around problems with older versions of Perl</b></dt>
 <dd>
 
 <p>Perltidy contains a number of rules which help avoid known subtleties and problems with older versions of perl, and these rules always take priority over whatever formatting flags have been set. For example, perltidy will usually avoid starting a new line with a bareword, because this might cause problems if <code>use strict</code> is active.</p>
@@ -5097,6 +5152,9 @@
 <li><p>Comments of the form <b>&#39;## no critic&#39;</b> unless <b>--ignore-perlcritic-comments</b>, or <b>-ipc</b>, is also set.</p>
 
 </li>
+<li><p>Line directives such as <b>&#39;# line 42 &quot;foo.pl&quot;&#39;</b>, starting in the first column, which perl reads to set the line number and file name of the next line (see &quot;Plain Old Comments (Not!)&quot; in <a>perlsyn</a>).</p>
+
+</li>
 <li><p>Any leading &#39;hash-bang&#39; will be retained.</p>
 
 </li>
@@ -5120,7 +5178,7 @@
 </li>
 </ul>
 
-<p><b>--delete-side-comments-exclusion-pattern=s</b>, or <b>-dscxp=s</b>, defines an optional string <b>s</b> of leading characters which, if matched by a side comment, causes any <b>-dsc</b> command not to delete that comment. The first character(s) must be <b>&#39;#&#39;</b> or <b>&#39;\#&#39;</b>. For example, the following commands tell perltidy to delete side comments except those beginning with two hash symbols:</p>
+<p><b>--delete-side-comments-exception-pattern=s</b>, or <b>-dscxp=s</b>, defines an optional string <b>s</b> of leading characters which, if matched by a side comment, causes any <b>-dsc</b> command not to delete that comment. The first character(s) must be <b>&#39;#&#39;</b> or <b>&#39;\#&#39;</b>. For example, the following commands tell perltidy to delete side comments except those beginning with two hash symbols:</p>
 
 <pre><code>    perltidy -dsc -dscxp=&#39;\#\#&#39; file.pl</code></pre>
 
@@ -5158,7 +5216,7 @@
 
 <p>Another option is the use of the PERLTIDY environment variable. The method for setting environment variables depends upon the version of Windows that you are using.</p>
 
-<p>Under Windows NT / 2000 / XP the PERLTIDY environment variable can be placed in either the user section or the system section. The later makes the configuration file common to all users on the machine. Be sure to enter the full path of the configuration file in the value of the environment variable. Ex. PERLTIDY=C:\Documents and Settings\perltidy.ini</p>
+<p>Under Windows NT / 2000 / XP the PERLTIDY environment variable can be placed in either the user section or the system section. The latter makes the configuration file common to all users on the machine. Be sure to enter the full path of the configuration file in the value of the environment variable. Ex. PERLTIDY=C:\Documents and Settings\perltidy.ini</p>
 
 <p>The configuration file is free format, and simply a list of parameters, just as they would be entered on a command line. Any number of lines may be used, with any number of parameters per line, although it may be easiest to read with one parameter per line. Comment text begins with a #, and there must also be a space before the # for side comments. It is a good idea to put complex parameters in either single or double quotes.</p>
 
@@ -5179,11 +5237,11 @@
 
 <pre><code> -h -v -ddf -dln -dop -dsn -dtt -dwls -dwrs -ss</code></pre>
 
-<p>There are several options may be helpful in debugging a <i>.perltidyrc</i> file:</p>
+<p>There are several options which may be helpful in debugging a <i>.perltidyrc</i> file:</p>
 
 <ul>
 
-<li><p>A very helpful command is <b>--dump-profile</b> or <b>-dpro</b>. It writes a list of all configuration filenames tested to standard output, and if a file is found, it dumps the content to standard output before exiting. So, to find out where perltidy looks for its configuration files, and which one if any it selects, just enter</p>
+<li><p>A very helpful command is <b>--dump-profile</b> or <b>-dpro</b>. It writes a list of all configuration filenames tested to standard output, and if a file is found, it dumps the content to standard output before exiting. So, to find out where perltidy looks for its configuration files, and which one, if any, it selects, just enter</p>
 
 <pre><code>  perltidy -dpro</code></pre>
 
@@ -5219,30 +5277,30 @@
         -opt2
         }</code></pre>
 
-<p>where <b>newword</b> is the abbreviation, and <b>opt1</b>, etc, are existing parameters <i>or other abbreviations</i>. The main syntax requirement is that the new abbreviation along with its opening curly brace must begin on a new line. Space before and after the curly braces is optional.</p>
+<p>where <b>newword</b> is the abbreviation, and <b>opt1</b>, etc., are existing parameters <i>or other abbreviations</i>. The main syntax requirement is that the new abbreviation along with its opening curly brace must begin on a new line. Space before and after the curly braces is optional.</p>
 
 <p>For a specific example, the following definition</p>
 
-<pre><code>  debug {
+<pre><code>  keycheck {
      --warn-similar-keys
      --warn-unique-keys
   }</code></pre>
 
 <p>or equivalently, with abbreviations,</p>
 
-<pre><code>  debug { -wsk -wuk }</code></pre>
+<pre><code>  keycheck { -wsk -wuk }</code></pre>
 
-<p>could be placed in a <i>.perltidyrc</i> file. The new name, in this case <b>debug</b>, is arbitrary provided that it does not conflict with an existing parameter. The extra warning checks defined with this new parameter will be ignored unless the new parameter <b>-debug</b> is added to the command line. All other settings in the <i>.perltidyrc</i> file still apply. Thus it provides a way to do some extra checking when perltidy is invoked with</p>
+<p>could be placed in a <i>.perltidyrc</i> file. The new name, in this case <b>keycheck</b>, is arbitrary provided that it does not conflict with an existing parameter. The extra warning checks defined with this new parameter will be ignored unless the new parameter <b>-keycheck</b> is added to the command line. All other settings in the <i>.perltidyrc</i> file still apply. Thus it provides a way to do some extra checking when perltidy is invoked with</p>
 
-<pre><code>        perltidy -debug ...</code></pre>
+<pre><code>        perltidy -keycheck ...</code></pre>
 
-<p>(Either <b>-debug</b> or <b>--debug</b> may be used).</p>
+<p>(Either <b>-keycheck</b> or <b>--keycheck</b> may be used).</p>
 
 </dd>
 <dt id="Skipping-leading-non-perl-commands-with--x-or---look-for-hash-bang">Skipping leading non-perl commands with <b>-x</b> or <b>--look-for-hash-bang</b></dt>
 <dd>
 
-<p>If your script has leading lines of system commands or other text which are not valid perl code, and which are separated from the start of the perl code by a &quot;hash-bang&quot; line, ( a line of the form <code>#!...perl</code> ), you must use the <b>-x</b> flag to tell perltidy not to parse and format any lines before the &quot;hash-bang&quot; line. This option also invokes perl with a -x flag when checking the syntax. This option was originally added to allow perltidy to parse interactive VMS scripts, but it should be used for any script which is normally invoked with <code>perl -x</code>.</p>
+<p>If your script has leading lines of system commands or other text which are not valid perl code, and which are separated from the start of the perl code by a &quot;hash-bang&quot; line, (a line of the form <code>#!...perl</code>), you must use the <b>-x</b> flag to tell perltidy not to parse and format any lines before the &quot;hash-bang&quot; line. This option also invokes perl with a -x flag when checking the syntax. This option was originally added to allow perltidy to parse interactive VMS scripts, but it should be used for any script which is normally invoked with <code>perl -x</code>.</p>
 
 <p>Please note: do not use this flag unless you are sure your script needs it. Parsing errors can occur if it does not have a hash-bang, or, for example, if the actual first hash-bang is in a here-doc. In that case a parsing error will occur because the tokenization will begin in the middle of the here-doc.</p>
 
@@ -5260,15 +5318,15 @@
 
 <p><b>--dump-cuddled-block-list</b> or <b>-dcbl</b> will dump to standard output the internal hash of cuddled block types created by a <b>--cuddled-block-list</b> input string.</p>
 
-<p><b>--dump-defaults</b> or <b>-ddf</b> will write the default option set to standard output and quit</p>
+<p><b>--dump-defaults</b> or <b>-ddf</b> will write the default option set to standard output and quit.</p>
 
 <p><b>--dump-integer-option-range</b> or <b>-dior</b> will write a list of comma-separated values. Each line contains the name of an integer option along with its minimum, maximum, and default values.</p>
 
 <p><b>--dump-profile</b> or <b>-dpro</b> will write the name of the current configuration file and its contents to standard output and quit.</p>
 
-<p><b>--dump-options</b> or <b>-dop</b> will write current option set to standard output and quit.</p>
+<p><b>--dump-options</b> or <b>-dop</b> will write the current option set to standard output and quit.</p>
 
-<p><b>--dump-long-names</b> or <b>-dln</b> will write all command line long names (passed to Get_options) to standard output and quit.</p>
+<p><b>--dump-long-names</b> or <b>-dln</b> will write all command line long names (passed to GetOptions) to standard output and quit.</p>
 
 <p><b>--dump-short-names</b> or <b>-dsn</b> will write all command line short names to standard output and quit.</p>
 
@@ -5284,7 +5342,7 @@
 <dt id="Other-parameters-related-to-processing"><b>Other parameters related to processing</b></dt>
 <dd>
 
-<p><b>--no-memoize</b> or <b>-nmem</b> will turn of memoizing. Memoization can reduce run time when running perltidy repeatedly in a single process. It is on by default but can be deactivated for testing with <b>-nmem</b>.</p>
+<p><b>--no-memoize</b> or <b>-nmem</b> will turn off memoizing. Memoization can reduce run time when running perltidy repeatedly in a single process. It is on by default but can be deactivated for testing with <b>-nmem</b>.</p>
 
 <p><b>--no-timestamp</b> or <b>-nts</b> will eliminate any time stamps in output files to prevent differences in dates from causing test installation scripts to fail. There are just a couple of places where timestamps normally occur. One is in the headers of html files, and another is when the <b>-cscw</b> option is selected. The default is to allow timestamps (<b>--timestamp</b> or <b>-ts</b>).</p>
 
@@ -5300,9 +5358,9 @@
 <dt id="Controls-for-when-to-stop-processing"><b>Controls for when to stop processing</b></dt>
 <dd>
 
-<p><b>--maximum-level-errors=n</b> or <b>-maxle=n</b> specifies the maximum number of indentation level errors are allowed before perltidy skips formatting and just outputs a file verbatim. The default is <b>n=1</b>. This means that if the final indentation of a script differs from the starting indentation by more than 1 levels, the file will be output verbatim. To avoid formatting if there are any indentation level errors use <b>-maxle=0</b>. To skip this check you can either set n equal to a large number, such as <b>n=100</b>, or set <b>n=-1</b>.</p>
+<p><b>--maximum-level-errors=n</b> or <b>-maxle=n</b> specifies the maximum number of indentation level errors allowed before perltidy skips formatting and just outputs a file verbatim. The default is <b>n=1</b>. This means that if the final indentation of a script differs from the starting indentation by more than 1 level, the file will be output verbatim. To avoid formatting if there are any indentation level errors use <b>-maxle=0</b>. To skip this check you can either set n equal to a large number, such as <b>n=100</b>, or set <b>n=-1</b>.</p>
 
-<p>For example, the following script has level error of 3 and will be output verbatim</p>
+<p>For example, the following script has a level error of 3 and will be output verbatim</p>
 
 <pre><code>    Input and default output:
     {{{
@@ -5313,7 +5371,7 @@
         {
             {</code></pre>
 
-<p><b>--maximum-unexpected-errors=n</b> or <b>-maxue=n</b> specifies the maximum number of unexpected tokenization errors are allowed before formatting is skipped and a script is output verbatim. The intention is to avoid accidentally formatting a non-perl script, such as an html file for example. This check can be turned off by setting <b>n=0</b>.</p>
+<p><b>--maximum-unexpected-errors=n</b> or <b>-maxue=n</b> specifies the maximum number of unexpected tokenization errors allowed before formatting is skipped and a script is output verbatim. The intention is to avoid accidentally formatting a non-perl script, such as an html file for example. This check can be turned off by setting <b>n=0</b>.</p>
 
 <p>A recommended value is <b>n=3</b>. However, the default is <b>n=0</b> (skip this check) to avoid causing problems with scripts which have extended syntaxes.</p>
 
@@ -5388,7 +5446,7 @@
 
 <p>By default the table lists subroutines with more than 20 <code>code_lines</code>, but this can be changed with the following two parameters:</p>
 
-<p><b>--dump-block-minimum-lines=n</b>, or <b>-dbl=n</b>, where <b>n</b> is the minimum number of <code>code_lines</code> to be included. The default is <b>-n=20</b>. Note that <code>code_lines</code> is the number of lines excluding comments, blanks and pod.</p>
+<p><b>--dump-block-minimum-lines=n</b>, or <b>-dbl=n</b>, where <b>n</b> is the minimum number of <code>code_lines</code> to be included. The default is <b>-dbl=20</b>. Note that <code>code_lines</code> is the number of lines excluding comments, blanks and pod.</p>
 
 <p><b>--dump-block-types=s</b>, or <b>-dbt=s</b>, where string <b>s</b> is a list of block types to be included. The type of a block is either the name of the perl builtin keyword for that block (such as <b>sub if elsif else for foreach ..</b>) or the word immediately before the opening brace. In addition, there are a few symbols for special block types, as follows:</p>
 
@@ -5475,7 +5533,7 @@
 <dt id="s:-sigil-change-but-reused-bareword"><b>s: sigil change but reused bareword</b></dt>
 <dd>
 
-<p>These are variables which have the same bareword name but a different sigil (<b>$</b>, <b>@</b>, or <b>%</b>) as another variable in the same scope. For example, this occurs if variables <b>$data</b> and <b>%data</b> share the same scope. This can also be confusing for the reasons mentioned above and can be avoided by renaming one of the variables.</p>
+<p>These are variables which have the same bareword name but a different sigil (<b>$</b>, <b>@</b>, or <b>%</b>) from another variable in the same scope. For example, this occurs if variables <b>$data</b> and <b>%data</b> share the same scope. This can also be confusing for the reasons mentioned above and can be avoided by renaming one of the variables.</p>
 
 </dd>
 <dt id="p:-package-crossing-variables"><b>p: package-crossing variables</b></dt>
@@ -5530,11 +5588,11 @@
 
 <p>The default is not to do any of these checks, and it can also be indicated with <b>-wvt=0</b>.</p>
 
-<p>To restrict the check to a specific set warnings, set the input <b>string</b> to be a space-separated or comma-separated list of the letters associated with the types of variables to be checked. For example:</p>
+<p>To restrict the check to a specific set of warnings, set the input <b>string</b> to be a space-separated or comma-separated list of the letters associated with the types of variables to be checked. For example:</p>
 
 <pre><code>   perltidy -wvt=&#39;s r&#39; somefile.pl</code></pre>
 
-<p>will process <i>somefile.pl</i> normally but issue a warning if either of the issues <b>s</b> or <b>r</b>, described above, are encountered.</p>
+<p>will process <i>somefile.pl</i> normally but issue a warning if either of the issues <b>s</b> or <b>r</b>, described above, is encountered.</p>
 
 <p>A companion flag, <b>--warn-variable-exclusion-list=string</b>, or <b>-wvxl=string</b>, can be used to skip warning checks for a list of variable names. A leading and/or trailing &#39;*&#39; may be placed on any of these variable names to allow a partial match.</p>
 
@@ -5576,15 +5634,15 @@
 
 <p>Thus, a value <b>N=1</b> will catch up to 1 error per set of related keys. A value <b>N=2</b> will catch up to two errors per set, but at the same time may produce more unwanted warnings.</p>
 
-<p>For the special case <b>N=1</b> some extra filtering is done to minimize unwanted warnings. For examples, unique keys in ALL CAPS are not reported for <b>N=1</b>.</p>
+<p>For the special case <b>N=1</b> some extra filtering is done to minimize unwanted warnings. For example, unique keys in ALL CAPS are not reported for <b>N=1</b>.</p>
 
 </dd>
 <dt id="Use---warn-unique-keys-to-warn-of-possible-misspelled-hash-keys"><b>Use --warn-unique-keys</b> to warn of possible misspelled hash keys</dt>
 <dd>
 
-<p>The parameter <b>--warn-unique-keys</b>, or <b>-wuk</b>, can be used to produce a warning of a possible misspelled hash key during normal processing. It works like the previous <b>-dump</b> version but writes to the standard error output if unique keys are found during normal formatting.</p>
+<p>The parameter <b>--warn-unique-keys</b>, or <b>-wuk</b>, can be used to produce a warning of a possible misspelled hash key during normal processing. It works like <b>--dump-unique-keys</b> but writes to the standard error output if unique keys are found during normal formatting.</p>
 
-<p>For some scripts, this will produce unwanted warnings for a few keys, even though the filter described above attempts to avoid this. A way to avoid warnings for specific keys is to list them somewhere in the program in a <b>qw</b> list. This will be seen during the key scan, and the then keys will not be considered unique.</p>
+<p>For some scripts, this will produce unwanted warnings for a few keys, even though the filter described above attempts to avoid this. A way to avoid warnings for specific keys is to list them somewhere in the program in a <b>qw</b> list. This will be seen during the key scan, and then the keys will not be considered unique.</p>
 
 </dd>
 <dt id="Use---dump-similar-keys-to-help-locate-misspelled-hash-keys"><b>Use --dump-similar-keys</b> to help locate misspelled hash keys</dt>
@@ -5606,15 +5664,15 @@
 <dt id="Use---warn-similar-keys-or--wsk-to-warn-of-hash-keys-which-are-similar-but-different"><b>Use --warn-similar-keys</b>, or <b>-wsk</b>, to warn of hash keys which are similar but different.</dt>
 <dd>
 
-<p>This is the like the <b>--dump-similar-keys</b> option but writes to the error output file during normal formatting.</p>
+<p>This is like the <b>--dump-similar-keys</b> option but writes to the error output file during normal formatting.</p>
 
 <p>In most cases, the warnings will be for perfectly valid hash keys. So this parameter is probably most useful for occasional debugging. See <a href="#Creating-a-new-abbreviation">&quot;Creating a new abbreviation&quot;</a> for a convenient way to include it in a <i>.perltidyrc</i>.</p>
 
 </dd>
-<dt id="Controls-for---dump-similar-keys-and---warn-similar-keys"><b>Controls for --dump-similar keys and --warn-similar-keys</b></dt>
+<dt id="Controls-for---dump-similar-keys-and---warn-similar-keys"><b>Controls for --dump-similar-keys and --warn-similar-keys</b></dt>
 <dd>
 
-<p>The default parameters which control the search for similar keys should be normally be adequate, but they can be modified if necessary. They are as follows:</p>
+<p>The default parameters which control the search for similar keys should normally be adequate, but they can be modified if necessary. They are as follows:</p>
 
 <dl>
 
@@ -5650,7 +5708,7 @@
 
 <p>So the default value <b>-skmd=1</b> will catch most common errors without producing excessive output, but for a more thorough check it can be increased to <b>n=2</b>.</p>
 
-<p>Values greater than 2 can produce a large amount output, so rather than use higher values, it might be better to dump all of the keys and examine them with the <b>--dump-hash-keys</b> parameter described below.</p>
+<p>Values greater than 2 can produce a large amount of output, so rather than use higher values, it might be better to dump all of the keys and examine them with the <b>--dump-hash-keys</b> parameter described below.</p>
 
 </dd>
 <dt id="similar-keys-minimum-length-n-or--skml-n-defines-a-minimum-hash-key-length"><b>--similar-keys-minimum-length=n</b>, or <b>-skml=n</b>, defines a minimum hash key length.</dt>
@@ -5701,9 +5759,9 @@
 <dt id="Use---want-call-parens-s-and---nowant-call-parens-s-to-warn-about-specific-missing-or-extra-call-parens"><b>Use --want-call-parens=s</b> and <b>--nowant-call-parens=s</b> to warn about specific missing or extra call parens</dt>
 <dd>
 
-<p>The parameter <b>--want-call-parens=s</b>, or <b>-wcp=s</b>, can be used to produce a warning message if call parens are missing from selected functions. Likewise, <b>--nowant-call-parens=s</b>, or <b>-nwcp=s</b>, can warn if call parens exist for selected functions. When either of these parameters are set, perltidy will report any discrepancies from the requested style in its error output.</p>
+<p>The parameter <b>--want-call-parens=s</b>, or <b>-wcp=s</b>, can be used to produce a warning message if call parens are missing from selected functions. Likewise, <b>--nowant-call-parens=s</b>, or <b>-nwcp=s</b>, can warn if call parens exist for selected functions. When either of these parameters is set, perltidy will report any discrepancies from the requested style in its error output.</p>
 
-<p>Before using either of these parameters, it may be helpful to first use <b>--dump-mixed-call-parens=s</b>, described in the previous section, to get an overview of the existing paren usage in a file.</p>
+<p>Before using either of these parameters, it may be helpful to first use <b>--dump-mixed-call-parens</b>, described in the previous section, to get an overview of the existing paren usage in a file.</p>
 
 <p>The string arguments <b>s</b> are space-separated lists of the names of the functions to be checked. The function names may be builtin keywords or user-defined subs. They may not include a package prefix or sigil. To illustrate,</p>
 
@@ -5718,13 +5776,15 @@
 
 <p>For builtin keywords which have both a block form and a trailing modifier form, such as <code>if</code>, only the trailing modifier form will be checked since parens are mandatory for the block form.</p>
 
-<p>The symbol <b>&amp;</b> may entered instead of a function name to mean all user-defined subs not explicitly listed. So the compact expression</p>
+<p>A call without arguments, like <code>shift;</code> or <code>return if $done;</code>, is not reported by <b>-wcp</b>, since it has no call args to put in parens.</p>
+
+<p>The symbol <b>&amp;</b> may be entered instead of a function name to mean all user-defined subs not explicitly listed. So the compact expression</p>
 
 <pre><code>   perltidy -wcp=&#39;&amp;&#39; somefile.pl</code></pre>
 
 <p>means that calls to all user-defined subs in the file being processed should have their call arguments enclosed in parens.</p>
 
-<p>A less strict check for parens can be requested by placing the symbol <b>+</b> after keyword or function name in the list following <b>-wcp</b>. This means that a warning should only be issued if that word is followed without parens around more than one comma-separated terms. For example,</p>
+<p>A less strict check for parens can be requested by placing the symbol <b>+</b> after a keyword or function name in the list following <b>-wcp</b>. This means that a warning should only be issued if that word is followed without parens around more than one comma-separated term. For example,</p>
 
 <pre><code>   perltidy -wcp=&#39;return+&#39;</code></pre>
 
@@ -5734,7 +5794,7 @@
   return $x;        # OK: 1 item, no parens needed
   return ($x, $y);  # OK: 2 items, need parens</code></pre>
 
-<p>Similarly, a less strict check for unwanted parens be requested by placing the symbol <b>+</b> after keyword or function name in the list following <b>-nwcp</b>. This means that a warning should only be issued if that word is followed by empty parens or parens around a single term.</p>
+<p>Similarly, a less strict check for unwanted parens can be requested by placing the symbol <b>+</b> after a keyword or function name in the list following <b>-nwcp</b>. This means that a warning should only be issued if that word is followed by empty parens or parens around a single term.</p>
 
 <p>These less restrictive warnings may be used together. For example, the following</p>
 
@@ -5756,7 +5816,7 @@
 <p>Otherwise, the <code>||</code> will operate on <code>$infile</code> rather than the return value of <code>open</code>.</p>
 
 </dd>
-<dt id="Use---dump-mismatched-args-or--dma-to-find-function-calls-with-args-not-matching-sub-declarations"><b>Use --dump-mismatched-args</b>, or <b>-dma</b> to find function calls with args not matching sub declarations</dt>
+<dt id="Use---dump-mismatched-args-or--dma-to-find-function-calls-with-args-not-matching-sub-declarations"><b>Use --dump-mismatched-args</b>, or <b>-dma</b>, to find function calls with args not matching sub declarations</dt>
 <dd>
 
 <p>The parameter <b>--dump-mismatched-args</b>, or <b>-dma</b>, causes perltidy to examine the definitions of subroutines in a file, and calls to those subs, and report certain differences. Like all <b>--dump</b> commands, it writes its report to standard output and exits immediately. For example</p>
@@ -5800,7 +5860,7 @@
 
 <p>In this case, the sub is expecting a total of three args (<code>$self</code>, <code>$v1</code>, and <code>$v2</code>) but only receives two (<code>$self</code> and <code>42</code>), so an undercount is reported. This is not necessarily an error because the sub may allow for this possibility, but it is worth checking.</p>
 
-<p>Although it is not possible to automatically determine which sub args are optional, if optional sub args are enclosed in an extra set of parentheses, perltidy will take this a signal that they are optional and not issue a warning. So if the above example is written as</p>
+<p>Although it is not possible to automatically determine which sub args are optional, if optional sub args are enclosed in an extra set of parentheses, perltidy will take this as a signal that they are optional and not issue a warning. So if the above example is written as</p>
 
 <pre><code>    sub gnab_gib {
         my $self = shift;
@@ -5812,10 +5872,11 @@
 
 <pre><code>    $self-&gt;gnab_gib(42);</code></pre>
 
-<p>For multiple default call args, place one set of parens around them all. Some examples:</p>
+<p>For multiple default call args, place one set of parens around them all, as the last item of the list. Only this last set of parens is recognized. Some examples:</p>
 
 <pre><code>    my ( ($v1) ) = @_;              # &lt;-- $v1 is optional
-    my ( $v1, ( $v2, $v3 ) ) = @_;  # &lt;-- $v2, $v3 are optional</code></pre>
+    my ( $v1, ( $v2, $v3 ) ) = @_;  # &lt;-- $v2, $v3 are optional
+    my ( $v1, ($v2), ($v3) ) = @_;  # &lt;-- only $v3 is optional</code></pre>
 
 </dd>
 <dt id="i:-indeterminate:-a-specific-number-of-expected-args-for-a-sub-could-not-be-determined-but-it-is-called-with-a-specific-number.-This-issue-is-reported-for-the---dump--option-but-not-the---warn--option"><b>i:</b> <b>indeterminate:</b> a specific number of expected args for a sub could not be determined, but it is called with a specific number. This issue is reported for the <b>--dump-</b> option but not the <b>--warn-</b> option.</dt>
@@ -5846,7 +5907,7 @@
 <dt id="Use---warn-mismatched-args-or--wma-to-produce-a-warning-for-function-calls-with-args-not-matching-sub-declarations"><b>Use --warn-mismatched-args</b>, or <b>-wma</b>, to produce a warning for function calls with args not matching sub declarations.</dt>
 <dd>
 
-<p>This is similar to the <b>-dump</b> parameter described above except that any mismatches are reported in the error file and otherwise formatting continues normally. The basic usage is</p>
+<p>This is similar to the <b>--dump-mismatched-args</b> parameter described above except that any mismatches are reported in the error file and otherwise formatting continues normally. The basic usage is</p>
 
 <pre><code>    perltidy -wma somefile.pl</code></pre>
 
@@ -5856,7 +5917,7 @@
 
 <li><p><b>--warn-mismatched-arg-types=s</b>, or <b>-wmat=s</b>, can be used to select specific tests, type <b>a</b> (arrow test) or <b>o</b> (overcounts) or <b>u</b> (undercounts). All checks may be requested with <b>-wmat=&#39;*&#39;</b> or <b>-wmat=1</b>. This is the default.</p>
 
-<p>To restrict the check to a specific warning type, set the string equal to the letter of that warning, any <b>a</b>, <b>o</b>, or <b>u</b>. For example</p>
+<p>To restrict the check to a specific warning type, set the string equal to the letter of that warning, one of <b>a</b>, <b>o</b>, or <b>u</b>. For example</p>
 
 <pre><code>   perltidy -wma -wmat=&#39;a o&#39; somefile.pl</code></pre>
 
@@ -5870,7 +5931,7 @@
 
 <p>The default value is <b>n=4</b>. This has been found to allow most programs to pass without warnings, but it should be reduced if possible for better error checking. The minimum possible value of <b>n</b> needed to avoid triggering an error for a program can be determined by running with <b>-wma -wmauc=0</b>. If there are undercount errors, a note at the bottom of the error output indicates the value of <b>n</b> required to avoid reporting them.</p>
 
-<p>As noted above for the parameter <b>--dump-mismatched-args</b>, if optional call args are enclosed in separate parentheses, then perltidy will recognize them as optional args and avoid needless warnings. If this method is used, then <b>-wmauc=0</b> should be used for maximal checking.</p>
+<p>As noted above for the parameter <b>--dump-mismatched-args</b>, if the optional args of a sub are enclosed together in an extra set of parentheses at the end of its list of args, then perltidy will recognize them as optional args and avoid needless warnings. If this method is used, then <b>-wmauc=0</b> should be used for maximal checking.</p>
 
 </li>
 <li><p><b>--warn-mismatched-arg-overcount-cutoff=n</b>, or <b>-wmaoc=n</b>, can be used to avoid <b>overcount</b> warnings when the expected number of args is less than <b>n</b>. The default value is <b>n=1</b>. This avoids warning messages for subroutines which are dummy placeholders for possible expansion.</p>
@@ -5961,7 +6022,7 @@
 <dt id="Use---warn-mismatched-returns-or--wmr-to-issue-warnings-when-the-number-of-requested-values-may-disagree-with-sub-return-statements"><b>Use --warn-mismatched-returns</b>, or <b>-wmr</b>, to issue warnings when the number of requested values may disagree with sub return statements</dt>
 <dd>
 
-<p>This is similar to the <b>-dump</b> parameter described above except that any mismatches are reported in the error file and otherwise formatting continues normally. The basic usage is</p>
+<p>This is similar to the <b>--dump-mismatched-returns</b> parameter described above except that any mismatches are reported in the error file and otherwise formatting continues normally. The basic usage is</p>
 
 <pre><code>    perltidy -wmr somefile.pl</code></pre>
 
@@ -5971,7 +6032,7 @@
 
 <li><p><b>--warn-mismatched-return-types=string</b>, or <b>-wmrt=string</b>, can be used to limit checks.</p>
 
-<p>To restrict the checking, set the string equal to the letter(s) of that warning, any <b>x</b>, <b>y</b>, <b>o</b>, <b>u</b>, or <b>s</b>. For example</p>
+<p>To restrict the checking, set the string equal to the letter(s) of those warnings, any of <b>x</b>, <b>y</b>, <b>o</b>, <b>u</b>, or <b>s</b>. For example</p>
 
 <pre><code>   perltidy -wmr -wmrt=&#39;x o s&#39; somefile.pl</code></pre>
 
@@ -5984,7 +6045,7 @@
 </ul>
 
 </dd>
-<dt id="Use---dump-nested-ternaries-or--dnt-to-dump-a-list-nested-ternaries"><b>Use --dump-nested-ternaries</b>, or <b>-dnt</b> to dump a list nested ternaries.</dt>
+<dt id="Use---dump-nested-ternaries-or--dnt-to-dump-a-list-of-nested-ternaries"><b>Use --dump-nested-ternaries</b>, or <b>-dnt</b>, to dump a list of nested ternaries.</dt>
 <dd>
 
 <p>Like other <b>-dump-</b> commands, this writes to the standard output and then exits immediately, without doing any formatting. A ternary statement has the form</p>
@@ -6005,7 +6066,7 @@
 <dt id="Use---warn-nested-ternaries-or--wnt-to-write-a-warning-when-a-nested-ternary-is-encountered"><b>Use --warn-nested-ternaries</b>, or <b>-wnt</b>, to write a warning when a nested ternary is encountered.</dt>
 <dd>
 
-<p>This is the same as the <b>-dump</b> parameter described above except that any nested ternaries are reported in the error file and formatting continues normally.</p>
+<p>This is the same as the <b>--dump-nested-ternaries</b> parameter described above except that any nested ternaries are reported in the error file and formatting continues normally.</p>
 
 <p>Additional comments on nested ternaries:</p>
 
@@ -6078,7 +6139,7 @@
 
 <ul>
 
-<li><p>If the list contains a bare word, like <code>fileparse</code> as above, and input file contains calls written both with and without module paths, such as <code>File::Basename::fileparse</code> and just <code>fileparse</code>, then all versions will be listed, but on separate output lines in the dump.</p>
+<li><p>If the list contains a bare word, like <code>fileparse</code> as above, and the input file contains calls written both with and without module paths, such as <code>File::Basename::fileparse</code> and just <code>fileparse</code>, then all versions will be listed, but on separate output lines in the dump.</p>
 
 </li>
 <li><p>If instead the input list had been expressed with a full module name path, such as <code>File::Basename::fileparse</code>, then only function calls exactly matching that full module path would be included in the output.</p>
@@ -6087,7 +6148,7 @@
 </ul>
 
 </dd>
-<dt id="Use---warn-keyword-list-s-or--wkl-s-to-warn-of-the-use-of-selected-keywords-or-functions"><b>Use --warn-keyword-list=s</b>, or <b>-wkl=s</b> to warn of the use of selected keywords or functions</dt>
+<dt id="Use---warn-keyword-list-s-or--wkl-s-to-warn-of-the-use-of-selected-keywords-or-functions"><b>Use --warn-keyword-list=s</b>, or <b>-wkl=s</b>, to warn of the use of selected keywords or functions</dt>
 <dd>
 
 <p>This parameter is the <b>--warn-</b> version of the previous <b>--dump-</b> parameters. It causes a warning to be issued if any of the builtin keywords or functions listed in the string <b>s</b> occur in a file. For example,</p>
@@ -6097,10 +6158,10 @@
 <p>will format <i>ifile</i> and issue a warning on the occurrences of the perl builtin keywords <code>goto</code>, <code>system</code>, and <code>qx</code>, or a function named <code>fileparse</code>.</p>
 
 </dd>
-<dt id="Use---warn-label-types-s-or--wlu-s-to-warn-of-selected-label-issues"><b>Use --warn-label-types=s</b>, or <b>-wlu=s</b> to warn of selected label issues</dt>
+<dt id="Use---warn-label-types-s-or--wlt-s-to-warn-of-selected-label-issues"><b>Use --warn-label-types=s</b>, or <b>-wlt=s</b>, to warn of selected label issues</dt>
 <dd>
 
-<p>The parameter <b>-wlu=s</b> provides some simple checks which can help screen for potential problems with statement labels.</p>
+<p>The parameter <b>-wlt=s</b> provides some simple checks which can help screen for potential problems with statement labels.</p>
 
 <p>Statement labels are very useful for controlling program flow, but their use also introduces a vulnerability which should be considered. This is because labels are global in scope, and when perl has an unresolved reference to a label it looks up the call stack for a match, even if it is in another module or file. If this is not intended it will not end well, especially if an unintended label is found. Such an event can be very difficult to debug, especially if it is triggered by a rare condition. This can happen for example with a simple spelling error.</p>
 
@@ -6200,7 +6261,7 @@
 <dt id="The--toc-or---html-table-of-contents-flag">The <b>-toc</b>, or <b>--html-table-of-contents</b> flag</dt>
 <dd>
 
-<p>By default, a table of contents to packages and subroutines will be written at the start of html output. Use <b>-ntoc</b> to prevent this. This might be useful, for example, for a pod document which contains a number of unrelated code snippets. This flag only influences the code table of contents; it has no effect on any table of contents produced by pod2html (see next item).</p>
+<p>By default, a table of contents to packages and subroutines will be written at the start of html output. Use <b>-ntoc</b> to prevent this. This might be useful, for example, for a pod document which contains a number of unrelated code snippets. When the pod is formatted with <b>Pod::Simple::XHTML</b>, which is the default (see <b>-pod</b> and <b>--use-pod-formatter</b> below), the index of the pod is written before the code table of contents, and <b>-ntoc</b> removes both of them. With <b>-frm</b>, both are written to the table of contents frame, whatever the setting of <b>-toc</b>.</p>
 
 </dd>
 <dt id="The--pod-or---pod2html-flag">The <b>-pod</b>, or <b>--pod2html</b> flag</dt>
@@ -6213,7 +6274,7 @@
 <li><p>Use <b>-npod</b>, or <b>--nopod2html</b>, if the pod documentation should not have special formatting. It will be displayed in italics (or whatever the stylesheet indicates), without special html markup. This is useful, for example, if pod is being used as an alternative way to write comments, or if it is confusing to have both code and documentation formatted in a single file.</p>
 
 </li>
-<li><p>Use <b>-pod</b>, or <b>--pod2html</b>, if the pod documentation should be formatted with a pod-to-html formatter. <b>This is the Default</b>. In this case, any code sections are formatted by perltidy, and the results then merged. The pod formatter which is used can be controlled with the parameter described in the next section.</p>
+<li><p>Use <b>-pod</b>, or <b>--pod2html</b>, if the pod documentation should be formatted with a pod-to-html formatter. <b>This is the default</b>. In this case, any code sections are formatted by perltidy, and the results then merged. The pod formatter which is used can be controlled with the parameter described in the next section.</p>
 
 <p>NOTE: Perltidy counts the number of <code>=cut</code> lines, and either moves the pod text to the top of the html file if there is one <code>=cut</code>, or leaves the pod text in its original order (interleaved with code) otherwise.</p>
 
@@ -6221,7 +6282,7 @@
 </ul>
 
 </dd>
-<dt id="Use---use-pod-formatter-s-or--upf-s-to-select-a-preferred-pod-formatter">Use <b>--use-pod-formatter=s</b>, or <b>-upf=s</b> to select a preferred pod formatter</dt>
+<dt id="Use---use-pod-formatter-s-or--upf-s-to-select-a-preferred-pod-formatter">Use <b>--use-pod-formatter=s</b>, or <b>-upf=s</b>, to select a preferred pod formatter</dt>
 <dd>
 
 <p>Perltidy will by default search for a pod formatter in the following order:</p>
@@ -6234,42 +6295,31 @@
 <li><p><b>Pod::Simple::HTML</b></p>
 
 </li>
-<li><p><b>Pod::Html</b></p>
-
-</li>
 </ul>
 
-<p>Older versions of perl should at least have <b>Pod::Html</b>, and newer versions will have all of them. The formatter which is actually selected when <b>-html</b> is used can be found by adding the <b>-log</b> parameter to create a <i>.LOG</i> file with this information.</p>
+<p>Both formatters are part of <b>Pod::Simple</b>, which is included with perl since version 5.10, with <b>Pod::Simple::XHTML</b> since version 5.10.1. Older versions of perl may need a newer <b>Pod::Simple</b> from CPAN. If neither formatter is available, the pod is written without special formatting, as with <b>-npod</b>. The formatter which is actually selected when <b>-html</b> is used can be found by adding the <b>-log</b> parameter to create a <i>.LOG</i> file with this information.</p>
 
-<p>The default is usually the best choice. But if a different formatter is available and preferred, it can be selected by setting <b>--use-pod-formatter=s</b>, where <b>s</b> is the name of one of the above three formatters. For example, if for some reason <b>Pod::Simple::HTML</b> is selected by default and not working correctly, the older formatter <b>Pod::Html</b> could be selected with</p>
+<p>The default is usually the best choice. But if the other formatter is preferred, it can be selected by setting <b>--use-pod-formatter=s</b>, where <b>s</b> is the name of one of the above two formatters. For example, if for some reason <b>Pod::Simple::XHTML</b> is selected by default and not working correctly, <b>Pod::Simple::HTML</b> could be selected with</p>
 
-<pre><code>  --use-pod-formatter=&#39;Pod::Html&#39;</code></pre>
+<pre><code>  --use-pod-formatter=&#39;Pod::Simple::HTML&#39;</code></pre>
 
-</dd>
-<dt id="Some-notes-on-the-Pod::Html-formatter"><b>Some notes on the Pod::Html formatter</b></dt>
-<dd>
+<p>The older <b>Pod::Html</b> formatter is no longer supported. If it is selected with <b>--use-pod-formatter=&#39;Pod::Html&#39;</b>, the default formatter is used instead, and a note is written in the <i>.LOG</i> file. The following parameters, which were only passed to <b>Pod::Html</b>, are still accepted for backwards compatibility, but they are ignored:</p>
 
-<p><b>Pod::Html</b> is the oldest pod formatter and is normally available on all installations. However it has some limitations and issues which make the <b>Pod::Simple</b> formatters preferable.</p>
-
-<p>One of the problems with <b>Pod::Html</b> is that perltidy must create a temporary file when <b>Pod::Html</b> is used; see <a href="#FILES">&quot;FILES&quot;</a>. Temporary files are not needed with either of the <b>Pod::Simple</b> formatters.</p>
-
-<p>Most of the flags accepted by the <code>pod2html</code> utility may be included in the perltidy command line, and they will be passed to <b>Pod::Html::pod2html</b>. In some cases, the flags have a prefix <code>pod</code> to emphasize that they are for the <code>pod2html</code>, and this prefix will be removed before they are passed to <code>pod2html</code>. The flags which have the additional <code>pod</code> prefix are:</p>
-
-<pre><code>   --[no]podheader --[no]podindex --[no]podrecurse --[no]podquiet
+<pre><code>   --cachedir=s --htmlroot=s --libpods=s --podpath=s --podroot=s
+   --[no]podheader --[no]podindex --[no]podrecurse --[no]podquiet
    --[no]podverbose --podflush --[no]podbacklink</code></pre>
 
-<p>The flags which are unchanged from their use in <code>pod2html</code> are:</p>
+</dd>
+<dt id="The---title-s-parameter">The <b>--title=s</b> parameter</dt>
+<dd>
 
-<pre><code>   --cachedir=s --htmlroot=s --libpods=s --title=s
-   --podpath=s --podroot=s</code></pre>
-
-<p>where &#39;s&#39; is an appropriate character string. Not all of these flags are available in older versions of <b>Pod::Html</b>. See your <b>Pod::Html</b> documentation for more information.</p>
+<p>By default, the title of the html page is the name of the input file. Use <b>--title=s</b> to give it the title <b>s</b> instead.</p>
 
 </dd>
 <dt id="The--frm-or---frames-flag">The <b>-frm</b>, or <b>--frames</b> flag</dt>
 <dd>
 
-<p>By default, a single html output file is produced. This can be changed with the <b>-frm</b> option, which creates a frame holding a table of contents in the left panel and the source code in the right side. This simplifies code browsing. Assume, for example, that the input file is <i>MyModule.pm</i>. Then, for default file extension choices, these three files will be created:</p>
+<p>By default, a single html output file is produced. This can be changed with the <b>-frm</b> option, which creates a frame holding a table of contents in the left panel and the source code in the right panel. This simplifies code browsing. Assume, for example, that the input file is <i>MyModule.pm</i>. Then, for default file extension choices, these three files will be created:</p>
 
 <pre><code> MyModule.pm.html      - the frame
  MyModule.pm.toc.html  - the table of contents
@@ -6293,7 +6343,7 @@
 <dt id="The--hent-or---html-entities-flag">The <b>-hent</b>, or <b>--html-entities</b> flag</dt>
 <dd>
 
-<p>This flag controls the use of Html::Entities for html formatting. By default, the module Html::Entities is used to encode special symbols. This may not be the right thing for some browser/language combinations. Use --nohtml-entities or -nhent to prevent this.</p>
+<p>This flag controls the use of HTML::Entities for html formatting. By default, the module HTML::Entities is used to encode special symbols. This may not be the right thing for some browser/language combinations. Use --nohtml-entities or -nhent to prevent this.</p>
 
 </dd>
 <dt id="Style-Sheets"><b>Style Sheets</b></dt>
@@ -6301,7 +6351,9 @@
 
 <p>Style sheets make it very convenient to control and adjust the appearance of html pages. The default behavior is to write a page of html with an embedded style sheet.</p>
 
-<p>An alternative to an embedded style sheet is to create a page with a link to an external style sheet. This is indicated with the <b>-css=filename</b>, where the external style sheet is <i>filename</i>. The external style sheet <i>filename</i> will be created if and only if it does not exist. This option is useful for controlling multiple pages from a single style sheet.</p>
+<p>An alternative to an embedded style sheet is to create a page with a link to an external style sheet. This is indicated with the <b>-css=filename</b>, where the external style sheet is <i>filename</i>. The external style sheet <i>filename</i> will be created if and only if it does not exist. This option is useful for controlling multiple pages from a single style sheet. A symbolic link counts as an existing file, even if its target does not exist.</p>
+
+<p>In a configuration file such as <i>.perltidyrc</i>, a <i>filename</i> containing a directory separator, <code>/</code> or <code>\</code>, is ignored, with a warning: a configuration file found in the current directory could otherwise make perltidy create a file anywhere.</p>
 
 <p>To cause perltidy to write a style sheet to standard output and exit, use the <b>-ss</b>, or <b>--stylesheet</b>, flag. This is useful if the style sheet could not be written for some reason, such as if the <b>-pre</b> flag was used. Thus, for example,</p>
 
@@ -6309,7 +6361,7 @@
 
 <p>will write a style sheet with the default properties to file <i>mystyle.css</i>.</p>
 
-<p>The use of style sheets is encouraged, but a web page without a style sheets can be created with the flag <b>-nss</b>. Use this option if you must to be sure that older browsers (roughly speaking, versions prior to 4.0 of Netscape Navigator and Internet Explorer) can display the syntax-coloring of the html files.</p>
+<p>The use of style sheets is encouraged, but a web page without a style sheet can be created with the flag <b>-nss</b>. Use this option if you must be sure that older browsers (roughly speaking, versions prior to 4.0 of Netscape Navigator and Internet Explorer) can display the syntax-coloring of the html files.</p>
 
 </dd>
 <dt id="Controlling-HTML-properties"><b>Controlling HTML properties</b></dt>
@@ -6317,7 +6369,7 @@
 
 <p>Note: It is usually more convenient to accept the default properties and then edit the stylesheet which is produced. However, this section shows how to control the properties with flags to perltidy.</p>
 
-<p>Syntax colors may be changed from their default values by flags of the either the long form, <b>-html-color-xxxxxx=n</b>, or more conveniently the short form, <b>-hcx=n</b>, where <b>xxxxxx</b> is one of the following words, and <b>x</b> is the corresponding abbreviation:</p>
+<p>Syntax colors may be changed from their default values by flags of either the long form, <b>-html-color-xxxxxx=n</b>, or more conveniently the short form, <b>-hcx=n</b>, where <b>xxxxxx</b> is one of the following words, and <b>x</b> is the corresponding abbreviation:</p>
 
 <pre><code>      Token Type             xxxxxx           x
       ----------             --------         --
@@ -6339,7 +6391,7 @@
       sub definition name    subroutine       m
       pod text               pod-text         pd</code></pre>
 
-<p>A default set of colors has been defined, but they may be changed by providing values to any of the following parameters, where <b>n</b> is either a 6 digit hex RGB color value or an ascii name for a color, such as &#39;red&#39;.</p>
+<p>A default set of colors has been defined, but they may be changed by providing values to any of the following parameters, where <b>n</b> is either a 6 digit hex RGB color value or an ASCII name for a color, such as &#39;red&#39;.</p>
 
 <p>To illustrate, the following command will produce an html file <i>somefile.pl.html</i> with &quot;aqua&quot; keywords:</p>
 
@@ -6349,7 +6401,7 @@
 
 <pre><code>        perltidy -html -hck=aqua somefile.pl</code></pre>
 
-<p>Perltidy merely writes any non-hex names that it sees in the html file. The following 16 color names are defined in the HTML 3.2 standard:</p>
+<p>Perltidy merely writes any non-hex names that it sees in the html file. Such a value must be a name made of letters only, a <code>#</code> followed by hex digits, such as <code>#0f0</code>, or a value in <code>rgb()</code>, <code>rgba()</code>, <code>hsl()</code> or <code>hsla()</code> notation, such as <code>rgb(0, 255, 0)</code>. Perltidy stops with an error otherwise, since another value could change the html page. The following 16 color names are defined in the HTML 3.2 standard:</p>
 
 <pre><code>        black   =&gt; 000000,
         silver  =&gt; c0c0c0,
@@ -6435,9 +6487,11 @@
 
 <h2 id="Specifying-File-Extensions">Specifying File Extensions</h2>
 
-<p>Several parameters allow default file extensions to be overridden. For example, a backup file extension may be specified with <b>-bext=ext</b>, where <b>ext</b> is some new extension. In order to provides the user some flexibility, the following convention is used in all cases to decide if a leading &#39;.&#39; should be used. If the extension <code>ext</code> begins with <code>A-Z</code>, <code>a-z</code>, or <code>0-9</code>, then it will be appended to the filename with an intermediate &#39;.&#39; (or perhaps a &#39;_&#39; on VMS systems). Otherwise, it will be appended directly.</p>
+<p>Several parameters allow default file extensions to be overridden. For example, a backup file extension may be specified with <b>-bext=ext</b>, where <b>ext</b> is some new extension. In order to provide the user some flexibility, the following convention is used in all cases to decide if a leading &#39;.&#39; should be used. If the extension <code>ext</code> begins with <code>A-Z</code>, <code>a-z</code>, or <code>0-9</code>, then it will be appended to the filename with an intermediate &#39;.&#39; (or perhaps a &#39;_&#39; on VMS systems). Otherwise, it will be appended directly.</p>
 
-<p>For example, suppose the file is <i>somefile.pl</i>. For <code>-bext=old</code>, a &#39;.&#39; is added to give <i>somefile.pl.old</i>. For <code>-bext=.old</code>, no additional &#39;.&#39; is added, so again the backup file is <i>somefile.pl.old</i>. For <code>-bext=~</code>, then no dot is added, and the backup file will be <i>somefile.pl~</i> .</p>
+<p>For example, suppose the file is <i>somefile.pl</i>. For <code>-bext=old</code>, a &#39;.&#39; is added to give <i>somefile.pl.old</i>. For <code>-bext=.old</code>, no additional &#39;.&#39; is added, so again the backup file is <i>somefile.pl.old</i>. For <code>-bext=~</code>, no dot is added, and the backup file will be <i>somefile.pl~</i> .</p>
+
+<p>In a configuration file such as <i>.perltidyrc</i>, an extension containing a directory separator, <code>/</code> or <code>\</code>, is ignored, with a warning: a configuration file found in the current directory could otherwise make perltidy write to another directory. A <code>/</code> in <b>-bext</b> is not a directory separator, as it only asks to delete the backup.</p>
 
 <h1 id="SWITCHES-WHICH-MAY-BE-NEGATED">SWITCHES WHICH MAY BE NEGATED</h1>
 
@@ -6462,9 +6516,9 @@
  pvl    q      qwaf   sac    sbc    sbl    scbb   schb   scp    scsb
  sct    se     sfp    sfs    skp    sob    sobb   sohb   sop    sosb
  sot    ssc    st     sts    t      tac    tbc    toc    tp     tqw
- trp    ts     tsc    tso    vbc    vc     vco    viu    vmll   vsc
- vsn    vwe    w      wcsfl  wfc    wia    wma    wme    wmr    wn
- wnt    wsk    wucc   wuk    x      xbt    xci    xlp    xs</code></pre>
+ trp    ts     tsc    tso    vbc    vc     vco    viu    vmll   vpig
+ vsc    vsn    vwe    w      wcsfl  wfc    wia    wma    wme    wmr
+ wn     wnt    wsk    wucc   wuk    x      xbt    xci    xlp    xs</code></pre>
 
 <p>Equivalently, the prefix &#39;no&#39; or &#39;no-&#39; on the corresponding long names may be used.</p>
 
@@ -6494,14 +6548,6 @@
 
 <dl>
 
-<dt id="Temporary-files"><b>Temporary files</b></dt>
-<dd>
-
-<p>Under the <b>-html</b> option with the default <b>--pod2html</b> flag, and if <b>Pod::Html</b> is selected as the pod formatter, a temporary file is required to pass text to and from <code>Pod::Html</code>. A randomly-named temporary file is created with <code>File::Temp::tempfile</code> for this purpose. This file is removed after the data transfer.</p>
-
-<p>A temporary file is not normally needed for perl versions 5.10 and later unless <b>Pod::Html</b> is specifically requested with the <b>--use-pod-formatter</b> parameter.</p>
-
-</dd>
 <dt id="Special-files-when-standard-input-is-used"><b>Special files when standard input is used</b></dt>
 <dd>
 
@@ -6514,7 +6560,7 @@
 <p>The following file extensions are used by perltidy, and files with these extensions may be overwritten or deleted: <i>.ERR</i>, <i>.LOG</i>, <i>.TEE</i>, and/or <i>.tdy</i>, <i>.html</i>, and <i>.bak</i>, depending on the run type and settings.</p>
 
 </dd>
-<dt id="Files-extensions-limitations"><b>Files extensions limitations</b></dt>
+<dt id="File-extension-limitations"><b>File extension limitations</b></dt>
 <dd>
 
 <p>Perltidy does not operate on files for which the run could produce a file with a duplicated file extension. These extensions include <i>.LOG</i>, <i>.ERR</i>, <i>.TEE</i>, and perhaps <i>.tdy</i> and <i>.bak</i>, depending on the run type. The purpose of this rule is to prevent generating confusing filenames such as <i>somefile.tdy.tdy.tdy</i>.</p>
@@ -6526,7 +6572,7 @@
 
 <p>An exit value of 0, 1, or 2 is returned by perltidy to indicate the status of the result.</p>
 
-<p>A exit value of 0 indicates that perltidy ran to completion with no error messages.</p>
+<p>An exit value of 0 indicates that perltidy ran to completion with no error messages.</p>
 
 <p>A non-zero exit value indicates some kind of problem was detected.</p>
 
@@ -6544,7 +6590,7 @@
 
 <h1 id="VERSION">VERSION</h1>
 
-<p>This man page documents perltidy version 20260826</p>
+<p>This man page documents perltidy version 20260826.04</p>
 
 <h1 id="BUG-REPORTS">BUG REPORTS</h1>
 

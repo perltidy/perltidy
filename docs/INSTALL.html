@@ -34,7 +34,7 @@ of perltidy before installing the latest version.  These are:</p>
 version of perltidy to use Makefile.PL for installation was 20020225, so
 if your previous installation is older than this, it is best to remove
 it, because the installation path may now be different.  There were up
-to 3 files these older installations: the script <code>perltidy</code> and
+to 3 files in these older installations: the script <code>perltidy</code> and
 possibly two man pages, <code>perltidy.1</code> and <code>perl2web.1</code>.  If you saved
 your Makefile, you can probably use <code>make uninstall</code>.  Otherwise, you
 can use a <code>locate</code> or <code>find</code> command to find and remove these files.</p></li>
@@ -43,7 +43,7 @@ can use a <code>locate</code> or <code>find</code> command to find and remove th
 <p>If you switch from one installation method to another, the paths to the
 components of perltidy may change, so it is probably best to remove the older
 version before installing the new version.  If your older installation method
-had an uninstall option (such as with RPM's and debian packages), use it.
+had an uninstall option (such as with RPMs and Debian packages), use it.
 Otherwise, you can locate and remove the older files by hand.  There are two
 key files: <code>Tidy.pm</code> and <code>perltidy</code>.  In addition, there may be one or two
 man pages, something like <code>Perl::Tidy.3pm</code> and <code>perltidy.1p</code>.  You can use a
@@ -101,7 +101,7 @@ fully functional.  Try it out on a handy perl script, for example</p>
 <li><p>After Installation</p>
 
 <p>After installation by either method, verify that the installation worked
-and that the correct new version is being by entering:</p>
+and that the correct new version is being used by entering:</p>
 
 <pre><code>perltidy -v
 </code></pre>
@@ -186,7 +186,7 @@ somewhere in your home directory.  Then issue the command</p>
 
 <p>This installs perltidy and the man page perltidy.1. </p>
 
-<p>5. Test the installation using</p>
+<p>4. Test the installation using</p>
 
 <pre><code>perltidy -h
 </code></pre>
@@ -265,7 +265,7 @@ use wildcard filenames if you place them in quotes.  For example</p>
 <ul>
 <li><p>Links to VMS Utilities and Documentation</p>
 
-<p>To install perltidy you will need the following utilities Perl, of
+<p>To install perltidy you will need the following utilities: Perl, of
 course, source with VMS goodies available from
 http://www.sidhe.org/vmsperl or binary available from the Compaq OpenVMS
 freeware CD.  To unpack the source either gunzip and vmstar available
@@ -291,32 +291,37 @@ $ vmstar perl-tidy-yyyymmdd.tar
 </code></pre></li>
 <li><p>Build and install perltidy under VMS:</p>
 
-<pre><code>$ set default [.perl-tidy-yyymmdd]
-$ perl perltidy.pl
+<pre><code>$ set default [.perl-tidy-yyyymmdd]
+$ perl Makefile.PL
 $ mmk
 $ mmk test
 $ mmk install
 </code></pre></li>
 <li><p>Using Perltidy under VMS</p>
 
-<p>Create a symbol. This should be put in a logon script, eg sylogin.com</p>
+<p>Create a symbol. This should be put in a logon script, e.g. sylogin.com</p>
 
 <pre><code>$ perltidy == "perl perl_root:[utils]perltidy."
 </code></pre>
 
 <p>Default parameters can be placed in a <code>perltidyrc</code> file.  Perltidy
-looks for one in the following places and uses the first found if the
-logical <code>PERLTIDY</code> is a file and the file exists then that is used if the
-logical <code>PERLTIDY</code> is a directory then look for a <code>.perltidyrc</code> file in the
-directory look for a <code>.perltidyrc</code> file in the user's home directory</p>
+looks for one in the following places and uses the first found:</p>
 
-<p>To see where the search is done and which <code>.perltidyrc</code> is used type</p>
+<ul>
+<li>if the logical <code>PERLTIDY</code> is a file and the file exists, then that is
+used;</li>
+<li>if the logical <code>PERLTIDY</code> is a directory, then look for a <code>.perltidyrc</code>
+file in the directory;</li>
+<li>look for a <code>.perltidyrc</code> file in the user's home directory.</li>
+</ul>
+
+<p>To see where the search is done and which <code>.perltidyrc</code> is used, type</p>
 
 <pre><code>$ perltidy -dpro
 </code></pre>
 
 <p>A system <code>PERLTIDY</code> logical can be defined pointing to a file with a
-minimal configuration,  and users can defined their own logical to use a
+minimal configuration,  and users can define their own logical to use a
 personal <code>.perltidyrc</code> file.</p>
 
 <pre><code>$ define /system perltidy perl_root:[utils]perltidy.rc
@@ -326,8 +331,8 @@ personal <code>.perltidyrc</code> file.</p>
 <p>If you have one of the magic incantations at the start of perl scripts,
 so that they can be invoked as a .com file, then you will need to use
 the <strong>-x</strong> parameter which causes perltidy to skip all lines until it
-finds a hash bang line eg <code>#!perl -w</code>.  Since it is such a common
-option this is probably a good thing to put in a <code>.perltidyrc</code> file.</p></li>
+finds a hash bang line, e.g. <code>#!perl -w</code>.  Since it is such a common
+option, this is probably a good thing to put in a <code>.perltidyrc</code> file.</p></li>
 <li><p>VMS File Extensions</p>
 
 <p>VMS file extensions will use an underscore character instead of a dot, 
@@ -336,9 +341,9 @@ when necessary, to create a valid filename.  So </p>
 <pre><code>  perltidy myfile.pl
 </code></pre>
 
-<p>will generate the output file <code>myfile.pl_tdy</code> instead of
+<p><p>will generate the output file <code>myfile.pl_tdy</code> instead of
 <code>myfile.pl.tdy</code>, and so on. </p></li>
-</ul>
+</ul></p>
 
 <h1>Troubleshooting / Other Operating Systems</h1>
 
@@ -368,14 +373,6 @@ interest, please let us know.</p>
 
 <p>You do not need a configuration file, but you may eventually want to
 create one to save typing; the tutorial and man page discuss this.</p>
-
-<h1>SYSTEM TEMPORARY FILES</h1>
-
-<p>Perltidy needs to create a system temporary file when it invokes
-Pod::Html to format pod text under the -html option.  For Unix systems,
-this will normally be a file in /tmp, and for other systems, it will be
-a file in the current working directory named <code>perltidy.TMP</code>.  This file
-will be removed when the run finishes.</p>
 
 <h1>DOCUMENTATION</h1>
 
@@ -407,8 +404,8 @@ pod2text perltidy &gt;perltidy.txt
 pod2html perltidy &gt;perltidy.html
 
 cd lib/Perl
-pod2text Tidy.pm &gt;Tidy.txt
-pod2html Tidy.pm &gt;Tidy.html
+pod2text Tidy.pod &gt;Tidy.txt
+pod2html Tidy.pod &gt;Tidy.html
 </code></pre>
 
 <p>After installation, the installation directory of files may be deleted. </p>
@@ -427,4 +424,4 @@ on freshmeat.net.</p>
 
 <p>A list of current bugs and issues can be found at the CPAN site <a href="https://rt.cpan.org/Public/Dist/Display.html?Name=Perl-Tidy">https://rt.cpan.org/Public/Dist/Display.html?Name=Perl-Tidy</a></p>
 
-<p>To report a new bug or problem, use the link on this page .  </p>
+<p>To report a new bug or problem, use the link on this page.</p>

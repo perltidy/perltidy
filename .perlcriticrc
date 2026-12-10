@@ -115,6 +115,9 @@ max_characters=250
 [Variables::ProhibitPackageVars]
 add_packages = Config
 
+# My version of perlcritic seems to have a bug with this test
+[-RegularExpressions::ProhibitCaptureWithoutTest]
+
 #---------------------------------------------------
 # Policies to be skipped or adjusted for severity=2:
 #---------------------------------------------------

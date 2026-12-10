@@ -1,5 +1,98 @@
 # Perltidy Change Log
 
+## 2026 08 26.04
+
+   - Some problems with configuration files have been fixed: parameters
+     following the definition of an abbreviation were added to it, values
+     ending in '}' were rejected, and a search with '.../' could loop
+     forever at the root directory.  See git #222, #228.
+
+   - Fixed issue git #241: using -pro=filename together with -npro is now
+     an error, rather than silently ignoring the profile.
+
+   - The parameter --tabs, or -t, now turns off --outdent-labels, or -ola,
+     instead of being ignored with a warning.  See git #250.
+
+   - Fixed issue git #226: the --timeout-in-seconds check is now skipped
+     if perltidy detects that the alarm is in use by a calling program.
+
+   - Several security issues have been fixed.  A crafted file name given
+     together with '-', for standard input, could run a shell command.
+     Output files whose names perltidy makes, such as .tdy, .bak or .ERR,
+     could be written through a symbolic link or a hard link, and -b could
+     write to an input file which had been replaced.  A .perltidyrc file
+     could choose where the output is written: the parameters --outfile
+     and --output-path, and file extensions or -css with a directory
+     separator, are now ignored with a warning in a configuration file.
+
+   - Some problems with file names have been fixed: '-' again reads
+     standard input, -o and -b now recognize a file given under two names,
+     -opath now refuses two input files with the same base name, only '*',
+     '?' and '[...]' are special in the wildcards expanded by perltidy, and
+     file names are now escaped in the pages written by -html -frm.  See
+     git #218, #220, #221.
+
+   - Some problems with calls to Perl::Tidy::perltidy() have been fixed:
+     STDOUT keeps its layers and stays open, the cached options follow
+     changes of directory and profile, and the caller's values of $/, $\
+     and $, are ignored.  See git #224, #225, #240.
+
+   - Fixed issue git #230: changes of line endings and of the final newline
+     are now seen by --assert-tidy and -b, and input files are now read in
+     binary mode, so that CRLF line endings are seen on Windows.  Also,
+     files with CR line endings keep their final empty lines (git #252).
+
+   - UTF-8 input is now decoded strictly, so that a file with invalid UTF-8
+     is no longer altered.  See git #261.
+
+   - Fixed some rare cases where formatting could change the meaning of
+     the code or break it: the version in 'use Module VERSION LIST', -dia
+     and -aia after dereference blocks, a sign after a filehandle with
+     -wrs=m, hash keys like '-e', postfix slices like '$r->@[0,1]', line
+     directives like '#line 100 "f.pl"' with -dbc or when outdented, and
+     trailing spaces in quotes with -io.  See git #244, #248, #249, #262,
+     #263, #264, #270, #273, #274.
+
+   - Fixed issue git #231, where formatting could stop before reaching a
+     stable state, even with --converge.  Several other instabilities have
+     been fixed, with -sts, -olbs=2, -mbl=0, -dbc, -blao, -dp and
+     --heredoc-convert-to.  See git #237, #257, #265.
+
+   - Fixed issue git #229, where a script starting with a label in the
+     first column could be indented one level too deep.
+
+   - A signature after sub attributes is now formatted as a signature (see
+     git #239), and messages now give the line numbers of the file with
+     --line-range-tidy (see git #277).
+
+   - Some problems with -html have been fixed: lines continuing a quote had
+     doubled indentation, the code index was lost when the pod had none,
+     and color parameters are now checked.  See git #243, #245, #256, #259.
+
+   - Some incorrect warnings from --want-call-parens, --warn-variable-types,
+     --warn-mismatched-args and --warn-mismatched-returns have been fixed.
+     See git #242, #275, #276, #278.
+
+   - Perltidy now starts about 0.1 s faster, and very long chains of ternary
+     operators are formatted much faster.  See git #246, #247, #271.
+
+   - Additional checks have been added to help catch syntax errors.
+
+   - Many corrections have been made to the documentation.  See git #227,
+     git #253.
+
+   - The Pod::Html formatter is no longer used for the pod under -html; it
+     needed a temporary file and a cache directory. The pod is formatted with
+     Pod::Simple::XHTML, included with perl since version 5.10.1, or else with
+     Pod::Simple::HTML, included since version 5.10.
+     With --use-pod-formatter='Pod::Html', the default formatter is now used,
+     and a note is written in the log file. The parameters which were only
+     passed to Pod::Html (--cachedir, --htmlroot, --libpods, --podpath,
+     --podroot, --[no]podheader, --[no]podindex, --[no]podrecurse,
+     --[no]podquiet, --[no]podverbose, --podflush and --[no]podbacklink)
+     are still accepted for backwards compatibility, but they are ignored.
+     See git #254.
+
 ## 2026 08 26.03
 
    - A new option --signature-paren-inner-tightness=n, -spit=n
@@ -65,17 +158,6 @@
      With --converge the deletion of a comma is delayed, so -btct=1 still opens
      this container. But with --converge, -btct=m can now give a different
      result for a list which is too long to fit on one line.
-
-   - The Pod::Html formatter is no longer used for the pod under -html; it
-     needed a temporary file and a cache directory.  The pod is formatted
-     with Pod::Simple::XHTML, included with perl since version 5.10.1, or
-     else with Pod::Simple::HTML, included since version 5.10.  With
-     --use-pod-formatter='Pod::Html', the default formatter is now used, and
-     a note is written in the log file.  The parameters which were only
-     passed to Pod::Html (--cachedir, --htmlroot, --libpods, --podpath,
-     --podroot, --[no]podheader, --[no]podindex, --[no]podrecurse,
-     --[no]podquiet, --[no]podverbose, --podflush and --[no]podbacklink)
-     are still accepted for backwards compatibility, but they are ignored.
 
 ## 2026 08 26
 

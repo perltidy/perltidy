@@ -49,7 +49,7 @@
 
 <h1 id="Perltidy-Style-Key">Perltidy Style Key</h1>
 
-<p>When perltidy was first developed, the main parameter choices were the number of indentation spaces and if the user liked cuddled else&#39;s. As the number of users has grown so has the number of parameters. Now there are so many that it can be difficult for a new user to find a good initial set. This document is one attempt to help with this problem, and some other suggestions are given at the end.</p>
+<p>When perltidy was first developed, the main parameter choices were the number of indentation spaces and whether the user liked cuddled elses. As the number of users has grown so has the number of parameters. Now there are so many that it can be difficult for a new user to find a good initial set. This document is one attempt to help with this problem, and some other suggestions are given at the end.</p>
 
 <p>Use this document to methodically find a starting set of perltidy parameters to approximate your style. We will be working on just one aspect of formatting at a time. Just read each question and select the best answer. Enter your parameters in a file named <i>.perltidyrc</i> (examples are listed at the end). Then move it to one of the places where perltidy will find it. You can run perltidy with the parameter <b>-dpro</b> to see where these places are for your system.</p>
 
@@ -57,7 +57,7 @@
 
 <p>Before you begin, experiment using just <code>perltidy filename.pl</code> on some of your files. From the results (which you will find in files with a <i>.tdy</i> extension), you will get a sense of what formatting changes, if any, you&#39;d like to make. If the default formatting is acceptable, you do not need a <i>.perltidyrc</i> file.</p>
 
-<p>The default is based on the recommendations in the <a href="https://perldoc.perl.org/perlstyle">Perl style guide</a>. It is worth noting that, although many variations are possible with the available parameters, this style has some significant advantages when small sections of code are sent to perltidy from within an editor. The reason is that perltidy can usually format a small container spanning multiple lines of code provided that the parens, braces and brackets are balanced. For the default style, the number of lines required to make a balanced selection of code is generally less than for other styles. For example, if a cuddled style is used, then an entire <code>if-elsif-</code> chain must be selected for formatting rather than an individual <code>elsif</code> block. This can be tedious and time consuming.</p>
+<p>The default is based on the recommendations in the <a href="https://perldoc.perl.org/perlstyle">Perl style guide</a>. It is worth noting that, although many variations are possible with the available parameters, this style has some significant advantages when small sections of code are sent to perltidy from within an editor. The reason is that perltidy can usually format a small container spanning multiple lines of code provided that the parens, braces and brackets are balanced. For the default style, the number of lines required to make a balanced selection of code is generally less than for other styles. For example, if a cuddled style is used, then an entire <code>if-elsif-</code> chain must be selected for formatting rather than an individual <code>elsif</code> block. This can be tedious and time-consuming.</p>
 
 <h2 id="Use-as-Filter">Use as Filter?</h2>
 
@@ -225,7 +225,7 @@
       { $headers = 0;
       }</code></pre>
 
-<p>If you do not prefer this more compressed form, go to <a href="#Opening-Sub-Braces">&quot;Opening Sub Braces&quot;</a>.</p>
+<p>If you do not prefer this more compressed form, skip ahead to <a href="#Closing-Block-Brace-Indentation">&quot;Closing Block Brace Indentation&quot;</a>.</p>
 
 <p>Otherwise use parameter <b>-bbvt=n</b>, where n=1 or n=2. To decide, look at this snippet:</p>
 
@@ -289,7 +289,7 @@
 
 <p>In this default indentation scheme, a simple formula is used to find the indentation of every line. Notice how the first &#39;undef&#39; is indented 4 spaces (one level) to the right, and how &#39;PrintError&#39; is indented 4 more spaces (one more level) to the right.</p>
 
-<p>The alternate is to let the location of the opening paren (or square bracket, or curly brace) define the indentation, like this:</p>
+<p>The alternative is to let the location of the opening paren (or square bracket, or curly brace) define the indentation, like this:</p>
 
 <pre><code>    $dbh = DBI-&gt;connect(
                          undef, undef, undef,
@@ -299,13 +299,13 @@
                          }
     );</code></pre>
 
-<p>The first scheme is completely robust. The second scheme often looks a little nicer, but be aware that deeply nested structures it can be spoiled if the line length limit is exceeded. Also, if there are comments or blank lines within a complex structure perltidy will temporarily fall back on the default indentation scheme. You may want to try both on large sections of code to see which works best.</p>
+<p>The first scheme is completely robust. The second scheme often looks a little nicer, but be aware that in deeply nested structures it can be spoiled if the line length limit is exceeded. Also, if there are comments or blank lines within a complex structure perltidy will temporarily fall back on the default indentation scheme. You may want to try both on large sections of code to see which works best.</p>
 
 <p>Also note that a disadvantage of this second scheme is that small changes in code, such as a change in the length of a sub name, can cause changes in many lines of code. For example, if we decide to change the name <code>connect</code> to <code>connect_to_destination</code>, then all of the call args would have to move right by 15 spaces. This can produce a lot of lines of differences when changes are committed.</p>
 
 <p>If you prefer the first (default) scheme, no parameter is needed.</p>
 
-<p>If you prefer the latter scheme, use <b>--line-up-parentheses</b>, or <b>-lp</b>. There is an alternative version of this option named <b>--extended-line-up-parentheses</b>, or <b>-xlp</b> which can also be used. For simplicity, the name <b>-lp</b> will refer to either of these options in the following text.</p>
+<p>If you prefer the latter scheme, use <b>--line-up-parentheses</b>, or <b>-lp</b>. There is an alternative version of this option named <b>--extended-line-up-parentheses</b>, or <b>-xlp</b>, which can also be used. For simplicity, the name <b>-lp</b> will refer to either of these options in the following text.</p>
 
 <h2 id="Welding">Welding</h2>
 
@@ -328,9 +328,9 @@
         always_quote =&gt; 1,
     } );</code></pre>
 
-<p>The name of the parameter comes from the idea that the two opening and two closing tokens have been &#39;welded&#39; together to act as a single unit. The indentation spaces of the contents has also been reduced by one level.</p>
+<p>The name of the parameter comes from the idea that the two opening and two closing tokens have been &#39;welded&#39; together to act as a single unit. The indentation spaces of the contents have also been reduced by one level.</p>
 
-<p>This is a nice transformation because it is symmetric at the opening and closing, and leaves a sort of &#39;sandwich&#39; structure 0which is still quite readable.</p>
+<p>This is a nice transformation because it is symmetric at the opening and closing, and leaves a sort of &#39;sandwich&#39; structure which is still quite readable.</p>
 
 <p>Some parameters available for asymmetric compressions, at just the opening or closing of complex structures, are described in the next sections.</p>
 
@@ -396,7 +396,7 @@
 
 <p>You have several options for dealing with the terminal closing tokens of non-blocks. In the following examples, a closing parenthesis is shown, but these parameters apply to closing square brackets and non-block curly braces as well.</p>
 
-<p>The default behavior for parenthesized relatively large lists is to place the closing paren on a separate new line. The flag <b>-cti=n</b> controls the amount of indentation of such a closing paren.</p>
+<p>The default behavior for relatively large parenthesized lists is to place the closing paren on a separate new line. The flag <b>-cti=n</b> controls the amount of indentation of such a closing paren.</p>
 
 <p>The default, <b>-cti=0</b>, for a line beginning with a closing paren, is to use the indentation defined by the next (lower) indentation level. This works well for the default indentation scheme:</p>
 
@@ -422,7 +422,7 @@
                        &#39;Jul&#39;, &#39;Aug&#39;, &#39;Sep&#39;, &#39;Oct&#39;, &#39;Nov&#39;, &#39;Dec&#39;
                      );</code></pre>
 
-<p>Another alternative, <b>-cti=3</b>, indents a line with leading closing paren one full indentation level:</p>
+<p>Another alternative, <b>-cti=3</b>, indents a line with a leading closing paren one full indentation level:</p>
 
 <pre><code>    # perltidy -lp -cti=3
     @month_of_year = (
@@ -514,9 +514,9 @@
 
 <p>use <b>-sct</b>.</p>
 
-<p>The <b>-sct</b> flag is somewhat similar to the <b>-vtc</b> flags, and in some cases it can give a similar result. The difference is that the <b>-vtc</b> flags try to avoid lines with leading opening tokens by &quot;hiding&quot; them at the end of a previous line, whereas the <b>-sct</b> flag merely tries to reduce the number of lines with isolated closing tokens by stacking multiple closing tokens together, but it does not try to hide them.</p>
+<p>The <b>-sct</b> flag is somewhat similar to the <b>-vtc</b> flags, and in some cases it can give a similar result. The difference is that the <b>-vtc</b> flags try to avoid lines with leading closing tokens by &quot;hiding&quot; them at the end of a previous line, whereas the <b>-sct</b> flag merely tries to reduce the number of lines with isolated closing tokens by stacking multiple closing tokens together, but it does not try to hide them.</p>
 
-<p>The manual shows how all of these vertical tightness controls may be applied independently to each type of non-block opening and opening token.</p>
+<p>The manual shows how all of these vertical tightness controls may be applied independently to each type of non-block opening and closing token.</p>
 
 <p>Also, note that <b>--weld-nested-containers</b>, or <b>-wn</b>, mentioned previously, operates like the combination of <b>-sot</b> and <b>-sct</b> and also reduces the indentation level of the contents.</p>
 
@@ -552,7 +552,7 @@
 
 <h2 id="Spaces-between-function-names-and-opening-parens">Spaces between function names and opening parens</h2>
 
-<p>The default is not to place a space after a function call:</p>
+<p>The default is not to place a space between a function name and its opening paren:</p>
 
 <pre><code>  myfunc( $a, $b, $c );    # default</code></pre>
 
@@ -699,7 +699,7 @@
 
 <h2 id="Additional-Information">Additional Information</h2>
 
-<p>For further information see the perltidy documentation at <a href="http://perltidy.sourceforge.net">Sourceforge</a> or at <a href="https://metacpan.org/pod/distribution/Perl-Tidy/bin/perltidy">metacpan</a>. or at <a href="https://perltidy.github.io/perltidy/">GitHub</a></p>
+<p>For further information see the perltidy documentation at <a href="http://perltidy.sourceforge.net">Sourceforge</a> or at <a href="https://metacpan.org/pod/distribution/Perl-Tidy/bin/perltidy">metacpan</a> or at <a href="https://perltidy.github.io/perltidy/">GitHub</a></p>
 
 <p>The source code is maintained at <a href="https://github.com/perltidy/perltidy">GitHub</a>.</p>
 
