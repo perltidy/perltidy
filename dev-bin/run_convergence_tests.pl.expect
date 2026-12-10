@@ -10141,6 +10141,25 @@ sub t032 (
     $a // "z";
 }
 
+==> b1622 <==
+    %Alphabets = (
+        'rna' => [
+                qw(A C G U R Y M K S W H B V D X N)],
+        'protein' => [
+                     qw(A R N D C Q E G H I L K M F
+                             P S T W X Y V B Z *)
+        ]
+    );
+
+    %Alphabets = (
+        'rna' => [
+                qw(A C G U R Y M K S W H B V D X N)],
+        'protein' => [
+                     qw(A R N D C Q E G H I L K M F
+                             P S T W X Y V B Z *)
+        ]
+    );
+
 ==> b163 <==
 # State 1
 Readonly::Scalar

@@ -29670,6 +29670,29 @@ EOM
                         $collapsed_len += 2;
                     }
 
+                    # Fix for b1622: add 1 to length for a tight simple shear
+                    # such as the following two lines:
+                    #           $K_o
+                    #            |                                  $K_terminal
+                    #   'rna' => [                                   |
+                    #             qw(A C G U R Y M K S W H B V D X N)],
+                    #                                                |
+                    #                                               $KK
+
+                    # The idea is to reproduce the length that would be found
+                    # if the lines were combined, by adding 1 for the '['.
+                    if (   $iline - $iline_o == 1
+                        && $KK == $K_o + 2
+                        && $K_terminal == $KK + 1
+                        && $rLL->[$K_terminal]->[_TOKEN_] eq ',' )
+                    {
+                        my $K_om = $self->K_previous_nonblank($K_o);
+                        if ( defined($K_om) && $rLL->[$K_om]->[_TYPE_] eq '=>' )
+                        {
+                            $collapsed_len += 1;
+                        }
+                    }
+
                     $rcollapsed_length_by_seqno->{$seqno} = $collapsed_len;
 
                     # Restart scanning the lower level prong

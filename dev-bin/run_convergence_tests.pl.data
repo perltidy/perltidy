@@ -15243,6 +15243,29 @@ sub t032 ($ = do { $z++; 222 }) { $a // "z" }
 --opening-brace-on-new-line
 --keep-old-breakpoints-before='t'
 
+==> b1622.in <==
+    %Alphabets = (
+        'rna' => [
+                qw(A C G U R Y M K S W H B V D X N)],
+        'protein' => [
+                     qw(A R N D C Q E G H I L K M F
+                             P S T W X Y V B Z *)
+        ]
+    );
+
+    %Alphabets = (
+      'rna' => [qw(A C G U R Y M K S W H B V D X N)],
+      'protein' => [
+                     qw(A R N D C Q E G H I L K M F
+                             P S T W X Y V B Z *)
+      ]
+    );
+
+==> b1622.par <==
+--maximum-line-length=53
+--continuation-indentation=8
+--extended-line-up-parentheses
+
 ==> b163.in <==
 # State 1
 Readonly::Scalar
