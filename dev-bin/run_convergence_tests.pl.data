@@ -15234,6 +15234,40 @@ array_accessor_curried_2 =>
 --break-before-square-bracket-and-indent=1
 --square-bracket-vertical-tightness=1
 
+==> b1619.in <==
+      if (
+            Win32::ODBC::ConfigDSN (
+                                           ODBC_REMOVE_DSN,
+                                           $DriverType,
+                                           "DSN=$DSN"
+            )
+            )
+      {
+            print "\tSuccessful!\n";
+      }
+
+      if (win32::odbc::configdsn ( odbc_remove_dsn,
+                                   $drivertype,
+                                   "dsn=$dsn"
+      ))
+      {
+            print "\tsuccessful!\n";
+      }
+
+
+==> b1619.par <==
+--maximum-line-length=47
+--indent-columns=6
+--continuation-indentation=6
+--weld-nested-containers
+--variable-maximum-line-length
+--extended-continuation-indentation
+--paren-vertical-tightness=1
+--extended-line-up-parentheses
+--space-function-paren
+--maximum-fields-per-table='f(1'
+--keyword-paren-inner-tightness=2
+
 ==> b1620.in <==
 sub t032 ($ = do { $z++; 222 }) { $a // "z" }
 

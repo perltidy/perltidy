@@ -10128,6 +10128,24 @@ array_accessor_curried_2 =>
 };
 
 
+==> b1619 <==
+      if (Win32::ODBC::ConfigDSN ( ODBC_REMOVE_DSN,
+                                   $DriverType,
+                                   "DSN=$DSN"
+      ))
+      {
+            print "\tSuccessful!\n";
+      }
+
+      if (win32::odbc::configdsn ( odbc_remove_dsn,
+                                   $drivertype,
+                                   "dsn=$dsn"
+      ))
+      {
+            print "\tsuccessful!\n";
+      }
+
+
 ==> b1620 <==
 sub t032 (
     $

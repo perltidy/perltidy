@@ -27051,33 +27051,7 @@ EOM
         # (fixes cases b746 b748 b749 b750 b752 b753 b754 b755 b756 b758 b759)
         if ( !$do_not_weld_rule ) {
 
-            # Measure to a little beyond the inner opening token if it is
-            # followed by a bare word, which may have unusual line break rules.
-
-            # NOTE: Originally this was OLD RULE 6: do not weld to a container
-            # which is followed on the same line by an unknown bareword token.
-            # This can cause blinkers (cases b626, b611).  But OK to weld one
-            # line welds to fix cases b1057 b1064.  For generality, OLD RULE 6
-            # has been merged into RULE 3 here to also fix cases b1078 b1091.
-
             my $K_for_length = $Kinner_opening;
-            my $Knext_io     = $self->K_next_nonblank($Kinner_opening);
-            next unless ( defined($Knext_io) );    # shouldn't happen
-            my $type_io_next = $rLL->[$Knext_io]->[_TYPE_];
-
-            # Note1: may need to eventually also include other types here,
-            # such as 'Z' and 'Y':   if ($type_io_next =~ /^[ZYw]$/) {
-            # Note2: added test for same line for case b1617
-            if (   $type_io_next eq 'w'
-                && $rLL->[$Knext_io]->[_LINE_INDEX_] == $iline_io )
-            {
-                my $Knext_io2 = $self->K_next_nonblank($Knext_io);
-                next unless ( defined($Knext_io2) );
-                my $type_io_next2 = $rLL->[$Knext_io2]->[_TYPE_];
-                if ( !$type_ok_after_bareword{$type_io_next2} ) {
-                    $K_for_length = $Knext_io2;
-                }
-            }
 
             # Use a tolerance for welds over multiple lines to avoid blinkers.
             # We can use zero tolerance if it looks like we are working on an
