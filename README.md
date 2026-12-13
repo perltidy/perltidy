@@ -1,7 +1,3 @@
-# Build Status
-
-+ [![Github Actions Build Status](https://github.com/perltidy/perltidy/actions/workflows/perltest.yml/badge.svg)](https://github.com/perltidy/perltidy/actions)
-
 # Welcome to Perltidy
 
 Perltidy is a tool to indent and reformat scripts written in Perl.
