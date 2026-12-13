@@ -15337,6 +15337,23 @@ sub t032 ($ = do { $z++; 222 }) { $a // "z" }
 --continuation-indentation=8
 --extended-line-up-parentheses
 
+==> b1623.in <==
+$w->insert(
+     items => [
+      qw(Tra lala tri rubla hop hey lala ley comin down the judgement day)],
+);
+$w->insert(
+     items => [
+          qw(Tra lala tri rubla hop hey lala ley comin down the judgement day)
+     ],
+);
+
+==> b1623.par <==
+--maximum-line-length=76
+--indent-columns=5
+--extended-line-up-parentheses
+--square-bracket-tightness=2
+
 ==> b163.in <==
 # State 1
 Readonly::Scalar

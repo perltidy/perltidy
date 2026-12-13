@@ -10199,6 +10199,16 @@ sub t032 (
         ]
     );
 
+==> b1623 <==
+$w->insert(
+     items => [
+      qw(Tra lala tri rubla hop hey lala ley comin down the judgement day)],
+);
+$w->insert(
+     items => [
+      qw(Tra lala tri rubla hop hey lala ley comin down the judgement day)],
+);
+
 ==> b163 <==
 # State 1
 Readonly::Scalar
