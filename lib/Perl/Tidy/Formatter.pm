@@ -36865,10 +36865,19 @@ EOM
               # each one as in the second example.  However, it
               # sometimes makes things worse to check for this because
               # it prevents multiple recombinations.  So this is not done.
-              || ( $ibeg_3 >= 0
+              || (
+                   $ibeg_3 >= 0
                 && $is_ternary{ $types_to_go[$ibeg_3] }
+
                 && $nesting_depth_to_go[$ibeg_3] ==
-                $nesting_depth_to_go[$ibeg_2] );
+                $nesting_depth_to_go[$ibeg_2]
+
+                # check for issue b1621, where ci>>i and -naws caused an
+                # instability involving a preceding '=' break going on and off.
+                && (   $rOpts_add_whitespace
+                    || $rOpts_continuation_indentation <=
+                    $rOpts_indent_columns )
+              );
 
             # Combine a trailing && term with an || term: fix for
             # c060 This is rare but can happen.

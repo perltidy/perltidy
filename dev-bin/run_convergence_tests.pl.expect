@@ -10159,6 +10159,27 @@ sub t032 (
     $a // "z";
 }
 
+==> b1621 <==
+    $str=defined$desc
+              &&length$desc
+              ?"[$desc]"
+              :'[Generic exception]';
+
+    $str=defined$desc
+              &&length$desc
+              ?"[$desc]"
+              :'[Generic exception]';
+
+==> b1621a <==
+    $str=defined$desc
+              &&length$desc
+              ?"[$desc]"
+              :'[Generic exception]';
+    $str=defined$desc
+              &&length$desc
+              ?"[$desc]"
+              :'[Generic exception]';
+
 ==> b1622 <==
     %Alphabets = (
         'rna' => [

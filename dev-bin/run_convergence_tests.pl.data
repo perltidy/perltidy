@@ -15277,6 +15277,43 @@ sub t032 ($ = do { $z++; 222 }) { $a // "z" }
 --opening-brace-on-new-line
 --keep-old-breakpoints-before='t'
 
+==> b1621.in <==
+    $str=defined$desc&&length$desc
+              ?"[$desc]"
+              :'[Generic exception]';
+
+    $str
+              =defined$desc
+              &&length$desc
+              ?"[$desc]"
+              :'[Generic exception]';
+
+==> b1621.par <==
+--maximum-line-length=35
+--indent-columns=2
+--continuation-indentation=10
+--variable-maximum-line-length
+--noadd-whitespace
+--want-break-before='=' ##--break-before-all-operators
+--nobreak-at-old-ternary-breakpoints
+
+==> b1621a.in <==
+    $str=defined$desc&&length$desc
+              ?"[$desc]"
+              :'[Generic exception]';
+    $str=
+              defined$desc
+              &&length$desc
+              ?"[$desc]"
+              :'[Generic exception]';
+
+==> b1621a.par <==
+--maximum-line-length=38
+--indent-columns=2
+--continuation-indentation=10
+--noadd-whitespace
+--nobreak-at-old-ternary-breakpoints
+
 ==> b1622.in <==
     %Alphabets = (
         'rna' => [
