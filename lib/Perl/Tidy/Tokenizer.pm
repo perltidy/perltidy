@@ -4305,7 +4305,7 @@ EOM
             # We will mark it type 't' (a sigil) (c649), but only within the
             # parens of a 'match' or 'case': elsewhere it is a binary '^', as
             # in 'print $x ^$y', where a term is expected after '$x' because
-            # it might be a filehandle.
+            # it might be a filehandle. See PR git #238.
             if ( $next_tok eq '$' && !$use_feature{'nocase_match'} ) {
                 foreach my $depth ( reverse( 1 .. $paren_depth ) ) {
                     my $paren_type = $rparen_type->[$depth];

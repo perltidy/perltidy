@@ -350,6 +350,7 @@ sub duplicate_stdout {
     # Return a new handle on the file descriptor of STDOUT, or undef if
     # STDOUT has no file descriptor (closed, tied or in memory).  STDOUT is
     # flushed first so that what the caller wrote comes out before.
+    # See PR git #235.
     my $fh = eval {
         my $fileno = fileno(STDOUT);
         return if ( !defined($fileno) || $fileno < 0 );
@@ -483,6 +484,7 @@ sub open_input_again {
     }
     my @file_stat = stat($fh);
     if ( !same_file( \@file_stat, $rinput_file_stat ) ) {
+        ## Note: test-backup-replaced.t looks for this exact text:
         Die(
 "'$input_file' was replaced by another file while being formatted; not modified\n"
         );
@@ -1103,6 +1105,7 @@ sub perltidy {
     # Only the IO slot is replaced, so that the glob keeps its name: perl
     # versions before 5.18 look up the handle by name in a method call on
     # a copy of the glob, as in 'my $fh = *STDOUT; $fh->print(...)'.
+    # See PR git #235.
     my $stdout_dup = duplicate_stdout();
     local *STDOUT = $stdout_dup ? *{$stdout_dup}{IO} : *STDOUT;
 
@@ -1558,6 +1561,7 @@ EOM
 
         @Arg_files = @updated_files;
         if ( !@Arg_files ) {
+            ## Note: test-file-glob.t looks for this exact text:
             Die("no matching input files found\n");
         }
     }
@@ -1575,7 +1579,7 @@ EOM
     #     perltidy -b myfile.pl myfile.pl
     # the backup version of the original would be lost.  With -b, the same
     # file given under another name, such as './myfile.pl', or through a
-    # link, is also a duplicate (see sub file_identity).
+    # link, is also a duplicate (see sub file_identity). See PR git #221.
     if ( @Arg_files > 1 ) {
         my %seen = ();
         @Arg_files = grep {
@@ -1588,12 +1592,14 @@ EOM
     # files, so two input files with the same base name in different
     # directories would have the same output files.  Stop before writing
     # anything rather than silently overwrite the first results.
+    # See PR git #221.
     if ( defined( $rOpts->{'output-path'} ) && @Arg_files > 1 ) {
         my %input_with_base_name;
         foreach my $input_file (@Arg_files) {
             next if ( ref($input_file) || $input_file eq '-' );
             my ( $base, $path_uu ) = fileparse($input_file);
             if ( my $other = $input_with_base_name{$base} ) {
+                ## Note: test-duplicate-files.t looks for this exact text:
                 Die(<<EOM);
 Input files '$other' and '$input_file' would have the same output files
 in the -opath directory; please format them separately
@@ -2314,6 +2320,7 @@ sub get_decoded_string_buffer {
         if ( $decoder && ref($decoder) ) {
             $encoding_in = $decoder->name;
             if ( $encoding_in ne 'UTF-8' && $encoding_in ne 'utf8' ) {
+                ## Note: test-guess-log.t looks for this exact text:
                 $encoding_log_message .= <<EOM;
 Guessed encoding '$encoding_in' is not utf8; no encoding will be used
 EOM
@@ -2325,6 +2332,7 @@ EOM
                 # fail on any error.  Otherwise, invalid bytes would silently
                 # become U+FFFD, and characters which cannot be written back
                 # in UTF-8, like surrogates, would be written as '\x{D800}'.
+                # See PR git #261.
                 my $buf;
                 if (
                     !eval {
@@ -2529,7 +2537,7 @@ sub set_line_separator {
     # The line ending converted to "\n" for processing, so that the output
     # can be compared with the input as read (git #230): "\n" if nothing was
     # converted, or undef if the input as read cannot be restored, as with
-    # mixed line endings.
+    # mixed line endings.  # See PR git #236.
     my $input_line_ending = "\n";
 
     # Limit the search to a reasonable number of characters, in case we
@@ -2590,7 +2598,7 @@ sub set_line_separator {
                         # then make the change, which keeps the empty lines
                         # at the end and a missing final line ending; the
                         # input as read can be restored unless it also ends
-                        # with a LF
+                        # with a LF. See PR git #252.
                         $input_line_ending =
                           ${$rinput_string} =~ /$LF/ ? undef : $CR;
                         $rinput_string = \$buf;
@@ -2875,8 +2883,8 @@ EOM
 
             $output_name = $output_file;
 
-            # do not overwrite input file with -o, even under another name,
-            # such as './myfile.pl', or through a link
+            # Do not overwrite input file with -o, even under another name,
+            # such as './myfile.pl', or through a link. See PR git #221.
             if (
                 @input_file_stat
                 && (
@@ -2887,6 +2895,7 @@ EOM
                 )
               )
             {
+                ## Note: test-duplicate-files.t looks for this exact text:
                 Die("Use 'perltidy -b $input_file' to modify in-place\n");
             }
         }
@@ -3368,6 +3377,7 @@ sub convert_line_endings {
     #   $line_separator = the line ending to use instead
     # Return:
     #   ref to a new string with the requested line endings
+    # See PR git #236.
     my @lines = split /^/, ${$rstring};
     foreach my $line (@lines) {
 
@@ -4065,7 +4075,7 @@ sub fileglob_to_re {
     # - '*' matches any string, and '?' any single character;
     # - '[...]' is a character class, negated by a leading '!' or '^';
     # - every other character, including '{', '}' and an unmatched '[',
-    #   matches itself.
+    #   matches itself. See PR git #220.
     my $re = EMPTY_STRING;
     while (
         $glob =~ m{\G(?:
@@ -5172,7 +5182,7 @@ q(wbb=% + - * / x != == >= <= =~ !~ < > | & = **= += *= &= <<= &&= -= /= |= >>= 
 # modification time.  (A profile created where none was found is only seen
 # by a new process.)
 # And since the options hash is modified by the caller, each call returns a
-# copy of it (git #224).
+# copy of it (git #224).  See also PR git #234.
 
 my %process_command_line_cache;
 
@@ -5180,6 +5190,7 @@ sub process_command_line {
 
     # Use Getopt::Long to scan the command line for input parameters.
     # This is the outer sub which handles memoization
+    # See PR git #234.
 
     my @q = @_;
     my (
@@ -5223,6 +5234,7 @@ sub profile_signature {
 
     # Return the size and modification time of the profile file used, as a
     # string, or an empty string if there is none
+    # See PR git #234.
     return EMPTY_STRING if ( !defined($config_file) || ref($config_file) );
     my @file_stat = stat($config_file);
     return @file_stat
@@ -5276,6 +5288,7 @@ sub _process_command_line {
         # The defaults are full option names, so skip the search for
         # abbreviations, in which Getopt::Long sorts all option names for
         # each argument.  This was most of the time to set the defaults.
+        # See PR git #246.
         my $glc_abbrev = Getopt::Long::Configure('no_auto_abbrev');
         my $ok         = GetOptions( \%Opts, @{$roption_string} );
         Getopt::Long::Configure($glc_abbrev);
@@ -5549,6 +5562,7 @@ EOM
                 {
                     if ( defined( $Opts{$cmd} ) ) {
                         delete $Opts{$cmd};
+                        ## Note: test-profile-output.t looks for this exact text:
                         Warn("ignoring --$cmd in config file: $config_file\n");
                     }
                 }
@@ -5574,6 +5588,7 @@ EOM
                     }
                     if ( $extension =~ m{[/\\]} ) {
                         delete $Opts{$cmd};
+                        ## Note: test-profile-output.t looks for this exact text:
                         Warn(
 "ignoring --$cmd with a directory separator in config file: $config_file\n"
                         );
@@ -5586,6 +5601,7 @@ EOM
                 my $css = $Opts{'html-linked-style-sheet'};
                 if ( defined($css) && $css =~ m{[/\\]} ) {
                     delete $Opts{'html-linked-style-sheet'};
+                    ## Note: test-profile-output.t looks for this exact text:
                     Warn(
 "ignoring --html-linked-style-sheet with a directory separator in config file: $config_file\n"
                     );
@@ -6165,7 +6181,7 @@ sub real_path_or_undef {
     # Return the real path of directory $dir, or undef if it cannot be
     # resolved, for example because it does not exist.  Cwd::realpath then
     # returns undef on most systems, but before perl 5.28, it died where it
-    # is Cwd::fast_abs_path, as on Windows.
+    # is Cwd::fast_abs_path, as on Windows. See PR git #222.
     my $path = eval { Cwd::realpath($dir) };
     return $path;
 } ## end sub real_path_or_undef

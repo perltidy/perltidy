@@ -3861,6 +3861,7 @@ sub check_tabs {
       )
     {
         if ( $rOpts->{$opt} ) {
+            ## Note: test-tabs-labels.t looks for this exact text:
             Warn(<<EOM);
 Conflict: -t (tabs) cannot be used with '--$opt'; ignoring -t; see -et.
 EOM
@@ -5692,6 +5693,7 @@ sub set_whitespace_flags {
                 # A paren after sub attributes starts the signature.  After
                 # an attribute without arguments, the space must remain, or
                 # the paren would become the arguments of the attribute.
+                # See PR git #239.
                 elsif ( ( $last_type eq 'w' || $last_type eq 'q' )
                     && $last_type_before_words eq 'A' )
                 {
@@ -6015,6 +6017,7 @@ sub is_number_in_use_list {
     # 'use Foo 1.2,3' or 'use Foo 1+2'.  Perl only takes the number as the
     # module version if a space, ';', '{' or '}' follows it, so adding a
     # space or a line break after this number would change the meaning.
+    # See PR git #262.
     my $type = $rLL->[$K]->[_TYPE_];
     return if ( $type ne 'n' && $type ne 'v' );
     my $Kn = $K + 1;
@@ -6415,6 +6418,7 @@ EOM
           # takes a number as a version if a space, ';', '{' or '}' follows
           # it, so that 'use Foo 1.2-setup' would be a subtraction.  This
           # also keeps a needless space in rare code like 'foo 1 + 2'.
+          # See PR git #244.
           || ( $typel eq 'n' || $typel eq 'v' ) && $typell eq 'w'
 
           # cases of a space before a bareword...
@@ -7410,6 +7414,7 @@ EOM
 
             # Do not break a postfix slice like '$r->@[0,1]' after the sigil
             # (a break before '{' is already prevented by the 'i' rules)
+            # See PR git #263.
             if (   $type eq 'i'
                 && $next_nonblank_token eq '['
                 && $last_nonblank_type eq '->'
@@ -9428,7 +9433,7 @@ EOM
 
         # Likewise for block comments, so that a deleted comment does not
         # end a statement which continues after it.  The -io option keeps
-        # its own route, through sub process_line_of_CODE.
+        # its own route, through sub process_line_of_CODE. See PR git #267.
         $self->delete_block_comments()
           if ( $rOpts_delete_block_comments && !$rOpts_indent_only );
     }
@@ -13408,6 +13413,7 @@ sub is_line_directive {
     #   as '# line 42 "new_filename.plx"', which sets the line number and
     #   file name of the next line.  It must start in the first column.
     # Reference: perlsyn, near end, section Plain Old Comments (Not!)
+    # See also PR git #248.
     return $line =~ m{^\#   \s*
                       line \s+ (\d+)   \s*
                       (?:\s("?)([^"]+)\2)? \s*
@@ -14982,6 +14988,7 @@ EOM
         # Task:
         #   Update the counts of the constants used in this subscript or
         #   block and in any following subscripts, like "$var[A]->{B}[C]"
+        # See PR git #275.
 
         my $length = length( ${$rtext} );
         while ( $pos < $length ) {
@@ -17050,6 +17057,7 @@ sub scan_call_parens {
             # Skip if no call args, like '{defined}', 'shift;', 'shift || 1',
             # 'defined ? 1 : 0' or 'shift or die'.  The tokenizer has typed
             # a sign starting an arg as unary ('m' or 'p'), as in 'defined -$x'
+            # See PR git #276.
             my $type_Kn = $rLL->[$Kn]->[_TYPE_];
             if (   $is_closing_token{$token_Kn}
                 || $type_Kn eq ';'
@@ -17385,7 +17393,7 @@ sub interbracket_arrow_check {
             # A '$' sigil, or '$$', starts a dereference block, as in
             # '${$aref}[1]' (type 't', or 'Z' after 'print').  An arrow
             # after this block would change the meaning, but arrows can
-            # follow the next container.
+            # follow the next container.  See PR git #264.
             if ( $type_m ne 'i' && $token_m =~ /^\$+$/ ) {
                 $is_scalar_deref_block{$seqno} = 1;
             }
@@ -19826,6 +19834,7 @@ sub add_phantom_semicolon {
     # unmask_phantom_token.  It is:
     #   a phantom semicolon for one_line_block option = 0 or 1
     #   a real semicolon    for one_line_block option = 2
+    # See git #231 cases 2 and 5, PR git #265.
     my $tok = EMPTY_STRING;
     if ( $rOpts_one_line_block_semicolons == 2 ) {
         $tok = $want_left_space{';'} == WS_NO ? ';' : SPACE . ';';
@@ -21544,7 +21553,7 @@ sub count_list_elements {
                         #   return (caller)[ 1, 2 ];
                         #   return ( $v[0], $v[1] )[1];
                         # But '$code->(1)[0]' is not a slice, so look at the
-                        # token before the paren.
+                        # token before the paren. See PR git #278.
                         if (
                             $is_token_before_list_slice{$token_last}
                             || (   $is_return_list
@@ -21749,7 +21758,7 @@ sub count_list_elements {
 
         # count the words of a qw list, like 'qw(a b)', as items; give up if
         # it continues on other lines because it is then made of several
-        # tokens
+        # tokens. See PR git #278.
         elsif ( $type eq 'q' ) {
             if ( $token !~ /^qw\s*(\W)(.*)(\W)\z/s ) { return }
             my ( $opening, $words, $closing ) = ( $1, $2, $3 );
@@ -24553,7 +24562,7 @@ sub check_indented_here_docs {
 
         # Update the length of each converted here-doc token and the
         # cumulative lengths of the following tokens, so that line lengths
-        # are correct when line breaks are chosen.
+        # are correct when line breaks are chosen.  See PR git #237.
         return if ( !@length_changes );
         my %change_by_K = map { $_->[0] => $_->[1] } @length_changes;
         my $K_first     = min( keys %change_by_K );
@@ -30468,6 +30477,7 @@ sub process_all_lines {
                 # With -mbl=0, the blank line will not be written, so it must
                 # not end the current batch either.  Otherwise it would leave
                 # a line break which the next run would remove.
+                # See git #231 case 3, PR git #266.
                 if ( $kgb_keep == 1
                     && !$rOpts_maximum_consecutive_blank_lines )
                 {
@@ -32009,6 +32019,7 @@ EOM
             # in which leading space of a terminal quote was removed.
             # Likewise, the trailing space of a line ending in a quote belongs
             # to the quote, so only the newline is removed then.
+            # See PR git #249.
             if ( $line_of_tokens->{_ending_in_quote} ) {
                 $line =~ s/\n\z//;
             }
@@ -34187,6 +34198,7 @@ EOM
         # Turn a phantom semicolon at the end of the batch, which was added
         # by sub add_phantom_semicolon, into a real one before choosing the
         # line breaks: it will end a line, so its length must count.
+        # See git #269.
         if (   $rOpts_add_semicolons
             && $max_index_to_go > 0
             && !$token_lengths_to_go[$imax]
@@ -34426,7 +34438,7 @@ EOM
 
                 # The blank lines would separate a hanging side comment from
                 # this side comment, so that the next run would see a block
-                # comment instead
+                # comment instead. See git #268.
                 my $ix_line    = $rLL->[ $K_to_go[$imax] ]->[_LINE_INDEX_];
                 my $rline_next = $self->[_rlines_]->[ $ix_line + 1 ];
                 $before_hanging_side_comment =
@@ -35142,6 +35154,7 @@ EOM
         # Do this before both loops: in a long chain of ternaries, the
         # first loop would otherwise visit every '?' and ':' between i1 and
         # i2 at each call, which made formatting time cubic in its length.
+        # See git #271.
         #-----------------------------------------------------
         return if ( $i2 - $i1 > 200 );
 
@@ -40576,6 +40589,7 @@ sub find_token_starting_list {
         # previous loop: for ( my $j = $im1 ; $j >= 0 ; $j-- ) {
         # Note: 'foreach my $j ( reverse( 0 .. $iprev_nb ) )' would build the
         # whole list at each call, which is slow for a long list of calls.
+        # See git #271.
         my $j = $iprev_nb + 1;
         while ( --$j >= 0 ) {
             if ( $is_key_type{ $types_to_go[$j] } ) {

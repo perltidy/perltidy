@@ -825,6 +825,7 @@ sub check_RGB {
     # Anything else is written as is in the style sheet or in html
     # attributes, so it must be a color name or another CSS color value:
     # a quote, '<' or '}' could otherwise change the page.
+    # See PR git #245.
     my ( $color, $key ) = @_;
     if ( $color =~ /^[0-9a-fA-F]{6}\z/ ) { return "#$color" }
     if (
@@ -837,6 +838,7 @@ sub check_RGB {
     {
         return $color;
     }
+    ## Note: test-html-colors.t looks for this exact text:
     Perl::Tidy::Die(<<EOM);
 --$key='$color' is not a color: expecting 6 hex digits, such as 00ff00,
 or a color name, such as green
@@ -1665,7 +1667,7 @@ sub write_line {
 
         # The tokenizer removes the leading whitespace of a line, so put it
         # back; but not if the line continues a quote, whose first token
-        # keeps that whitespace.
+        # keeps that whitespace. See PR git #243.
         if (  !$line_of_tokens->{_starting_in_quote}
             && $input_line =~ /(^\s*)/ )
         {
