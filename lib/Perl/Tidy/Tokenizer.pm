@@ -6003,8 +6003,15 @@ EOM
         #--------------------------
         # Trim leading whitespace ?
         #--------------------------
-        # Use untrimmed line if we are continuing in a type 'Q' quote
-        if ( $in_quote && $quote_type eq 'Q' ) {
+        # Use untrimmed line if we are continuing in a type 'Q' quote, or in
+        # the arguments of an attribute, which are given as is to its handler
+        # although they are a quote of type 'q', like qw lists
+        if (
+            $in_quote
+            && (   $quote_type eq 'Q'
+                || $self->[_in_attribute_list_] )
+          )
+        {
             $line_of_tokens->{_starting_in_quote} = 1;
             $input_line = $untrimmed_input_line;
             chomp $input_line;
@@ -6198,10 +6205,15 @@ EOM
         ( $rtokens, $rtoken_map, $rtoken_type ) = pre_tokenize($input_line);
 
         # Verify that all leading whitespace has been trimmed
-        # except for quotes of type 'Q' (c273).
-        if (   @{$rtokens}
+        # except for quotes of type 'Q' (c273) and attribute arguments.
+        if (
+               @{$rtokens}
             && $rtoken_type->[0] eq 'b'
-            && !( $in_quote && $quote_type eq 'Q' ) )
+            && !(
+                $in_quote && ( $quote_type eq 'Q'
+                    || $self->[_in_attribute_list_] )
+            )
+          )
         {
 
             # Shouldn't happen if calling sub did trim operation correctly.
