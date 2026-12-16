@@ -17820,6 +17820,12 @@ my @wucc_error_list;
 
 my $cumulative_length;
 
+# The kind of the last token of type 'q' seen, and of a 'q' quote which
+# continues from the previous line, if any: 'qw' for a qw quote, or 'A'
+# for the arguments of an attribute
+my $q_kind_last;
+my $q_kind_continued;
+
 # Variables holding the current line info
 my $Ktoken_vars;
 my $Kfirst_old;
@@ -17928,6 +17934,9 @@ sub initialize_respace_tokens_closure {
     $rline_numbers_of_target_labels = $self->[_rline_numbers_of_target_labels_];
     $rspecial_line_type_count       = $self->[_rspecial_line_type_count_];
     $rkeyword_count                 = $self->[_rkeyword_count_];
+
+    $q_kind_last      = EMPTY_STRING;
+    $q_kind_continued = EMPTY_STRING;
 
     $last_nonblank_code_type       = ';';
     $last_nonblank_code_token      = ';';
@@ -18196,6 +18205,12 @@ sub respace_tokens {
 
         # The inner loop is in a separate sub for clarity
         $self->respace_tokens_inner_loop( $Kfirst, $Klast, $input_line_number );
+
+        $q_kind_continued =
+          (      $line_of_tokens->{_ending_in_quote}
+              && $rLL->[$Klast]->[_TYPE_] eq 'q' )
+          ? $q_kind_last
+          : EMPTY_STRING;
 
         if ( $line_of_tokens->{_ending_in_quote} ) {
             my $seqno = $seqno_stack{ $depth_next - 1 };
@@ -18847,15 +18862,28 @@ EOM
             }
         }
 
-        # check for a qw quote
+        # check for a qw quote, or the arguments of an attribute
         elsif ( $type eq 'q' ) {
+
+            # A token of type 'q' is part of a qw quote, whose first token
+            # starts with 'qw', or of the arguments of an attribute, as in
+            # 'sub foo :Help(text)'.  A token which continues a quote from
+            # the previous line is of the same kind.
+            $q_kind_last =
+                ( $KK == $Kfirst && $q_kind_continued ) ? $q_kind_continued
+              : $token =~ /^qw\b/                       ? 'qw'
+              :                                           'A';
 
             # Trim spaces from right of qw quotes.  Also trim from the left for
             # safety (the tokenizer should have done this).
             # To avoid trimming qw quotes use -ntqw; this causes the
             # tokenizer to set them as type 'Q' instead of 'q'.
-            $token =~ s/^ \s+ | \s+ $//gx;
-            $rtoken_vars->[_TOKEN_] = $token;
+            # But the arguments of an attribute are given as is to its
+            # handler, so they must not be changed.
+            if ( $q_kind_last eq 'qw' ) {
+                $token =~ s/^ \s+ | \s+ $//gx;
+                $rtoken_vars->[_TOKEN_] = $token;
+            }
             if ( $self->[_save_logfile_] && $token =~ /\t/ ) {
                 $self->note_embedded_tab($input_line_number);
             }
@@ -28754,8 +28782,12 @@ EOM
         }
 
         # Starting a new a sequence of qw lines ?
-        if ( !defined($K_start_multiline_qw)
-            && $rLL->[$Klast]->[_TYPE_] eq 'q' )
+        # The arguments of an attribute, as in 'sub foo :Help(text', are
+        # also of type 'q', but are given as is to the attribute handler,
+        # so the lines which continue them must not get any indentation.
+        if (   !defined($K_start_multiline_qw)
+            && $rLL->[$Klast]->[_TYPE_] eq 'q'
+            && $rLL->[$Klast]->[_TOKEN_] =~ /^qw\b/ )
         {
             my $Kprev  = $self->K_previous_nonblank($Klast);
             my $Knext  = $self->K_next_nonblank($Klast);

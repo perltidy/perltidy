@@ -95,6 +95,7 @@ t/snippets7.t
 t/snippets8.t
 t/snippets9.t
 t/test-assert-line-endings.t
+t/test-attribute-arguments.t
 t/test-backup-replaced.t
 t/test-block-semicolons.t
 t/test-case-match-xor.t
