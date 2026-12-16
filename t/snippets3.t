@@ -566,8 +566,7 @@ $a
 ;
 # keep paren separate here:
 use
-Foo::Bar (
-)
+Foo::Bar ()
 ;
 # need space after foreach my; for example, this will fail in
 # older versions of Perl:
@@ -595,8 +594,7 @@ m/^-extrude$/
 use
 Mail::Internet
 1.28
-(
-)
+()
 ;
 # do not remove space between an '&' and a bare word because
 # it may turn into a function evaluation, like here
@@ -653,15 +651,13 @@ print$x++
             expect => <<'#11...........',
 if
 (
--l pid_filename(
-)
+-l pid_filename()
 )
 {
 return
 readlink
 (
-pid_filename(
-)
+pid_filename()
 )
 ;
 }

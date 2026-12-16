@@ -1,14 +1,12 @@
 if
 (
--l pid_filename(
-)
+-l pid_filename()
 )
 {
 return
 readlink
 (
-pid_filename(
-)
+pid_filename()
 )
 ;
 }
