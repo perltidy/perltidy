@@ -31891,6 +31891,46 @@ EOM
         $is_assignment_or_fat_comma{'=>'} = 1;
     }
 
+    my %is_loop_body_type;
+
+    BEGIN {
+        my @q = qw( for foreach while until continue );
+        $is_loop_body_type{$_} = 1 for @q;
+    }
+
+    sub chain_value_may_be_used {
+
+        my ( $self, $K_next ) = @_;
+
+        # Given:
+        #   $K_next = index of the next code token after the closing brace
+        #             of an if-elsif chain without an else block, or undef
+        # Return:
+        #   true if the chain may give the value of a block: when no branch
+        #     is taken, the chain returns the value of its last condition,
+        #     and an empty else block would change it (see git #285).
+        #     This is the case if the chain is the last statement of a
+        #     block which is not a loop body, such as a sub, do, eval, map
+        #     or if block.
+        #   false if the chain ends the file, is followed by another
+        #     statement, or ends a loop body, whose value is not used
+
+        # skip any semicolons after the chain
+        while ( defined($K_next) && $rLL->[$K_next]->[_TYPE_] eq ';' ) {
+            $K_next = $self->K_next_code($K_next);
+        }
+
+        # the chain ends the file or is followed by another statement
+        return if ( !defined($K_next) );
+        return if ( $rLL->[$K_next]->[_TYPE_] ne '}' );
+
+        # the chain is the last statement of a block
+        my $seqno      = $rLL->[$K_next]->[_TYPE_SEQUENCE_];
+        my $block_type = $seqno ? $rblock_type_of_seqno->{$seqno} : undef;
+        return if ( $block_type && $is_loop_body_type{$block_type} );
+        return 1;
+    } ## end sub chain_value_may_be_used
+
     sub add_missing_else {
 
         my ($self) = @_;
@@ -32785,7 +32825,12 @@ EOM
                             # would go into the text of the here-doc.
                             my $here_doc_follows =
                               $self->here_doc_follows($K_last);
-                            if ( !$here_doc_follows ) {
+
+                            # Do not add an else block if the chain may give
+                            # the value of its block (git #285)
+                            my $value_may_be_used = !$here_doc_follows
+                              && $self->chain_value_may_be_used($K_next);
+                            if ( !$here_doc_follows && !$value_may_be_used ) {
                                 $K_dangling_elsif = $Ktoken_vars;
                             }
                             $self->write_logfile_entry("(No else block)\n");
@@ -32795,6 +32840,11 @@ EOM
                                     $rLL->[$Ktoken_vars]->[_LINE_INDEX_] );
                                 if ($here_doc_follows) {
                                     $self->warning("$lno: No else block\n");
+                                }
+                                elsif ($value_may_be_used) {
+                                    $self->warning(
+"$lno: No else block (-ame does not add one: the chain may be the value of its block)\n"
+                                    );
                                 }
                                 elsif ($rOpts_add_missing_else) {
                                     $self->warning(
