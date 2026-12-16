@@ -5709,7 +5709,8 @@ sub set_whitespace_flags {
                 # Space between keyword and '('
                 elsif ( $last_type eq 'k' ) {
 
-                    if ( $last_token eq 'sub' ) {
+                    # 'sub' or an alias like 'method' of an anonymous sub
+                    if ( $matches_ASUB{$last_token} ) {
                         $ws = $ws_signature_paren->($j);
                     }
                     else {
