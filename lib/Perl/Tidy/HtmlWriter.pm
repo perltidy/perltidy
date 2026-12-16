@@ -279,7 +279,7 @@ TOC_END
         my $package = $rpackage_stack->[ ${$rlast_level} ];
         if ( !$package ) { $package = 'main' }
 
-        # if we're already in a package/sub list, be sure its the right
+        # if we're already in a package/sub list, be sure it's the right
         # package or else close it
         if ( ${$rin_toc_package} && ${$rin_toc_package} ne $package ) {
             $end_package_list->();

@@ -6,8 +6,8 @@
 
     This document tells how to install perltidy from the basic source
     distribution files in `.tar.gz` or `.zip` format.  These files are
-    identical except for the line endings.  The `.tar.gz` has Unix style
-    line endings, and the `.zip` file has Windows style line endings.  The
+    identical except for the line endings.  The `.tar.gz` has Unix-style
+    line endings, and the `.zip` file has Windows-style line endings.  The
     standard perl MakeMaker method should work for these in most cases. 
 
 - Source files in RPM and .deb format
@@ -26,9 +26,9 @@ as a single binary script".
 In certain circumstances, it is best to remove an older version
 of perltidy before installing the latest version.  These are:
 
-- Uninstall a Version older than 20020225
+- Uninstall a version older than 20020225
 
-    You can use perltidy -v to determine the version number.  The first
+    You can use `perltidy -v` to determine the version number.  The first
     version of perltidy to use Makefile.PL for installation was 20020225, so
     if your previous installation is older than this, it is best to remove
     it, because the installation path may now be different.  There were up
@@ -227,7 +227,7 @@ avoid losing unsaved data in case of trouble.
     Placing the resulting file `perltidy` and the example batch file
     `perltidy.bat`, located in the `examples` directory, in your path should
     work.  (You can determine your path by issuing the msdos command
-    `PATH`).  However, the batch file probably will not support file
+    `PATH`.)  However, the batch file probably will not support file
     redirection.  So, for example, to pipe the long help message through
     'more', you might have to invoke perltidy with perl directly, like this:
 
@@ -242,14 +242,14 @@ avoid losing unsaved data in case of trouble.
 
 - Links to VMS Utilities and Documentation
 
-    To install perltidy you will need the following utilities: Perl, of
+    To install perltidy, you will need the following utilities: Perl, of
     course, source with VMS goodies available from
     http://www.sidhe.org/vmsperl or binary available from the Compaq OpenVMS
-    freeware CD.  To unpack the source either gunzip and vmstar available
-    from the Compaq OpenVMS freeware CD or zip available from
+    freeware CD.  To unpack the source, use either gunzip and vmstar, available
+    from the Compaq OpenVMS freeware CD, or zip, available from
     http://www.info-zip.org/
 
-    To build perltidy you can use either **MMS**, Compaq's VMS equivalent of
+    To build perltidy, you can use either **MMS**, Compaq's VMS equivalent of
     make, or **MMK**, an **MMS** clone available from
     http://www.madgoat.com.
 
@@ -275,7 +275,7 @@ avoid losing unsaved data in case of trouble.
 
 - Using Perltidy under VMS
 
-    Create a symbol. This should be put in a logon script, e.g. sylogin.com
+    Create a symbol. This should be put in a logon script, e.g., `sylogin.com`:
 
         $ perltidy == "perl perl_root:[utils]perltidy."
 
@@ -293,7 +293,7 @@ avoid losing unsaved data in case of trouble.
         $ perltidy -dpro
 
     A system `PERLTIDY` logical can be defined pointing to a file with a
-    minimal configuration,  and users can define their own logical to use a
+    minimal configuration, and users can define their own logical to use a
     personal `.perltidyrc` file.
 
         $ define /system perltidy perl_root:[utils]perltidy.rc
@@ -302,7 +302,7 @@ avoid losing unsaved data in case of trouble.
 
     If you have one of the magic incantations at the start of perl scripts,
     so that they can be invoked as a .com file, then you will need to use
-    the **-x** parameter which causes perltidy to skip all lines until it
+    the **-x** parameter, which causes perltidy to skip all lines until it
     finds a hash bang line, e.g. `#!perl -w`.  Since it is such a common
     option, this is probably a good thing to put in a `.perltidyrc` file.
 

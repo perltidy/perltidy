@@ -2,7 +2,7 @@
 
 When perltidy was first developed, the main parameter choices were the number
 of indentation spaces and whether the user liked cuddled elses.  As the number
-of users has grown so has the number of parameters.  Now there are so many
+of users has grown, so has the number of parameters.  Now there are so many
 that it can be difficult for a new user to find a good initial set.  This
 document is one attempt to help with this problem, and some other suggestions
 are given at the end.
@@ -28,7 +28,7 @@ guide|https://perldoc.perl.org/perlstyle>.  It is worth noting that, although
 many variations are possible with the available parameters, this style has some
 significant advantages when small sections of code are sent to perltidy from
 within an editor.  The reason is that perltidy can usually format a small
-container spanning multiple lines of code provided that the parens, braces and
+container spanning multiple lines of code, provided that the parens, braces and
 brackets are balanced.  For the default style, the number of lines required to
 make a balanced selection of code is generally less than for other styles.  For
 example, if a cuddled style is used, then an entire C<if-elsif-> chain must be
@@ -79,7 +79,7 @@ Look at the statement beginning with C<$anchor>:
 The statement is too long for the line length (80 characters by default), so it
 has been broken into 4 lines.  The second and later lines have some extra
 "continuation indentation" to help make the start of the statement easy to
-find.  The default number of extra spaces is 2.  If you prefer a number n
+find.  The default number of extra spaces is 2.  If you prefer a number B<n>
 different from 2, you may specify this with B<-ci=n>.  It is probably best if
 it does not exceed the value of the primary indentation.
 
@@ -106,7 +106,7 @@ semicolon-terminated lines of perl code.  We will first work on the scheme for
 code block curly braces.
 
 Decide which of the following opening brace styles you prefer for most blocks
-of code (with the possible exception of a B<sub block brace> which will
+of code (with the possible exception of a B<sub block brace>, which will
 be covered later):
 
 If you like opening braces on the right, like this, go to
@@ -210,7 +210,7 @@ like this:
         # -sbl
     }
 
-use B<-sbl>.  If you prefer the sub brace on the right like this
+use B<-sbl>.  If you prefer the sub brace on the right, like this:
 
     sub message {
 
@@ -219,8 +219,8 @@ use B<-sbl>.  If you prefer the sub brace on the right like this
 
 use B<-nsbl>.
 
-If you wish to give this opening sub brace some indentation you can do
-that with the parameters B<-bli> and B<-blil> which are described in the
+If you wish to give this opening sub brace some indentation, you can do
+that with the parameters B<-bli> and B<-blil>, which are described in the
 manual.
 
 =head2 Block Brace Vertical Tightness
@@ -246,7 +246,7 @@ But you may also use this more compressed style if you wish:
 If you do not prefer this more compressed form, skip ahead
 to L<Closing Block Brace Indentation>.
 
-Otherwise use parameter B<-bbvt=n>, where n=1 or n=2.  To decide,
+Otherwise, use the parameter B<-bbvt=n>, where B<n> is 1 or 2.  To decide,
 look at this snippet:
 
     # -bli -bbvt=1
@@ -271,7 +271,7 @@ the next line is unbalanced, whereas B<-bbvt=2> never breaks.
 
 If you were expecting the 'ENDIF' word to move up vertically here, note that
 the second opening brace in the above example is not a code block brace (it is
-a hash brace), so the B<-bbvt> does not apply to it (another parameter will).
+a hash brace), so B<-bbvt> does not apply to it (another parameter will).
 
 =head2 Closing Block Brace Indentation
 
@@ -336,7 +336,7 @@ bracket, or curly brace) define the indentation, like this:
 The first scheme is completely robust.  The second scheme often looks a little
 nicer, but be aware that in deeply nested structures it can be spoiled if the line
 length limit is exceeded.  Also, if there are comments or blank lines within a
-complex structure perltidy will temporarily fall back on the default
+complex structure, perltidy will temporarily fall back on the default
 indentation scheme.  You may want to try both on large sections of code to see
 which works best.
 
@@ -392,7 +392,7 @@ or closing of complex structures, are described in the next sections.
 =head2 Opening Vertical Tightness
 
 The information in this section applies mainly to the B<-lp>
-style but it also applies in some cases to the default style.
+style, but it also applies in some cases to the default style.
 It will be illustrated for the B<-lp> indentation style.
 
 The default B<-lp> indentation style ends a line at the
@@ -458,7 +458,7 @@ after them.
 The B<-vt=2> style does not limit itself to a single indentation step
 per line.
 
-Note that in the above example the function 'do_something_about_it'
+Note that in the above example, the function 'do_something_about_it'
 started on a new line. This is because it follows an opening code
 block brace and is governed by the flag previously set in
 L<Block Brace Vertical Tightness>.
@@ -562,7 +562,7 @@ handle cases where a line begins with a closing paren.
 
 =head2 Stack Opening Tokens
 
-In the following snippet the opening hash brace has been placed
+In the following snippet, the opening hash brace has been placed
 alone on a new line.
 
     $opt_c = Text::CSV_XS->new(
@@ -831,10 +831,10 @@ for a F<.perltidyrc> file containing these parameters:
 
 =head2 Additional Information
 
-For further information see the perltidy documentation at
-L<Sourceforge|http://perltidy.sourceforge.net> or at
-L<metacpan|https://metacpan.org/pod/distribution/Perl-Tidy/bin/perltidy>  or
-at L<GitHub|https://perltidy.github.io/perltidy/>
+For further information, see the perltidy documentation at
+L<Sourceforge|http://perltidy.sourceforge.net>, at
+L<metacpan|https://metacpan.org/pod/distribution/Perl-Tidy/bin/perltidy>, or
+at L<GitHub|https://perltidy.github.io/perltidy/>.
 
 The source code is maintained at
 L<GitHub|https://github.com/perltidy/perltidy>.

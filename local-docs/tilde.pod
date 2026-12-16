@@ -29,7 +29,7 @@ In order to construct a rule, I needed lots of examples of code.  I
 modified perltidy to report situations in which an C<s y tr m> operator,
 as well as a B</> pattern delimiter, was preceded by a non-binding
 equality operator of some sort.  (I decided to skip the B<?> pattern
-delimiter because it is fairly rare).
+delimiter because it is fairly rare.)
 
 One thing that became obvious was that there is no need to look for
 operators such as C<+=>,
@@ -79,7 +79,7 @@ limited the warning to a SCALAR variable immediately before the equality.
 
 The test for a SCALAR, as currently implemented, looks just one token to
 the left of the equality, so it would not flag something with a hash
-key, like this
+key, like this:
 
    $stats{a} = tr/a/a/;
 
@@ -103,7 +103,7 @@ that I settled on:
 
 =item *
 
-We have an operator C<s y tr m> or pattern beginning with C</>,
+We have an operator C<s y tr m> or a pattern beginning with C</>,
 
 =item *
 
