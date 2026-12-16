@@ -9233,9 +9233,28 @@ sub do_scan_package {
                 #     ans = 40;
                 !$last_tok_is_blank
 
-                # a # inside a prototype or signature can only start a
-                # comment
-                && !$in_prototype_or_signature
+                # a # after a '$' which starts a parameter of a prototype or
+                # signature, as in 'sub foo ( $x, $ # comment', or which
+                # ended the previous line, can only start a comment, but not
+                # after a '$' in a default value, as in
+                # 'sub foo ( $x, $y = $#a )' or '( $x = [ 1, $#a ] )'
+                && !(
+                    $in_prototype_or_signature
+                    && (
+                        $i == $i_begin
+                        || (
+                            (
+                                   $last_nonblank_token eq '('
+                                || $last_nonblank_token eq ','
+                            )
+                            && $brace_depth ==
+                            $rdepth_array->[PAREN]->[BRACE]->[$paren_depth]
+                            && $square_bracket_depth ==
+                            $rdepth_array->[PAREN]->[SQUARE_BRACKET]
+                            ->[$paren_depth]
+                        )
+                    )
+                )
 
                 # these are valid punctuation vars: *# %# @# $#
                 # May also be '$#array' or POSTDEFREF ->$#
