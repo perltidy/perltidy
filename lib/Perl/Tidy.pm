@@ -1339,8 +1339,13 @@ EOM
 
     Exit(0) if ($quit_now);
 
-    # make printable string of options for this run as possible diagnostic
-    my $readable_options = readable_options( $rOpts, $roption_string );
+    # Make a printable string of the options for this run, only if
+    # requested, because this takes about 10% of the time of a call on a
+    # small source.
+    my $readable_options = EMPTY_STRING;
+    if ( $rOpts->{'dump-options'} || $rOpts->{'show-options'} ) {
+        $readable_options = readable_options( $rOpts, $roption_string );
+    }
 
     # dump from command line
     if ( $rOpts->{'dump-options'} ) {
