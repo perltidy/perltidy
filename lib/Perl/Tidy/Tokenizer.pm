@@ -5654,14 +5654,15 @@ EOM
         my $in_quote_start = $in_quote;
 
         # scan for the end of the quote or pattern
+        my ( $qs1_add, $qs2_add );
         (
             $i,
             $in_quote,
             $quote_character,
             $quote_pos,
             $quote_depth,
-            $quoted_string_1,
-            $quoted_string_2,
+            $qs1_add,
+            $qs2_add,
 
         ) = $self->do_quote(
 
@@ -5670,8 +5671,6 @@ EOM
             $quote_character,
             $quote_pos,
             $quote_depth,
-            $quoted_string_1,
-            $quoted_string_2,
             $rtokens,
             $rtoken_type,
             $rtoken_map,
@@ -5679,8 +5678,15 @@ EOM
 
         );
 
-        # Save pattern and replacement text for rescanning for /e
-        my $qs1_for_e_scan = $quoted_string_1;
+        # Append the new text here rather than passing the quoted strings to
+        # and from sub do_quote, which copied them on each line of a long
+        # multi-line quote.
+        $quoted_string_1 .= $qs1_add;
+        $quoted_string_2 .= $qs2_add;
+
+        # Pattern and replacement text for rescanning for /e, set when the
+        # end of the quote is found
+        my $qs1_for_e_scan;
 
         # Check for possible here targets in an interpolated quote
         if (   $is_interpolated_quote{$quote_starting_tok}
@@ -5774,6 +5780,9 @@ EOM
         if ($in_quote) { return }
 
         # All done with this quote...
+
+        # Save pattern and replacement text for rescanning for /e
+        if ( !defined($qs1_for_e_scan) ) { $qs1_for_e_scan = $quoted_string_1 }
 
         # re-initialize for next search
         $quote_character = EMPTY_STRING;
@@ -11139,8 +11148,6 @@ sub do_quote {
         $quote_character,
         $quote_pos,
         $quote_depth,
-        $quoted_string_1,
-        $quoted_string_2,
         $rtokens,
         $rtoken_type,
         $rtoken_map_uu,
@@ -11154,10 +11161,12 @@ sub do_quote {
     #   1 - still must find end of quote whose target is $quote_character
     #   2 - still looking for end of first of two quotes
     #
-    # Returns updated strings:
+    # Returns the text seen in this call, to be appended by the caller:
     #  $quoted_string_1 = quoted string seen while in_quote=1
     #  $quoted_string_2 = quoted string seen while in_quote=2
 
+    my $quoted_string_1 = EMPTY_STRING;
+    my $quoted_string_2 = EMPTY_STRING;
     my $quoted_string;
     if ( $in_quote == 2 ) {    # two quotes/quoted_string_1s to follow
         my $ibeg = $i;
