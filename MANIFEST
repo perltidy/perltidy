@@ -98,6 +98,7 @@ t/test-ame-block-value.t
 t/test-assert-line-endings.t
 t/test-assert-tidy-bom.t
 t/test-attribute-separator.t
+t/test-attribute-signature-space.t
 t/test-backup-replaced.t
 t/test-blank-before-split-keyword.t
 t/test-blao-kbl2.t
