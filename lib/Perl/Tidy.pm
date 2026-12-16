@@ -6499,7 +6499,7 @@ sub Win_OS_Type {
     #    Windows XP             2      5       1
     #    Windows Server 2003    2      5       2
 
-    return "win32s" unless ($id);    # If id==0 then its a win32s box.
+    return "win32s" unless ($id);    # If id==0 then it's a win32s box.
     $os = {                          # Magic numbers from MSDN
                                      # documentation of GetOSVersion
         1 => {
@@ -6698,7 +6698,7 @@ sub Win_Config_Locs {
     my ( $rpending_complaint, $os ) = @_;
 
     # In scalar context returns the OS name (95 98 ME NT3.51 NT4 2000 XP),
-    # or undef if its not a win32 OS.  In list context returns OS, System
+    # or undef if it's not a win32 OS.  In list context returns OS, System
     # Directory, and All Users Directory.  All Users will be empty on a
     # 9x/Me box.  Contributed by: Yves Orton.
 

@@ -5707,8 +5707,8 @@ EOM
             #  $in_quote drops from 1 to 0 when the end is found
             # Dual part quotes ('s'): first part is in $quoted_string_2, and
             #  $in_quote:
-            #    drops from 2 to 1 when the the first part is found
-            #    drops 1 to 0 when the the second part is found
+            #    drops from 2 to 1 when the first part is found
+            #    drops 1 to 0 when the second part is found
             #    drops from 2 to 0 if both parts are found in this call
             # The tricky part is that we must search for here targets whenever
             # $in_quote drops, but we can only post here targets after the end

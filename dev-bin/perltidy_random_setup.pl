@@ -1144,7 +1144,7 @@ EOM
             push @q, 'use-unicode-gcstring';
         }
 
-        # Added warn-unique-keys because it can produce signifcant error
+        # Added warn-unique-keys because it can produce significant error
         # output and has been tested
 
         # Added line-up-parentheses in c495 because it overlaps with

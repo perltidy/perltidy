@@ -260,7 +260,7 @@ desired with B<-nse> on the command line.
 =item   B<-oext>=ext,    B<--output-file-extension>=ext
 
 Change the extension of the output file to be F<ext> instead of the
-default F<tdy> (or F<html> in case the -B<-html> option is used).
+default F<tdy> (or F<html> in case the B<-html> option is used).
 See L<"Specifying File Extensions">.
 
 =item   B<-opath>=path,    B<--output-path>=path
@@ -397,7 +397,7 @@ Setting a negative value of C<n> is the same as not setting B<-g> at all.
 
 Ignore any F<.perltidyrc> command file.  Normally, perltidy looks first in
 your current directory for a F<.perltidyrc> file of parameters.  (The format
-is described below).  If it finds one, it applies those options to the
+is described below.)  If it finds one, it applies those options to the
 initial default values, and then it applies any that have been defined
 on the command line.  If no F<.perltidyrc> file is found, it looks for one
 in your home directory.
@@ -445,7 +445,7 @@ The test for this is made by comparing an MD5 hash value for the input and
 output code streams. This flag has no other effect on the functioning of
 perltidy.  This might be useful for certain code maintenance operations.
 Note: you will not see this message if you have error messages turned off with the
--quiet flag.
+B<--quiet> flag.
 
 =item B<-asu>,   B<--assert-untidy>
 
@@ -567,7 +567,7 @@ here-documents, they will remain.
 
 =over 4
 
-=item B<-et=n>,   B<--entab-leading-whitespace>
+=item B<-et=n>,   B<--entab-leading-whitespace=n>
 
 This flag causes each group of B<n> leading space characters produced by the
 formatting process to be replaced by one tab character.  The
@@ -621,7 +621,7 @@ might want to use this if you are perfectly happy with your whitespace
 and line breaks, and merely want perltidy to handle the indentation.
 (This also speeds up perltidy by well over a factor of two, so it might be
 useful when perltidy is merely being used to help find a brace error in
-a large script).
+a large script.)
 
 Setting this flag is equivalent to setting B<--freeze-newlines> and
 B<--freeze-whitespace>.
@@ -643,7 +643,7 @@ This flag indicates if the input data stream uses a character encoding.
 Perltidy does not look for the encoding directives in the source stream, such
 as B<use utf8>, and instead relies on this flag to determine the encoding.
 (This is because perltidy often works on snippets of code rather than complete
-files, so it cannot rely on B<use utf8> directives).  Consequently perltidy is
+files, so it cannot rely on B<use utf8> directives.)  Consequently, perltidy is
 likely to encounter problems formatting a file which is only partially encoded.
 
 The possible values for B<s> are:
@@ -660,9 +660,9 @@ The value B<utf8> causes the stream to be read and written as
 UTF-8.  If the input stream cannot be decoded with this encoding then
 processing is not done.
 
-The value B<guess> tells perltidy to guess between either utf8 encoding or no
+The value B<guess> tells perltidy to guess between utf8 encoding and no
 encoding (meaning one character per byte).  The B<guess> option uses the
-Encode::Guess module which has been found to be reliable at detecting
+Encode::Guess module, which has been found to be reliable at detecting
 if a file is encoded in utf8 or not.
 
 The current default is B<guess>.
@@ -772,7 +772,7 @@ use on a command line.
 This flag causes perltidy to do B<n> complete iterations.  The reason for this
 flag is that code formatting is an iterative process and in some
 cases the output from perltidy can be different if it is applied a second time.
-For most purposes the default of B<n=1> should be satisfactory.  However B<n=2>
+For most purposes the default of B<n=1> should be satisfactory.  However, B<n=2>
 can be useful when a major style change is being made, or when code is being
 beautified on check-in to a source code control system.  It has been found to
 be extremely rare for the output to change after 2 iterations.  If a value
@@ -832,7 +832,7 @@ When default values are not used, it is recommended that either
 (1) the value B<n> given with B<-ci=n> be no more than about one-half of the
 number of spaces assigned to a full indentation level on the B<-i=n> command, or
 
-(2) the flag B<--extended-continuation-indentation> is used (see next section).
+(2) the flag B<--extended-continuation-indentation> be used (see next section).
 
 =item B<-xci>, B<--extended-continuation-indentation>
 
@@ -1065,8 +1065,8 @@ The same thing could alternatively be specified with
 
 which says to exclude lists within square brackets and braces.  So what remains is lists within parentheses.
 
-A second optional item of information which can be given for parentheses is an alphanumeric
-letter which is used to limit the selection further depending on the type of
+The optional letter code, which can be given for parentheses, is used to
+limit the selection further depending on the type of
 token immediately before the paren.  The possible letters are currently 'k',
 'K', 'f', 'F', 'w', and 'W', with these meanings for matching whatever precedes an opening paren (see L<"Specifying Paren Types">):
 
@@ -1075,7 +1075,7 @@ token immediately before the paren.  The possible letters are currently 'k',
  'K' matches if 'k' does not: previous token is not a keyword
  'f' matches if previous token is a function (not a keyword)
  'F' matches if 'f' does not.
- 'w' matches if either 'k' or 'f' match.
+ 'w' matches if either 'k' or 'f' matches.
  'W' matches if 'w' does not.
 
 For example:
@@ -1092,7 +1092,7 @@ This last example could alternatively be written using the B<-lpxl=s> flag as
 
   -lpxl = '[ { W('
 
-which says exclude B<-lp> for lists within square brackets, braces, and parens NOT preceded by
+which says to exclude B<-lp> for lists within square brackets, braces, and parens NOT preceded by
 a keyword or function.   Clearly, the B<-lpil=s> method is easier to understand.
 
 An optional numeric code may follow any of the container types to further refine the selection based
@@ -1110,7 +1110,7 @@ For example,
 means only apply B<-lp> to function calls with simple lists (not containing any sublists,
 code blocks or ternary expressions).
 
-=item B<-cti=n>, B<--closing-token-indentation>
+=item B<-cti=n>, B<--closing-token-indentation=n>
 
 The B<-cti=n> flag controls the indentation of a line beginning with
 a C<)>, C<]>, or a non-block C<}>.  Such a line receives:
@@ -1139,7 +1139,7 @@ The flags B<-cti=1> and B<-cti=2> work well with the B<--line-up-parentheses>
 
 These flags are merely hints to the formatter and they may not always be
 followed.  In particular, if B<-lp> is not being used, the indentation for
-B<cti=1> is constrained to be no more than one indentation level.
+B<-cti=1> is constrained to be no more than one indentation level.
 
 If desired, this control can be applied independently to each of the
 closing container token types.  In fact, B<-cti=n> is merely an
@@ -1281,7 +1281,7 @@ breaks after labels see L<"-bal=n, --break-after-labels=n">.
 
 The command B<-okw> will cause certain leading control keywords to
 be outdented by the number of spaces defined by
-B<--continuation-indentation=n>spaces, if
+B<--continuation-indentation=n> spaces, if
 possible.  By default, these keywords are C<redo>, C<next>, C<last>,
 C<goto>, and C<return>.  The intention is to make these control keywords
 easier to see.  To change this list of keywords being outdented, see
@@ -1421,7 +1421,7 @@ There are two controls for spacing within curly braces, namely
 B<--block-brace-tightness=n> for code block braces and B<--brace-tightness=n>
 for all other braces.
 
-There is a little fuzziness in this division of brace types though because the
+There is a little fuzziness in this division of brace types, though, because the
 curly braces considered by perltidy to contain code blocks for formatting
 purposes, such as highlighting code structure, exclude some of the small code
 blocks used by Perl mainly for isolating terms.  These include curly braces
@@ -1470,7 +1470,7 @@ Examples:
   -xbtl="t"          # selects just the special type symbols
   -xbtl="k t"        # selects all keywords and symbols, or simply
   -xbtl="kt"         # selects all keywords and symbols
-  -xbtl="print say"  # selects just keywords B<print> and B<say>:
+  -xbtl="print say"  # selects just keywords print and say
 
 Here are some formatting examples using the default values of
 B<--brace-tightness=n> and B<--block-brace-tightness=n>. Note that in these
@@ -1543,14 +1543,14 @@ Setting B<-dsm> allows perltidy to delete extra semicolons which are
 simply empty statements.  This is the default, and may be deactivated
 with B<-ndsm> or B<--nodelete-semicolons>.  (Such semicolons are not
 deleted, however, if they would promote a side comment to a block
-comment).
+comment.)
 
 =item B<-aws>,  B<--add-whitespace>
 
 Setting this option allows perltidy to add certain whitespace to improve
 code readability.  This is the default. If you do not want any
 whitespace added, but are willing to have some whitespace deleted, use
-B<-naws>.  (Use B<--freeze-whitespace> (B<-fws>) to leave whitespace completely unchanged).
+B<-naws>.  (Use B<--freeze-whitespace> (B<-fws>) to leave whitespace completely unchanged.)
 
 =item B<-dws>,  B<--delete-old-whitespace>
 
@@ -1586,7 +1586,7 @@ parameters would specify this desire:
   -nwls="= + - / *"    -nwrs="= + - / *"
 
 (Note that the token types are in quotes, and that they are separated by
-spaces).  With these modified whitespace rules, the following line of math:
+spaces.)  With these modified whitespace rules, the following line of math:
 
   $root = -$b + sqrt( $b * $b - 4. * $a * $c ) / ( 2. * $a );
 
@@ -1627,7 +1627,7 @@ So to prevent a space on the right of this colon we can use
     # perltidy -nwrs='A'
     sub foo :lvalue;
 
-B<WARNING> Be sure to put these tokens in quotes to avoid having them
+B<WARNING>: Be sure to put these tokens in quotes to avoid having them
 misinterpreted by your command shell.
 
 =item B<Note1: Perltidy does not always follow whitespace controls>
@@ -1689,7 +1689,7 @@ But the following will give a syntax error:
   # perltidy -nwrs='-'
   my @newkeys = map $_ -$nrecs + @data, @oldkeys;
 
-For another example, the following two lines will be parsed without syntax error:
+For another example, the following two lines will be parsed without a syntax error:
 
   # original programming, syntax ok
   for my $severity ( reverse $LOWEST+1 .. $HIGHEST ) { ...  }
@@ -1746,7 +1746,7 @@ You may also want to use the flag B<-sfp> (next item) too.
 
 =item B<Space between all function names and opening parens>
 
-When an opening paren follows a function the default and recommended formatting
+When an opening paren follows a function, the default and recommended formatting
 is not to introduce a space.  To cause a space to be introduced use:
 
 B<-sfp>  or B<--space-function-paren>
@@ -1788,7 +1788,7 @@ This flag can be used to control whether a function prototype is preceded by a s
 
       sub usage();
 
-This integer B<n> may have the value 0, 1, or 2 as follows:
+The integer B<n> may have the value 0, 1, or 2 as follows:
 
     -spp=0 means no space before the paren
     -spp=1 means follow the example of the source code [DEFAULT]
@@ -1803,7 +1803,7 @@ applying the different options would be:
 
 =item B<-ssp=n>  or B<--space-signature-paren=n>
 
-This flag is analogous to the previous except that it applies to the space before the opening paren of a sub B<signature> rather than a sub B<prototype>.
+This flag is analogous to the previous one except that it applies to the space before the opening paren of a sub B<signature> rather than a sub B<prototype>.
 
 For example, consider the following line:
 
@@ -1835,7 +1835,7 @@ only a single token, such as one scalar variable with no default:
     sub circle( $xc, $yc ) # -pt=1 [default; multiple tokens, space]
 
 B<-spit=n> overrides B<-pt=n> for signature parens only, so that single-argument
-signatures can be forced to match multi-argument ones (or vice-versa) without
+signatures can be forced to match multi-argument ones (or vice versa) without
 changing the tightness of every other paren in the file.  B<n> may have the
 value 0, 1, or 2 with these meanings:
 
@@ -2145,7 +2145,7 @@ C<n=6>.  To illustrate:
 Now the C<if> and C<else> blocks are commented.  However, now this has
 become very cluttered.
 
-=item B<-cscl=string>, or B<--closing-side-comment-list>
+=item B<-cscl=string>, or B<--closing-side-comment-list=string>
 
 where C<string> is a list of block types to be tagged with closing side
 comments.  By default, all code block types preceded by a keyword or
@@ -2158,7 +2158,7 @@ operations which add (B<-csc>) or delete (B<-dcsc>) closing side comments:
 
    --closing-side-comment-list='sub : BEGIN END'
 
-=item B<-cscxl=string>, or B<--closing-side-comment-exclusion-list>
+=item B<-cscxl=string>, or B<--closing-side-comment-exclusion-list=string>
 
 where C<string> is a list of block types which should NOT be tagged with
 closing side comments. If a block type appears in both B<-cscl> and
@@ -2181,7 +2181,7 @@ parameter.  The default value is C<n=20>, meaning that no additional
 tokens will be appended to this text after its length reaches 20
 characters.  Omitted text is indicated with C<...>.  (Tokens, including
 sub names, are never truncated, however, so actual lengths may exceed
-this).  To illustrate, in the above example, the appended text of the
+this.)  To illustrate, in the above example, the appended text of the
 first block is C< ( !defined( $_[0] )...>.  The existing limit of
 C<n=20> caused this text to be truncated, as indicated by the C<...>.  See
 the next flag for additional control of the abbreviated text.
@@ -2196,7 +2196,7 @@ can still be achieved with B<-ncscb>:
   perltidy -csc -ncscb
   } ## end foreach my $foo (sort { $b cmp $a ...
 
-However this causes a problem with editors which cannot recognize
+However, this causes a problem with editors which cannot recognize
 comments or are not configured to do so because they cannot "bounce" around in
 the text correctly.  The B<-cscb> flag has been added to
 help them by appending appropriate balancing structure:
@@ -2275,7 +2275,7 @@ brace.  Certain closing styles, such as the use of cuddled elses
 
 =item *
 
-Please note that adding or deleting of closing side comments takes
+Please note that adding or deleting closing side comments takes
 place only through the commands B<-csc> or B<-dcsc>.  The other commands,
 if used, merely modify the behavior of these two commands.
 
@@ -2374,7 +2374,7 @@ The default is to use B<-sbc>.  This may be deactivated with B<-nsbc>.
 This parameter defines the prefix used to identify static block comments
 when the B<-sbc> parameter is set.  The default prefix is C<##>,
 corresponding to C<-sbcp=##>.  The prefix is actually part of a perl
-pattern used to match lines and it must either begin with C<#> or C<^#>.
+pattern used to match lines and it must begin with either C<#> or C<^#>.
 In the first case a prefix ^\s* will be added to match any leading
 whitespace, while in the second case the pattern will match only
 comments with no leading whitespace.  For example, to
@@ -2475,7 +2475,7 @@ this:
 
  #>>V
 
-(The last character V is like a < or > rotated 90 degrees).
+(The last character V is like a < or > rotated 90 degrees.)
 Additional text may appear on the special comment lines provided that it is
 separated from the marker by at least one space, as in
 the above examples.
@@ -2589,12 +2589,12 @@ necessary.
 
 =item B<-csb=string>,  B<--code-skipping-begin=string>
 
-This may be used to change the beginning comment for a B<--code-skipping> section, and its use is similar to the B<-fsb=string>.
+This may be used to change the beginning comment for a B<--code-skipping> section, and its use is similar to that of B<-fsb=string>.
 The default is equivalent to B<-csb='#<<V'>.
 
 =item B<-cse=string>,  B<--code-skipping-end=string>
 
-This may be used to change the ending comment for a B<--code-skipping> section, and its use is similar to the B<-fse=string>.
+This may be used to change the ending comment for a B<--code-skipping> section, and its use is similar to that of B<-fse=string>.
 The default is equivalent to B<< -cse='#>>V' >>.
 
 =item B<-csfs>,  B<--code-skipping-from-start>
@@ -2791,7 +2791,7 @@ input file, it is necessary to decide if it should be broken to allow cuddling.
 This decision is controlled by the flag B<--cuddled-break-option=n>
 (B<-cbo=n>) discussed below.  The default
 and recommended value of B<-cbo=1> bases this decision on the first block in
-the chain.  If it spans multiple lines then cuddling is made and continues
+the chain.  If it spans multiple lines, then cuddling is done and continues
 along the chain, regardless of the sizes of subsequent blocks. Otherwise, short
 lines remain intact.
 
@@ -2816,7 +2816,7 @@ chain if possible.
 This flag is equivalent to B<--cuddled-else> (B<-ce>).
 
 
-=item B<-cbl>,    B<--cuddled-block-list>
+=item B<-cbl=s>,    B<--cuddled-block-list=s>
 
 The built-in default cuddled block types are B<else, elsif, continue, catch, finally>.
 
@@ -2832,7 +2832,7 @@ or equivalently
 
   -cbl=sort,map,grep
 
-Note however that these particular block types are typically short so there might not be much
+Note, however, that these particular block types are typically short, so there might not be much
 opportunity for the cuddled format style.
 
 Using commas avoids the need to protect spaces with quotes.
@@ -2868,14 +2868,14 @@ options are:
           file, then break the second [DEFAULT].
    cbo=2  Break open all blocks for maximal cuddled formatting.
 
-The default and recommended value is B<cbo=1>.  With this value, if the starting
-block of a chain spans multiple lines, then a cascade of breaks will occur for
-remaining blocks causing the entire chain to be cuddled.
+The default and recommended value is B<-cbo=1>.  With this value, if the
+starting block of a chain spans multiple lines, then a cascade of breaks will
+occur for remaining blocks causing the entire chain to be cuddled.
 
-The option B<cbo=0> can produce erratic cuddling if there are numerous one-line
+The option B<-cbo=0> can produce erratic cuddling if there are numerous one-line
 blocks.
 
-The option B<cbo=2> produces maximal cuddling but will not allow any short blocks.
+The option B<-cbo=2> produces maximal cuddling but will not allow any short blocks.
 
 =item B<-blpc>, B<--blank-lines-prevent-cuddles>
 
@@ -3089,7 +3089,7 @@ For example:
 
 =item B<-cpbw>, B<--cuddled-paren-brace-weld>
 
-This parameter modifies the B<-cuddled-paren-brace> parameter of the previous
+This parameter modifies the B<--cuddled-paren-brace> parameter of the previous
 section to actively form these cuddled pairs whenever possible.  In situations where
 the opening block brace will be placed on a new line, and separated from a
 closing paren on the previous line, it will move a preceding closing paren
@@ -3107,7 +3107,7 @@ To illustrate, formatting with B<-cpb> alone gives:
         }
 
 Here, the option B<-cpb> by itself has no effect because the
-C<)> and C<}> are on different lines. But adding B<-cpbw> gives:
+C<)> and C<{> are on different lines. But adding B<-cpbw> gives:
 
         # perltidy -cpb -cpbw
         if (
@@ -3278,7 +3278,7 @@ This flag is similar to B<-bbhb=n>, described above, except it applies to lists 
 
   -bbp=0 never break [default]
   -bbp=1 stable: break if the input script had a break
-  -bpb=2 break if list is 'complex' (part of nested list structure)
+  -bbp=2 break if list is 'complex' (part of nested list structure)
   -bbp=3 always break
 
 =item B<-bbpi=n>,  B<--break-before-paren-and-indent=n>
@@ -3314,7 +3314,7 @@ The default is B<-bfvt=1>. The most compact code is achieved with B<-bfvt=2>.
 
 Example (non-cuddled, multiple lines):
 
-    # -bfvt=0 or -bvft=1 [DEFAULT]
+    # -bfvt=0 or -bfvt=1 [DEFAULT]
     eval {
         ( $line, $cond ) = $self->_normalize_if_elif($line);
         1;
@@ -3460,7 +3460,7 @@ welded sections to be broken into multiple lines.
 Also, the stacking of containers defined by this flag has priority over
 any other container stacking flags.  This is because any welding is done first.
 
-=item B<-wfc>,  B<--weld-fat-comma >
+=item B<-wfc>,  B<--weld-fat-comma>
 
 When the B<-wfc> flag is set, along with B<-wn> (B<--weld-nested-containers>),
 perltidy is
@@ -3468,14 +3468,14 @@ allowed to weld an opening paren to an inner opening container when they are
 separated by a hash key and fat comma (=>). For example
 
     # perltidy -wn -wfc
-    elf->call_method( method_name_foo => {
+    $self->call_method( method_name_foo => {
         some_arg1       => $foo,
         some_other_arg3 => $bar->{'baz'},
     } );
 
 This option is off by default.
 
-=item B<-wnxl=s>,  B<--weld-nested-exclusion-list>
+=item B<-wnxl=s>,  B<--weld-nested-exclusion-list=s>
 
 The B<-wnxl=s> flag provides some control over the types of containers which
 can be welded.  The B<-wn> flag by default is "greedy" in welding adjacent
@@ -3518,7 +3518,7 @@ welded chain.
 Any of the container types '[', '{', and '(' may be prefixed with a position
 indicator which is either '^', to indicate the first token of a welded
 sequence, or '.', to indicate an interior token of a welded sequence.  (Since
-a quoted string 'q' always ends a chain it does not need a position indicator).
+a quoted string 'q' always ends a chain, it does not need a position indicator.)
 
 For example, if we do not want a sequence of welded containers to start with a
 square bracket we could use
@@ -3528,8 +3528,8 @@ square bracket we could use
 In the above snippet, there is a square bracket but it does not start the chain,
 so the formatting would be unchanged if it were formatted with this restriction.
 
-A third optional item of information which can be given is an alphanumeric
-letter which is used to limit the selection further depending on the type of
+The optional preceding type is a letter which is used to
+limit the selection further depending on the type of
 token immediately before the container.  If given, it goes just before the
 container symbol.  The possible letters are currently 'k', 'K', 'f', 'F',
 'w', and 'W', with these meanings (see L<"Specifying Paren Types">):
@@ -3539,7 +3539,7 @@ container symbol.  The possible letters are currently 'k', 'K', 'f', 'F',
  'K' matches if 'k' does not: previous token is not a keyword
  'f' matches if previous token is a function (not a keyword)
  'F' matches if 'f' does not
- 'w' matches if either 'k' or 'f' match
+ 'w' matches if either 'k' or 'f' matches
  'W' matches if 'w' does not
 
 For example, compare
@@ -3667,7 +3667,7 @@ Here are some examples:
     );
 
 In the last example for B<-vtc=3>, the opening paren is preceded by an equals
-so the closing paren is placed on a new line.
+sign, so the closing paren is placed on a new line.
 
 The difference between B<-vt=1> and B<-vt=2> is shown here:
 
@@ -3928,7 +3928,7 @@ for a few token types there may be conflicts with hardwired logic which cause
 unexpected results.  One example is curly braces, which should be controlled
 with the parameter B<--opening-brace-on-new-line> provided for that purpose.
 
-B<WARNING> Be sure to put these tokens in quotes to avoid having them
+B<WARNING>: Be sure to put these tokens in quotes to avoid having them
 misinterpreted by your command shell.
 
 Two additional parameters are available which, though they provide no further
@@ -3947,7 +3947,7 @@ The B<-baao> flag sets the default to be to break after all of the following ope
 and the B<-bbao> flag sets the default to break before all of these operators.
 These can be used to define an initial break preference which can be fine-tuned
 with the B<--want-break-after> and B<--want-break-before> flags.  For example,
-to break before all operators except an B<=> one could use C<-bbao -wba='='>
+to break before all operators except an B<=>, one could use C<-bbao -wba='='>
 rather than listing every single perl operator except B<=> on a B<-wbb> flag.
 
 =over 4
@@ -3985,7 +3985,7 @@ parens (or braces or brackets).   This causes perltidy to skip
 over its list formatting logic.  (The reason is that any of
 these items puts a constraint on line breaks, and perltidy
 needs complete control over line breaks within a container to
-adjust a list layout).  For example, let us consider
+adjust a list layout.)  For example, let us consider
 
     my @list = (1,
                 1, 1,
@@ -4069,13 +4069,13 @@ For example,
 B<-boct='; ('> means keep breaks at uncontained commas and at commas in parens.
 
 Note that this parameter has no effect unless
-B<-break-at-old-comma-breakpoints>, or B<-boc>, is also set.
+B<--break-at-old-comma-breakpoints>, or B<-boc>, is also set.
 
 =item B<-btct=s>,  B<--break-at-trailing-comma-types=s>
 
 A B<trailing comma> is an optional comma following the last item of a list.
-The B<-btct=s> tells perltidy to end a line at selected trailing commas.
-The string B<s> selects the trailing commas, as follows:
+The B<-btct=s> parameter tells perltidy to end a line at selected trailing
+commas.  The string B<s> selects the trailing commas, as follows:
 
   s=1 or '*' : every trailing comma
   s=m a trailing comma in a multiline list
@@ -4135,7 +4135,7 @@ matching whatever precedes an opening paren (see L<"Specifying Paren Types">):
  'K' matches if 'k' does not: previous token is not a keyword
  'f' matches if previous token is a function (not a keyword)
  'F' matches if 'f' does not.
- 'w' matches if either 'k' or 'f' match.
+ 'w' matches if either 'k' or 'f' matches.
  'W' matches if 'w' does not.
 
 These are the same codes used for B<--line-up-parentheses-inclusion-list>.
@@ -4173,7 +4173,7 @@ letter may be one of the following (see L<"Specifying Paren Types">):
  'K' matches if 'k' does not: previous token is not a keyword
  'f' matches if previous token is a function (not a keyword)
  'F' matches if 'f' does not.
- 'w' matches if either 'k' or 'f' match.
+ 'w' matches if either 'k' or 'f' matches.
  'W' matches if 'w' does not.
  '0' deactivates this parameter [DEFAULT]
 
@@ -4249,7 +4249,7 @@ A comma which follows a comma arrow, '=>', is given special
 consideration.  In a long list, it is common to break at all such
 commas.  This parameter can be used to control how perltidy breaks at
 these commas.  (However, it will have no effect if old comma breaks are
-being forced because B<-boc> is used).  The possible values of B<n> are:
+being forced because B<-boc> is used.)  The possible values of B<n> are:
 
  n=0 break at all commas after =>
  n=1 stable: break at all commas after => if container is open,
@@ -4299,8 +4299,8 @@ Here is an example.
 This option tells perltidy to format a B<qw> list which is delimited with
 parentheses as if it were a function call whose call args are a list of quoted
 items.  Normally, a B<qw> list is output verbatim except for an adjustment of
-leading whitespace to indicate the indentation level. For example, here is an
-example of the default formatting of a poorly formatted B<qw> list:
+leading whitespace to indicate the indentation level. For example, here is the
+default formatting of a poorly formatted B<qw> list:
 
     # perltidy
     @fields = qw( $st_dev     $st_ino    $st_mode $st_nlink   $st_uid
@@ -4349,7 +4349,7 @@ there are any blank lines between the opening and closing parens.
 
 Before using this option for the first time, it is a good idea to scan the code
 and decide if any lists have a special order which should be retained.  This
-can be accomplished for example by changing the quote delimiters to something
+can be accomplished, for example, by changing the quote delimiters to something
 other than parens, or by inserting a blank line as discussed at the start of
 this section.
 
@@ -4408,7 +4408,7 @@ This option is on by default.  Use B<-ndrc> to turn it off.
 =item B<Adding and Deleting Trailing Commas>
 
 A B<trailing comma> is a comma following the last item of a list. Perl allows
-trailing commas but they are not required.  Including them can sometimes
+trailing commas, but they are not required.  Including them can sometimes
 simplify the maintenance of large or complex lists, and help display structure.
 But they may not be appropriate in all lists, for example in a list which
 always has just one term.  By default, perltidy does not add or delete trailing
@@ -4470,7 +4470,7 @@ bare trailing comma is a special case of a multiline list.
 
 =item *
 
-In fact the above options for trailing commas can be seen as a hierarchy
+In fact, the above options for trailing commas can be seen as a hierarchy
 of nesting sets which can be expressed as
 
    1 > m > b > i > h > 0
@@ -4540,7 +4540,7 @@ matching whatever precedes an opening paren (see L<"Specifying Paren Types">):
  'K' matches if 'k' does not: previous token is not a keyword
  'f' matches if previous token is a function (not a keyword)
  'F' matches if 'f' does not.
- 'w' matches if either 'k' or 'f' match.
+ 'w' matches if either 'k' or 'f' matches.
  'W' matches if 'w' does not.
 
 These are the same codes used for B<--line-up-parentheses-inclusion-list>.
@@ -4631,7 +4631,7 @@ given the following input text
         'g', Canvas => $overview_canvas
     );
 
-formatting  with C<-wtc=f(b) -atc> will not add a trailing comma because the
+formatting with C<-wtc='f(b' -atc> will not add a trailing comma because the
 list will be flattened and the comma will not remain bare.  But we can add a
 trailing comma, and keep the container open, with
 
@@ -5008,7 +5008,7 @@ if an indented heredoc would exceed the maximum line length, as follows:
 This option converts between B<standard> and B<indented> heredocs.
 The string may contain any of these strings:
 
-  'standard' - convert '<<~' to to '<<' heredocs
+  'standard' - convert '<<~' to '<<' heredocs
   'indented' - convert '<<' to '<<~' heredocs
 
 Thus B<-hct='standard'> removes the leading whitespace of indented heredocs and
@@ -5071,9 +5071,9 @@ This helps ensure that there are no holes in the logic.
 For example, consider the following snippet:
 
     my $type = get_cards();
-    if    ( $type = 1 ) { action("hold 'em") }
-    elsif ( $type = 2 ) { action("fold 'em") }
-    elsif ( $type = 3 ) { action("walk away") }
+    if    ( $type == 1 ) { action("hold 'em") }
+    elsif ( $type == 2 ) { action("fold 'em") }
+    elsif ( $type == 3 ) { action("walk away") }
 
 What if the variable B<$type> is some other value?  It might have been obvious
 that this was okay when the code was first written, but it might not be so
@@ -5093,7 +5093,7 @@ This flag tells perltidy to issue a warning if a program is missing a terminal B
 =item B<-ame>,  B<--add-missing-else>
 
 This flag tells perltidy to output an empty else block wherever a program is
-missing a terminal B<else> block.  To get a warning when this is done you
+missing a terminal B<else> block.  To get a warning when this is done, you
 should also set B<-wme>.  The default is not to add missing else blocks.
 
 =item B<-amec=s>,  B<--add-missing-else-comment=s>
@@ -5105,7 +5105,7 @@ new empty else block. The default is:
 
 =back
 
-For example, on the above example we can add a missing else and also get
+For example, on the above snippet we can add a missing else and also get
 a warning notice with:
 
     # perltidy -ame -wme
@@ -5223,8 +5223,8 @@ flatten selected lists from within an editor.
 Rather than ignoring all old breakpoints, it is possible to selectively control
 which breakpoints to follow or ignore with the controls which follow.
 
-But note that B<--ignore-old-breakpoints> is a top level control and, if set,
-has priority over any settings of the specific lower level controls named
+But note that B<--ignore-old-breakpoints> is a top-level control and, if set,
+has priority over any settings of the specific lower-level controls named
 B<--break-at-old-...> and B<--keep-old-breakpoints-...>.
 
 =item B<-botc>,  B<--break-at-old-trailing-conditionals>
@@ -5449,7 +5449,7 @@ these meanings (see L<"Specifying Paren Types">):
  'K' matches if 'k' does not: previous token is not a keyword
  'f' matches if previous token is a function (not a keyword)
  'F' matches if 'f' does not.
- 'w' matches if either 'k' or 'f' match.
+ 'w' matches if either 'k' or 'f' matches.
  'W' matches if 'w' does not.
 
 So for example the following parameter will keep breaks after opening function call
@@ -5459,7 +5459,7 @@ parens:
 
 B<NOTE>: A request to break before an opening container, such as B<-kbb='('>,
 will be silently ignored because it can lead to formatting instability.
-Likewise, a request to break after a closing container, such as B<-kba>=')',
+Likewise, a request to break after a closing container, such as B<-kba=')'>,
 will also be silently ignored.
 
 =item B<-kis>,  B<--keep-interior-semicolons>
@@ -5505,7 +5505,7 @@ retention, and removal of blank lines.
 Set B<-fbl> if you want the blank lines in your script to
 remain exactly as they are.  The rest of the parameters in
 this section may then be ignored.  (Note: setting the B<-fbl> flag
-is equivalent to setting B<-mbl=0> and B<-kbl=2>).
+is equivalent to setting B<-mbl=0> and B<-kbl=2>.)
 
 =item B<-bbc>,  B<--blanks-before-comments>
 
@@ -5593,7 +5593,7 @@ This is the default.  The intention of this option is to introduce
 some space within dense coding.
 This is negated with B<-nbbb> or  B<--noblanks-before-blocks>.
 
-=item B<-lbl=n> B<--long-block-line-count=n>
+=item B<-lbl=n>, B<--long-block-line-count=n>
 
 This controls how often perltidy is allowed to add blank lines before
 certain block types (see previous section).  The default is 8.  Entering
@@ -5640,7 +5640,7 @@ If necessary, it is possible to approximately undo these and other blank line
 controls with the parameter B<--keep-old-blank-lines-exceptions=s>
 described below.
 
-=item B<-mbl=n> B<--maximum-consecutive-blank-lines=n>
+=item B<-mbl=n>, B<--maximum-consecutive-blank-lines=n>
 
 This parameter specifies the maximum number of consecutive blank lines which
 will be output within code sections of a script.  The default is n=1.  If the
@@ -5660,9 +5660,9 @@ treated.
 The possible values of B<n> are:
 
  n=0 ignore all old blank lines
- n=1 stable: keep old blanks, but limited by the B<-mbl=n> flag, but
-     remove existing blanks matching the B<--kblx=s> flag (see below)
- n=2 keep all old blank lines, regardless of the B<-mbl=n> flag
+ n=1 stable: keep old blanks, but limited by the -mbl=n flag, and
+     remove existing blanks matching the -kblx=s flag (see below)
+ n=2 keep all old blank lines, regardless of the -mbl=n flag
 
 The default and recommended setting is B<n=1>. With this option, you may
 selectively filter out selected blank lines from the input stream before
@@ -5690,7 +5690,7 @@ statement, B<s> is a B<sub> definition, and B<c> is a block B<comment>.
 
 So for example B<bs> means one or more B<blank lines before a sub>
 will be ignored in the input stream.  Note that this is approximately the
-opposite of the parameter B<-blanks-before-subs> described above.
+opposite of the parameter B<--blanks-before-subs> described above.
 
 In fact, these parameters provide approximate inverses to all of the previously
 described blank line options. To simplify things, the block types to which the
@@ -5756,7 +5756,7 @@ The parameters in this section provide some control over the placement of blank
 lines within and around groups of statements beginning with selected keywords.
 These blank lines are called here B<keyword group blanks>, and all of the
 parameters begin with B<--keyword-group-blanks*>, or B<-kgb*> for short.  The
-default settings do not employ these controls but they can be enabled with the
+default settings do not employ these controls, but they can be enabled with the
 following parameters:
 
 B<-kgbl=s> or B<--keyword-group-blanks-list=s>; B<s> is a quoted string of keywords
@@ -5779,7 +5779,7 @@ B<-kgb> or B<--keyword-group-blanks> is short for B<-kgbb=2 -kgba=2 -kgbi>
 
 B<-nkgb> or B<--nokeyword-group-blanks> is short for B<-kgbb=1 -kgba=1 -nkgbi>
 
-Before describing the meaning of the parameters in detail let us look at an
+Before describing the meaning of the parameters in detail, let us look at an
 example which is formatted with default parameter settings.
 
     print "Entering test 2\n";
@@ -5828,7 +5828,7 @@ parameters rather than the B<-kgb> flag.  The individual controls are as follows
 
 B<-kgbl=s> or B<--keyword-group-blanks-list=s>, where B<s> is a quoted string,
 defines the set of keywords which will be formed into groups.  The string is a
-space separated list of keywords.  The default set is B<s="use require local
+space-separated list of keywords.  The default set is B<s="use require local
 our my">, but any list of keywords may be used. Comment lines may also be included in a keyword group, even though they are not keywords.  To include ordinary block comments, include the symbol B<BC>. To include static block comments (which normally begin with '##'), include the symbol B<SBC>.
 
 B<-kgbs=s> or B<--keyword-group-blanks-size=s>, where B<s> is a string
@@ -5880,10 +5880,10 @@ do this, B<-nkgbd>.
 
 B<-kgbr=n> or B<--keyword-group-blanks-repeat-count=n> specifies B<n>, the
 maximum number of times this logic will be applied to any file.  The special
-value B<n=0> is the same as n=infinity which means it will be applied to an
+value B<n=0> is the same as n=infinity, which means it will be applied to an
 entire script [Default].  A value B<n=1> could be used to make it apply just
-one time for example.  This might be useful for adjusting just the B<use>
-statements in the top part of a module for example.
+one time.  This might be useful, for example, for adjusting just the B<use>
+statements in the top part of a module.
 
 B<-kgb> or B<--keyword-group-blanks> is an abbreviation equivalent to setting
 B<-kgbb=2 -kgba=2 -kgbi>.  This turns on keyword group formatting with a set of
@@ -5903,7 +5903,7 @@ These parameters are probably more useful as part of a major code reformatting
 operation rather than as a routine formatting operation.
 
 In particular, note that deleting old blank lines with B<-kgbd> is an
-irreversible operation so it should be applied with care.  Existing blank lines
+irreversible operation, so it should be applied with care.  Existing blank lines
 may be serving an important role in controlling vertical alignment.
 
 =item *
@@ -5917,7 +5917,7 @@ B<--keep-old-blank-lines=2>, are set, then they have priority over any blank
 line deletion implied by the B<-kgb> flags of this section, so no blank lines
 will be deleted.
 
-For another example, if a keyword group ends at a B<sub> and the flag B<kgba=0> requests no blank line there, but we also have B<--blank-lines-before-subs=2>, then two blank lines will still be introduced before the sub.
+For another example, if a keyword group ends at a B<sub> and the flag B<-kgba=0> requests no blank line there, but we also have B<--blank-lines-before-subs=2>, then two blank lines will still be introduced before the sub.
 
 =item *
 
@@ -5957,7 +5957,7 @@ style overrides the default style with the following parameters:
 
     -lp -bl -noll -pt=2 -bt=2 -sbt=2 -icp
 
-To use this style with B<-xlp> (B<--extended-line-up-parentheses>) instead of B<-lp> (B<--line-up-parentheses>) use B<-gnu -xlp>.
+To use this style with B<-xlp> (B<--extended-line-up-parentheses>) instead of B<-lp> (B<--line-up-parentheses>), use B<-gnu -xlp>.
 
 =item B<-pbp>, B<--perl-best-practices>
 
@@ -6015,7 +6015,7 @@ following snippet illustrates these options.
             : ' elsewhere in this document'
         );
 
-The B<-xci> flag was developed after the B<-pbp> parameters were published so you need
+The B<-xci> flag was developed after the B<-pbp> parameters were published, so you need
 to include it separately.
 
 =item B<Making a file unreadable>
@@ -6066,9 +6066,10 @@ because these code blocks are often small and most clearly displayed in a
 single line. This behavior can be controlled with the flag
 B<--one-line-block-exclusion-list> described below.
 
-When the B<cuddled-else> style is used, the default treatment of one-line blocks
-may interfere with the cuddled style.  In this case, the default behavior may
-be changed with the flag B<--cuddled-break-option=n> described elsewhere.
+When the B<--cuddled-else> style is used, the default treatment of one-line
+blocks may interfere with the cuddled style.  In this case, the default
+behavior may be changed with the flag B<--cuddled-break-option=n> described
+elsewhere.
 
 When an existing one-line block is longer than the maximum line length, and
 must therefore be broken into multiple lines, perltidy checks for and adds any
@@ -6081,10 +6082,10 @@ block is a code block.
 
 As noted above, perltidy will, by default, attempt to create new one-line
 blocks for certain block types.  This flag allows the user to prevent this behavior for the block types listed in the string B<s>.  The list B<s> may
-include any of the words C<sort>, C<map>, C<grep>, C<eval>,  or it may be C<*>
+include any of the words C<sort>, C<map>, C<grep>, C<eval>, or it may be C<*>
 to indicate all of these.
 
-So for example to prevent multiline B<eval> blocks from becoming one-line
+So, for example, to prevent multiline B<eval> blocks from becoming one-line
 blocks, the command would be B<-olbxl='eval'>.  In this case, existing one-line B<eval> blocks will remain on one line if possible, and existing multiline
 B<eval> blocks will remain multiline blocks.
 
@@ -6099,7 +6100,7 @@ The default behavior is to break such lines into multiple lines, but this
 behavior can be controlled with this flag.  The values of n are:
 
   n=0 break nested one-line blocks into multiple lines [DEFAULT]
-  n=1 stable: keep existing nested-one line blocks intact
+  n=1 stable: keep existing nested one-line blocks intact
 
 For the above example, the default formatting (B<-olbn=0>) is
 
@@ -6121,7 +6122,7 @@ By default, perltidy follows the input file regarding these semicolons,
 but this behavior can be controlled by this flag.  The values of B<n> are:
 
  n=0 remove terminal semicolons in single-statement one-line blocks
- n=1 stable; keep input terminal semicolons [DEFAULT ]
+ n=1 stable: keep input terminal semicolons [DEFAULT]
  n=2 add terminal semicolons in all one-line blocks
 
 Note that the B<n=2> option has no effect if adding semicolons is prohibited
@@ -6163,7 +6164,7 @@ This shows that blocks with a single statement become one-line blocks.
 
 There is no automatic way to break existing long one-line blocks into multiple
 lines, but this can be accomplished by processing a script, or section of a
-script, with a short value of the parameter B<maximum-line-length=n>.  Then,
+script, with a short value of the parameter B<--maximum-line-length=n>.  Then,
 when the script is reformatted again with the normal parameters, the blocks
 which were broken will remain broken (with the exceptions noted above).
 
@@ -6206,7 +6207,7 @@ aligned.
 Vertical alignment is implemented by locally widening an existing blank space
 in a line to produce alignment with an adjacent line.  It cannot occur if there
 is no blank space to widen.  So if a particular space is removed by one of the
-existing controls then vertical alignment cannot occur.
+existing controls, then vertical alignment cannot occur.
 
 For example, if we remove the space before the "fat commas" in the above
 example, vertical alignment cannot occur:
@@ -6247,12 +6248,12 @@ Side comments on lines with different leading indentations will generally not
 be aligned.
 
 The B<-vsc> flag enables alignment of side comments and is enabled by default.  If side
-comment alignment is disabled with B<-nvsc> they will appear at a fixed space from the
+comment alignment is disabled with B<-nvsc>, they will appear at a fixed space from the
 preceding code token.  The default is B<-vsc>.
 
 =item B<Controlling block comment alignment with --valign-block-comments or -vbc>
 
-When B<-vbc> is enabled, block comments can become aligned for example if one
+When B<-vbc> is enabled, block comments can become aligned, for example, if one
 comment of a consecutive sequence of comments becomes outdented due to a length in
 excess of the maximum line length.  If this occurs, the entire group of
 comments will remain aligned and be outdented by the same amount.  This coordinated
@@ -6272,14 +6273,14 @@ These alignment types correspond to perl symbols, operators and keywords except
 for 'q', which refers to the special case of alignment in a 'use' statement of
 qw quotes and empty parens.
 
-They are all enabled by default, but they can be selectively disabled by including one or more of these tokens in the space-separated list B<valign-exclusion-list=s>.
+They are all enabled by default, but they can be selectively disabled by including one or more of these tokens in the space-separated list B<--valign-exclusion-list=s>.
 For example, the following would prevent alignment at B<=> and B<if>:
 
   --valign-exclusion-list='= if'
 
 If it is simpler to specify only the token types which are to be aligned, then
 include the types which are to be aligned in the list of B<--valign-inclusion-list>.
-In that case you may leave the B<valign-exclusion-list> undefined, or use the special symbol B<*> for the exclusion list.
+In that case, you may leave the B<--valign-exclusion-list> undefined, or use the special symbol B<*> for the exclusion list.
 For example, the following parameters enable alignment only at commas and 'fat commas':
 
  --valign-inclusion-list=', =>'
@@ -6288,7 +6289,7 @@ For example, the following parameters enable alignment only at commas and 'fat c
 These parameter lists should consist of space-separated tokens from the above
 list of possible alignment tokens, or a '*'.  If an unrecognized token
 appears, it is simply ignored. And if a specific token is entered in both lists by
-mistake then the exclusion list has priority.
+mistake, then the exclusion list has priority.
 
 The default values of these parameters enable all alignments and are equivalent to
 
@@ -6436,7 +6437,7 @@ maximum width of a column.
 
 This option is mainly limited to lists of comma-separated numbers.  For
 multiline lists of numbers, having trailing commas can sometimes improve the
-results.  If missing, perltidy can add them for example
+results.  If missing, perltidy can add them, for example,
 with parameters B<-wtc=b -atc>.  See L<"Adding and Deleting Commas">.
 
 =item *
@@ -6462,7 +6463,7 @@ The following assignment operators are aligned independently by default:
       = **= += *= &= <<= &&= -= /= |= >>= ||= //= .= %= ^= x= ^^=
 
 Setting B<--valign-wide-equals>, or B<-vwe>, causes them to be vertically
-aligned together with the trailing B<=> all aligned. For example, here
+aligned together, with their trailing B<=> signs aligned. For example, here
 is the default formatting for some code with several of these operators:
 
             $str .= SPACE x $total_pad_count;
@@ -6489,7 +6490,7 @@ off by default to avoid changing existing formatting.
 
 This section describes some parameters for dealing with extended syntax.
 
-For another method of handling extended syntax see the section L<"Skipping Selected Sections of Code">.
+For another method of handling extended syntax, see the section L<"Skipping Selected Sections of Code">.
 
 Also note that the module F<Perl::Tidy> supplies a pre-filter and post-filter capability. This requires calling the module from a separate program rather than through the binary F<perltidy>.
 
@@ -6507,7 +6508,7 @@ a syntax error:
         $self->balance( $self->balance + $amount );
     }
 
-This flag is enabled by default but it can be deactivated with B<-nxs>.
+This flag is enabled by default, but it can be deactivated with B<-nxs>.
 Probably the only reason to deactivate this flag is to generate more diagnostic
 messages when debugging a script.
 
@@ -6519,14 +6520,14 @@ For example,
 
         perltidy -sal='method fun _sub M4'
 
-will cause perltidy to treat the words 'method', 'fun', '_sub' and 'M4' the same as if they were 'sub'.  Note that if the alias words are separated by spaces then the string of words should be placed in quotes.
+will cause perltidy to treat the words 'method', 'fun', '_sub' and 'M4' the same as if they were 'sub'.  Note that if the alias words are separated by spaces, then the string of words should be placed in quotes.
 
 Note that several other parameters accept a list of keywords, including 'sub' (see L<"Specifying Block Types">).
 You do not need to include any sub aliases in these lists. Just include the keyword 'sub' if you wish, and all aliases are automatically included.
 
 =item B<-gal=s>,   B<--grep-alias-list=s>
 
-This flag allows a code block following an external 'list operator' function to be formatted as if it followed one of the built-in keywords B<grep>,  B<map> or B<sort>.  The string B<s> contains the names of one or more such list operators, separated by spaces or commas.
+This flag allows a code block following an external 'list operator' function to be formatted as if it followed one of the built-in keywords B<grep>, B<map>, or B<sort>.  The string B<s> contains the names of one or more such list operators, separated by spaces or commas.
 
 By 'list operator' is meant a function which is invoked in the form
 
@@ -6548,7 +6549,7 @@ The next parameter can be used to remove words from this default list.
 =item B<-gaxl=s>,   B<--grep-alias-exclusion-list=s>
 
 The B<-gaxl=s> flag provides a method for removing any of the default list operators given above
-by listing them in the string B<s>.  To remove all of the default operators use B<-gaxl='*'>.
+by listing them in the string B<s>.  To remove all of the default operators, use B<-gaxl='*'>.
 
 =item B<-uf=s>,   B<--use-feature=s>
 
@@ -6569,7 +6570,7 @@ B<--use-feature='noclass'>.  This tells perltidy B<not> to treat the words B<cla
 =item *
 
 B<Neither of these> (B<--use-feature> not defined). This is the DEFAULT and
-recommended setting. In this case perltidy will try to automatically handle
+recommended setting. In this case, perltidy will try to automatically handle
 both the newer C<feature 'class'> syntax and some conflicting
 uses of some of these special words by existing modules.
 
@@ -6738,7 +6739,7 @@ put complex parameters in either single or double quotes.
 
 Here is an example of a F<.perltidyrc> file:
 
-  # This is a simple of a .perltidyrc configuration file
+  # This is a simple example of a .perltidyrc configuration file
   # This implements a highly spaced style
   -se    # errors to standard error output
   -w     # show all warnings
@@ -6844,13 +6845,13 @@ extra checking when perltidy is invoked with
 
         perltidy -keycheck ...
 
-(Either B<-keycheck> or B<--keycheck> may be used).
+(Either B<-keycheck> or B<--keycheck> may be used.)
 
 =item Skipping leading non-perl commands with B<-x> or B<--look-for-hash-bang>
 
 If your script has leading lines of system commands or other text which
 are not valid perl code, and which are separated from the start of the
-perl code by a "hash-bang" line, (a line of the form C<#!...perl>),
+perl code by a "hash-bang" line (a line of the form C<#!...perl>),
 you must use the B<-x> flag to tell perltidy not to parse and format any
 lines before the "hash-bang" line.  This option also invokes perl with a
 -x flag when checking the syntax.  This option was originally added to
@@ -6859,7 +6860,7 @@ for any script which is normally invoked with C<perl -x>.
 
 Please note: do not use this flag unless you are sure your script needs it.
 Parsing errors can occur if it does not have a hash-bang, or, for example, if
-the actual first hash-bang is in a here-doc. In that case a parsing error will
+the actual first hash-bang is in a here-doc. In that case, a parsing error will
 occur because the tokenization will begin in the middle of the here-doc.
 
 =back
@@ -6914,7 +6915,7 @@ Memoization can reduce run time when running perltidy repeatedly in a
 single process.  It is on by default but can be deactivated for
 testing with B<-nmem>.
 
-B<--no-timestamp> or B<-nts> will eliminate any time stamps in output files to prevent
+B<--no-timestamp> or B<-nts> will eliminate any timestamps in output files to prevent
 differences in dates from causing test installation scripts to fail. There are just
 a couple of places where timestamps normally occur. One is in the headers of
 html files, and another is when the B<-cscw> option is selected. The default is
@@ -6932,7 +6933,7 @@ avoid causing system problems by accidentally attempting to format an extremely
 large data file. Most perl scripts are less than about 2 MB in size. The
 integer B<n> has a default value of 10, so perltidy will skip formatting files
 which have a size greater than 10 MB.  The command to increase the limit to 20
-MB for example would be
+MB, for example, would be
 
   perltidy -maxfs=20
 
@@ -6948,10 +6949,10 @@ indentation level errors allowed before perltidy skips formatting and just
 outputs a file verbatim.  The default is B<n=1>.  This means that if the final
 indentation of a script differs from the starting indentation by more than 1
 level, the file will be output verbatim.  To avoid formatting if there are any
-indentation level errors use B<-maxle=0>. To skip this check you can either set n
+indentation level errors, use B<-maxle=0>. To skip this check you can either set n
 equal to a large number, such as B<n=100>, or set B<n=-1>.
 
-For example, the following script has a level error of 3 and will be output verbatim
+For example, the following script has a level error of 3 and will be output verbatim:
 
     Input and default output:
     {{{
@@ -6965,7 +6966,7 @@ For example, the following script has a level error of 3 and will be output verb
 B<--maximum-unexpected-errors=n> or B<-maxue=n> specifies the maximum number of
 unexpected tokenization errors allowed before formatting is skipped and a
 script is output verbatim.  The intention is to avoid accidentally formatting
-a non-perl script, such as an html file for example.  This check can be turned
+a non-perl script, such as an html file.  This check can be turned
 off by setting B<n=0>.
 
 A recommended value is B<n=3>.  However, the default is B<n=0> (skip this check)
@@ -6981,7 +6982,7 @@ default behavior can be changed with the parameter
 B<--integer-range-check=n>, or B<-irc=n>, as follows:
 
     n=1  reset bad values to defaults but do not issue a warning
-    n=2  reset bad values to defaults and issue warning [DEFAULT]
+    n=2  reset bad values to defaults and issue a warning [DEFAULT]
     n=3  stop if any values are out of bounds
 
 The value B<n=1> is mainly useful for testing purposes.
@@ -7108,11 +7109,11 @@ with a smaller number of lines B<n> than the default.
 
 In addition, specific block loop types which are nested in other loops can be
 selected by adding a B<+> after the block name. (Nested loops are sometimes
-good candidates for restructuring).
+good candidates for restructuring.)
 
 The default is B<-dbt='sub'>.
 
-In the following examples a table C<block.csv> is created for a file
+In the following examples, a table C<blocks.csv> is created for a file
 C<somefile.pl>:
 
 =over 4
@@ -7145,7 +7146,7 @@ This selects every if-chain which contains 2 or more C<elsif> blocks:
 
 =item *
 
-This selects every C<while> block with 6 or more code lines
+This selects every C<while> block with 6 or more code lines:
 
     perltidy -dbs -dbt=while -dbl=6 somefile.pl >while.csv
 
@@ -7174,7 +7175,7 @@ meaning:
     variable name - the name of the variable, preceded by a keyword
     note          - an optional note referring to another line
 
-If there are a large number of issues it can be convenient to read the file
+If there are a large number of issues, it can be convenient to read the file
 into a spreadsheet.
 
 The checks are made for variables introduced by the keywords B<my>, B<state>,
@@ -7264,7 +7265,7 @@ misspelling, so it can be worthwhile reviewing them.
 =back
 
 B<Exception>: The following B<our> variables are exempt from warnings:
-B<$VERSION>, B<@EXPORT>, B<@EXPORT_OK>, B<%EXPORT_TAGS>, B<@ISA, $AUTOLOAD>.
+B<$VERSION>, B<@EXPORT>, B<@EXPORT_OK>, B<%EXPORT_TAGS>, B<@ISA>, B<$AUTOLOAD>.
 
 =item B<Use --warn-variable-types> to warn about certain variable types
 
@@ -7300,7 +7301,7 @@ For example,
    perltidy -wvt=1 -wvxl='$self $class *_unused'  somefile.pl
 
 will do all possible checks but not report any warnings for variables C<$self>,
-C<$class>, and for example C<$value_unused>.
+C<$class>, and, for example, C<$value_unused>.
 
 This partial match option provides a way to trigger a warning message when a
 new unused variable is detected in a script. This can be accomplished by
@@ -7351,7 +7352,7 @@ Thus, a value B<N=1> will catch up to 1 error per set of related keys. A value
 B<N=2> will catch up to two errors per set, but at the same time may produce
 more unwanted warnings.
 
-For the special case B<N=1> some extra filtering is done to minimize unwanted
+For the special case B<N=1>, some extra filtering is done to minimize unwanted
 warnings. For example, unique keys in ALL CAPS are not reported for B<N=1>.
 
 =item B<Use --warn-unique-keys> to warn of possible misspelled hash keys
@@ -7382,9 +7383,9 @@ actual script:
    recieve,receive,2,6
 
 This tells us that the key C<recieve> (a spelling error) occurs 2 times and the
-correct key C<receive> occurs 6 times:
+correct key C<receive> occurs 6 times.
 
-Note that if this error had occurred just once then it could have also been
+Note that if this error had occurred just once, then it could have also been
 found with B<--dump-unique-keys> or B<--warn-unique-keys>. But since it occurs
 more than once, the B<--dump-similar-keys> option or its B<--warn-> version is
 needed to locate it.
@@ -7485,7 +7486,7 @@ call style for some particular keyword or function. For example,
    perltidy -dmcp somefile.pl >output.txt
 
 will analyze the text of F<somefile.pl>, write the results to F<output.txt>,
-and then immediately exit (like all B<dump-> parameters).
+and then immediately exit (like all B<--dump-> parameters).
 
 The output shows a list of operators and the number of times they were
 used with parens and the number of times without parens.  For example, here
@@ -7609,7 +7610,7 @@ Four types of issues are reported, types B<a>, B<o>, B<u>, and B<i>:
 
 =item B<a:> calls made to a sub both with and without the B<arrow> operator
 
-For example the following two lines would be reported as a mismatch:
+For example, the following two lines would be reported as a mismatch:
 
      Fault();
 
@@ -7675,8 +7676,8 @@ B<Notes and Limitations:>
 
 This option works best for subs which unpack call args in an orderly manner
 near the beginning of the sub from C<@_> and/or with C<shift> operations.  It
-will also work for direct access to specific elements of the @_ array.  However
-if the coding for arg extraction is complex then the number of sub args will be
+will also work for direct access to specific elements of the @_ array.  However,
+if the coding for arg extraction is complex, then the number of sub args will be
 considered indeterminate and a count cannot be checked.
 
 =item *
@@ -7720,11 +7721,11 @@ will format F<somefile.pl> and report any arrow-type mismatches and overcount mi
 
 =item *
 
-B<--warn-mismatched-arg-exclusion-list>, or B<-wmaxl=string>, can be given to
-skip the warning checks for a list of subroutine names, entered as a quoted
-string of space- or comma-separated names, without a package prefix. All subs
-with those names will be skipped, regardless of package. A leading and/or
-trailing B<*> on a name may be used to indicate a partial string match.
+B<--warn-mismatched-arg-exclusion-list=string>, or B<-wmaxl=string>, can be
+given to skip the warning checks for a list of subroutine names, entered as a
+quoted string of space- or comma-separated names, without a package prefix.
+All subs with those names will be skipped, regardless of package. A leading
+and/or trailing B<*> on a name may be used to indicate a partial string match.
 
 =item *
 
@@ -7824,7 +7825,7 @@ For example:
 This analysis works by scanning all call statements and all sub return
 statements, and comparing the number of items wanted with the possible
 number of items returned.  If a specific value for either of these numbers
-cannot be determined for a call then it cannot be checked.
+cannot be determined for a call, then it cannot be checked.
 
 Since only return
 statements are scanned for return values, this analysis will not be useful for
@@ -7863,17 +7864,17 @@ B<-wmrt=1>.  This is the default if this parameter is not specified.
 
 =item *
 
-B<--warn-mismatched-return-exclusion-list>, or B<-wmrxl=string>, can be given to
-skip the warning checks for a list of subroutine names, entered as a quoted
-string of space- or comma-separated names, without a package prefix. All subs
-with those names will be skipped, regardless of package. A leading and/or
-trailing B<*> on a name may be used to indicate a partial string match.
+B<--warn-mismatched-return-exclusion-list=string>, or B<-wmrxl=string>, can
+be given to skip the warning checks for a list of subroutine names, entered as
+a quoted string of space- or comma-separated names, without a package prefix.
+All subs with those names will be skipped, regardless of package. A leading
+and/or trailing B<*> on a name may be used to indicate a partial string match.
 
 =back
 
 =item B<Use --dump-nested-ternaries>, or B<-dnt>, to dump a list of nested ternaries.
 
-Like other B<-dump-> commands, this writes to the standard output and then exits immediately,
+Like other B<--dump-> commands, this writes to the standard output and then exits immediately,
 without doing any formatting. A ternary statement has the form
 
   Condition ? Value_if_true : Value_if_false
@@ -7941,7 +7942,7 @@ In this case, there are no adjacent C<?> symbols, so the nesting depth is zero.
 
 Note that in the following diagram, if "Value_if_true" is a nested ternary, and
 "Value_if_false" is not, then inverting the "Condition" test can produce a
-more-readable linear chain of tests, similar to an if-elsif- chain.
+more readable linear chain of tests, similar to an if-elsif- chain.
 
   Condition ? Value_if_true : Value_if_false
 
@@ -7980,7 +7981,7 @@ This list can be changed with the next parameter.
 
 The parameter B<--dump-keyword-usage-list=s>, or B<-dkul=s>, supplies a list of
 either builtin keywords or user function names for the previous parameter, B<-dku>.
-If this list includes a B<'*'> then all builtin keywords will be included plus any
+If this list includes a B<'*'>, then all builtin keywords will be included plus any
 words in this list. Otherwise, just the words in this list will be included.
 
 For example:
@@ -8028,11 +8029,11 @@ potential problems with statement labels.
 Statement labels are very useful for controlling program flow, but their use
 also introduces a vulnerability which should be considered. This is because
 labels are global in scope, and when perl has an unresolved reference to a
-label it looks up the call stack for a match, even if it is in another module
-or file.  If this is not intended it will not end well, especially if an
+label, it looks up the call stack for a match, even if it is in another module
+or file.  If this is not intended, it will not end well, especially if an
 unintended label is found. Such an event can be very difficult to debug,
-especially if it is triggered by a rare condition.  This can happen for example
-with a simple spelling error.
+especially if it is triggered by a rare condition.  This can happen, for
+example, with a simple spelling error.
 
 The string B<s> indicates which issues should be checked, as follows:
 
@@ -8052,7 +8053,7 @@ Use either commas or spaces to separate multiple items. For example
 
   perltidy -wlt='c m' somefile.pl
 
-will format somefile.pl and also issue a warning if issues B<c> or B<m> are found.
+will format F<somefile.pl> and also issue a warning if issues B<c> or B<m> are found.
 
 All possible checks may be specified with B<-wlt='*'> or B<-wlt=1>.
 The default is not to do any of these checks, and it can also be indicated with
@@ -8129,8 +8130,8 @@ fully reformatted, html copy of a script.
 =item  The B<-pre> flag for code snippets
 
 When the B<-pre> flag is given, only the pre-formatted section, within
-the C<<PRE>> and C<</PRE>> tags, will be output.  This simplifies inclusion
-of the output in other files.  The default is to output a complete
+the C<< <PRE> >> and C<< </PRE> >> tags, will be output.  This simplifies
+inclusion of the output in other files.  The default is to output a complete
 web page.
 
 =item  The B<-nnn> flag for line numbering
@@ -8239,13 +8240,13 @@ file (as opposed to, say, standard output).  If this is not the
 case, or if the file extension is unknown, the B<-frm> option will be
 ignored.
 
-=item  The B<-text=s>, or B<--html-toc-extension> flag
+=item  The B<-text=s>, or B<--html-toc-extension=s> flag
 
 Use this flag to specify the extra file extension of the table of contents file
 when html frames are used.  The default is "toc".
 See L<"Specifying File Extensions">.
 
-=item  The B<-sext=s>, or B<--html-src-extension> flag
+=item  The B<-sext=s>, or B<--html-src-extension=s> flag
 
 Use this flag to specify the extra file extension of the content file when html
 frames are used.  The default is "src".
@@ -8256,7 +8257,7 @@ See L<"Specifying File Extensions">.
 This flag controls the use of HTML::Entities for html formatting.  By
 default, the module HTML::Entities is used to encode special symbols.
 This may not be the right thing for some browser/language
-combinations.  Use --nohtml-entities or -nhent to prevent this.
+combinations.  Use B<--nohtml-entities> or B<-nhent> to prevent this.
 
 =item  B<Style Sheets>
 
@@ -8266,7 +8267,7 @@ html with an embedded style sheet.
 
 An alternative to an embedded style sheet is to create a page with a
 link to an external style sheet.  This is indicated with the
-B<-css=filename>,  where the external style sheet is F<filename>.  The
+B<-css=filename> parameter, where the external style sheet is F<filename>.  The
 external style sheet F<filename> will be created if and only if it does
 not exist.  This option is useful for controlling multiple pages from a
 single style sheet.  A symbolic link counts as an existing file, even if
@@ -8325,7 +8326,7 @@ corresponding abbreviation:
       pod text               pod-text         pd
 
 A default set of colors has been defined, but they may be changed by providing
-values to any of the following parameters, where B<n> is either a 6 digit
+values to any of the following parameters, where B<n> is either a 6-digit
 hex RGB color value or an ASCII name for a color, such as 'red'.
 
 To illustrate, the following command will produce an html
@@ -8355,7 +8356,7 @@ The following 16 color names are defined in the HTML 3.2 standard:
         green   => 008000,
         lime    => 00ff00,
         olive   => 808000,
-        yellow  => ffff00
+        yellow  => ffff00,
         navy    => 000080,
         blue    => 0000ff,
         teal    => 008080,
@@ -8376,21 +8377,21 @@ B<--html-italic-xxxxxx> or B<-hix>, where again B<xxxxxx> or B<x> are the
 long or short names from the above table.  And to set a token type to
 NOT use italics, use B<--nohtml-italic-xxxxxx> or B<-nhix>.
 
-For example, to use bold braces and lime color, non-bold, italics keywords the
+For example, to use bold braces and lime color, non-bold, italic keywords, the
 following command would be used:
 
         perltidy -html -hbs -hck=00FF00 -nhbk -hik somefile.pl
 
 The background color can be specified with B<--html-color-background=n>,
-or B<-hcbg=n> for short, where n is a 6 character hex RGB value.  The
+or B<-hcbg=n> for short, where B<n> is a 6-character hex RGB value.  The
 default color of text is the value given to B<punctuation>, which is
 black as a default.
 
 Here are some notes and hints:
 
 1. If you find a preferred set of these parameters, you may want
-to create a F<.perltidyrc> file containing them.  See the perltidy man
-page for an explanation.
+to create a F<.perltidyrc> file containing them.  See
+L<"The perltidyrc file"> for an explanation.
 
 2. Rather than specifying values for these parameters, it is probably
 easier to accept the defaults and then edit a style sheet.  The style
@@ -8409,7 +8410,7 @@ Several parameters which refer to code block types may be customized by also
 specifying an associated list of block types.  The type of a block is the name
 of the keyword which introduces that block, such as B<if>, B<else>, or B<sub>.
 An exception is a labeled block, which has no keyword, and should be specified
-with just a colon.  To specify all blocks use B<'*'>.
+with just a colon.  To specify all blocks, use B<'*'>.
 
 The keyword B<sub> indicates a named sub.  For anonymous subs, use the special
 keyword B<asub>.
@@ -8419,7 +8420,7 @@ C<END> blocks:
 
    -cscl="sub : BEGIN END"
 
-(the meaning of the -cscl parameter is described above.)  Note that
+(The meaning of the B<-cscl> parameter is described above.)  Note that
 quotes are required around the list of block types because of the
 spaces.  For another example, the following list specifies all block types
 for vertical tightness:
@@ -8439,19 +8440,19 @@ meanings for matching whatever precedes an opening paren:
  'K' matches if 'k' does not: previous token is not a keyword
  'f' matches if previous token is a function or '->' (not a keyword)
  'F' matches if 'f' does not.
- 'w' matches if either 'k' or 'f' match.
+ 'w' matches if either 'k' or 'f' matches.
  'W' matches if 'w' does not.
 
 Most parameters also allow '1' or '*' to select all parens, and '0' to
 select no parens.
 
 For example, the opening paren in this expression is preceded by the builtin
-keyword C<my> so it matches type 'k' (keyword) but also 'w' (keyword or
+keyword C<my>, so it matches type 'k' (keyword) but also 'w' (keyword or
 function) and 'F' (not a function):
 
     my ( $name, $inx2, $id, $dir, $key);
 
-The opening paren in the following expression is a function call so it matches
+The opening paren in the following expression is a function call, so it matches
 type 'f' (function) and also 'w' (keyword or function) and 'K' (not a keyword):
 
     $G->get_attribute( 'capacity', $u, $v );
@@ -8473,7 +8474,7 @@ will be appended directly.
 For example, suppose the file is F<somefile.pl>.  For C<-bext=old>, a '.' is
 added to give F<somefile.pl.old>.  For C<-bext=.old>, no additional '.' is
 added, so again the backup file is F<somefile.pl.old>.  For C<-bext=~>, no dot
-is added, and the backup file will be F<somefile.pl~>  .
+is added, and the backup file will be F<somefile.pl~>.
 
 In a configuration file such as F<.perltidyrc>, an extension containing a
 directory separator, C</> or C<\>, is ignored, with a warning: a
@@ -8537,7 +8538,7 @@ If you encounter a bug, please report it.
 Perltidy indents but does not reformat comments.
 Perltidy does not modify the contents of here documents or
 quoted text, even if they contain source code.  (You could, however,
-reformat them separately).  Perltidy does not format 'format' sections
+reformat them separately.)  Perltidy does not format 'format' sections
 in any way.  And, of course, it does not modify pod documents.
 
 =back
@@ -8578,10 +8579,10 @@ An exit value of 0 indicates that perltidy ran to completion with no error messa
 A non-zero exit value indicates some kind of problem was detected.
 
 An exit value of 1 indicates that perltidy terminated prematurely, usually due
-to some kind of errors in the input parameters.  This can happen for example if
-a parameter is misspelled or given an invalid value.  Error messages in the
+to some kind of errors in the input parameters.  This can happen, for example,
+if a parameter is misspelled or given an invalid value.  Error messages in the
 standard error output will indicate the cause of any problem.  If perltidy
-terminates prematurely then no output files will be produced.
+terminates prematurely, then no output files will be produced.
 
 An exit value of 2 indicates that perltidy was able to run to completion but
 there are (1) warning messages in the standard error output related to

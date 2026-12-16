@@ -12,8 +12,8 @@ To briefly review, the indentation of a line is the sum of two parts:
 These are occasionally called primary and secondary indentation.
 
 **Structural indentation** is introduced by opening container tokens
-**{**, **(**, or **[**.  Default structural indentation is 4 characters by
-default but can be changed with the **-i=n** parameter. The total structural
+**{**, **(**, or **[**.  Structural indentation is 4 characters by
+default, but can be changed with the **-i=n** parameter. The total structural
 indentation is easily determined by keeping a stack of the opening tokens which
 contain a given line.
 
@@ -23,7 +23,7 @@ lines usually starts with the basic structural indentation. Subsequent
 lines are given the additional continuation indentation to emphasize that
 they are a continuation of the statement.
 
-The default continuation indentation is 2 characters but this can be changed
+The default continuation indentation is 2 characters, but this can be changed
 with the **-ci=n** parameter.
 
 Previously, computation of continuation indentation was done in the
@@ -38,7 +38,7 @@ chains of ``sort/map/grep`` blocks.  Some examples are as follows.
 ## Block comment indentation changes before closing braces, brackets and parens
 
 The indentation of one-line comments, also called block comments, which
-appear near the end of a containing structure are now independent of the
+appear near the end of a containing structure is now independent of the
 existence of any optional trailing comma or semicolon.
 
 To illustrate the issue, consider the following example, in which the last
@@ -78,7 +78,7 @@ when an optional trailing semicolon or comma is added or removed.
 ## Closing brace indentation changes
 
 A related issue which has been fixed is illustrated with the following
-example which shows the previous formatting:
+example, which shows the previous formatting:
 
 ```
         if ( $term->ReadLine eq "Term::ReadLine::Gnu" ) {
@@ -177,12 +177,12 @@ The comment indentation is very poor here. Here is the new formatting:
       : loc("suppressed in batch mode");
 ```
 
-## Improved indentation for some nested welds.
+## Improved indentation for some nested welds
 
-An issue has been fixed involving cases where the **--weld-nested**, or **-wn**
-parameter was used on comma-separated lists of items at block level (paren-less
-lists).  For example, here is the old default formatting with the **-wn**
-parameter.
+An issue has been fixed involving cases where the **--weld-nested-containers**,
+or **-wn**, parameter was used on comma-separated lists of items at block
+level (paren-less lists).  For example, here is the old default formatting
+with the **-wn** parameter.
 
 ```
 is_deeply $fixer->fix( {
@@ -212,7 +212,7 @@ is_deeply $fixer->fix( {
 ## Problems with excess continuation indentation
 
 A very rare problem has been fixed in which excess indentation could occur.
-This is illustrated in the following example which is run with **-ci=4** to
+This is illustrated in the following example, which is run with **-ci=4** to
 emphasize the problem:
 
 ```
@@ -279,7 +279,7 @@ Note how $e and $f have excess indentation. The updated version is:
 ## Some problems with indentation in ternary expressions
 
 The continuation indentation in some complex ternary statements has been
-improved.  For example, in the following old formatting the lines beginning
+improved.  For example, in the following old formatting, the lines beginning
 with ``&&`` lack continuation indentation:
 
 ```
@@ -326,7 +326,7 @@ given the same indentation.  For example
 ```
 
 Previously, there were a number of situations where this could not be
-achieved. As an example, if the above example had side comments then the
+achieved. As an example, if the above example had side comments, then the
 formatting would be
 
 ```
@@ -354,8 +354,8 @@ of side comments.  The new version handles this correctly:
 ```
 
 A related change is that some undesirable alignments across changes in
-continuation indentation have been removed.  For example, here is an
-example of this issue as previously formatted:
+continuation indentation have been removed.  For example, here is
+this issue as previously formatted:
 
 ```
         print $fh map { $_->[0] }

@@ -34,7 +34,7 @@ to precisely control the formatting details.
 
 Perltidy should run on any system with perl v5.8.1 or later.
 The total disk space needed after removing the installation directory will be
-about 4 Mb.
+about 4 MB.
 
 
 ## Download
@@ -47,9 +47,10 @@ about 4 Mb.
 
 ## Installation
 
-Perl::Tidy can be installed directly from CPAN one of the standard methods.
+Perl::Tidy can be installed directly from CPAN using one of the standard
+methods.
 
-One way is to download a distribution file, unpack it and then 
+One way is to download a distribution file, unpack it, and then
 test and install using the Makefile.PL:
 
     perl Makefile.PL

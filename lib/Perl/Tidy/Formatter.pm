@@ -8499,7 +8499,7 @@ sub initialize_keep_old_blank_lines_hash {
             my $tok = substr( $str, 0, 1 );
             $tok = $translate{$tok};
             if ( !defined($tok) ) {
-                ## This can only happen if the input has introduced an new
+                ## This can only happen if the input has introduced a new
                 ## character which is not in the translation table
                 DEVEL_MODE && Fault("No top translation for $str\n");
                 next;
@@ -8510,7 +8510,7 @@ sub initialize_keep_old_blank_lines_hash {
             my $tok = substr( $str, 1, 1 );
             $tok = $translate{$tok};
             if ( !defined($tok) ) {
-                ## This can only happen if the input has introduced an new
+                ## This can only happen if the input has introduced a new
                 ## character which is not in the translation table
                 DEVEL_MODE && Fault("No bottom translation for $str\n");
                 next;
@@ -13116,7 +13116,7 @@ sub set_ci {
                             $ci_this = $ci_close = $ci_last;
                         }
 
-                        # Undo ci at at a bonded paren (fix git #197)
+                        # Undo ci at a bonded paren (fix git #197)
                         if (   $token eq '('
                             && $ci_last == 0
                             && $is_nobreak_opening_paren_type{$last_type} )
@@ -13124,7 +13124,7 @@ sub set_ci {
                             $ci_this = $ci_last;
                         }
 
-                        # Undo ci at at a bonded hash brace
+                        # Undo ci at a bonded hash brace
                         if (   $type eq 'L'
                             && $ci_last == 0
                             && $is_nobreak_opening_hash_brace_type{$last_type} )
@@ -13885,7 +13885,7 @@ sub set_CODE_type {
             next;
         }
 
-        # Save line indexes of of non-comment code for use by sub
+        # Save line indexes of non-comment code for use by sub
         # 'keep_old_line_breaks'. Note that line indexes are not changed by
         # respace operations.
         push @ix_CODE_without_comments, $ix_line;
@@ -29666,7 +29666,7 @@ EOM
                     #                                                |
                     #                                               $KK
                     #
-                    # if they are in an interrupted list in order to to
+                    # if they are in an interrupted list in order to
                     # reproduce the length that would be found if the lines
                     # were combined. The added 1 accounts for the '[' which
                     # would otherwise be missed.
@@ -38964,7 +38964,7 @@ EOM
             foreach my $ii ( reverse( 0 .. $i_first_comma - 1 ) ) {
 
                 # Fix for issue b1608: ignore if the comma and previous break
-                # are are in different parts of a ternary.
+                # are in different parts of a ternary.
                 if ( $types_to_go[$ii] eq ':' ) { $colon_question_sum -= 1 }
                 if ( $types_to_go[$ii] eq '?' ) {
                     last if ( !$colon_question_sum );

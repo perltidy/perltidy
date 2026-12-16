@@ -55,7 +55,7 @@ options, and this default tries to follow the suggestions in the
 L<perlstyle|https://metacpan.org/dist/perl/view/pod/perlstyle.pod>
 man pages.
 
-If you prefer the original "cuddled-else" style, don't worry, you can
+If you prefer the original "cuddled-else" style, don't worry; you can
 indicate that with a B<-ce> flag.  So if you rerun with that flag
 
  perltidy -ce testfile.pl
@@ -90,7 +90,7 @@ First, for each option, there are two forms, a long form and a short
 form, and either may be used.
 
 For example, if you want to change the number of columns corresponding to one
-indentation level to 3 (from the default of 4) you may use either
+indentation level to 3 (from the default of 4), you may use either
 
  -i=3   or  --indent-columns=3
 
@@ -104,7 +104,7 @@ flags must be input separately, never bundled together.
 
 =head2 Continuation Indentation
 
-If you change the indentation spaces you will probably also need to
+If you change the indentation spaces, you will probably also need to
 change the continuation indentation spaces with the parameter B<-ci=n>.
 The continuation indentation is the extra indentation -- 2 spaces by
 default -- given to that portion of a long line which has been placed
@@ -171,7 +171,7 @@ the input file with the extension F<.tdy> appended.  If you decide that
 the formatting is acceptable, you will want to back up your originals and
 then remove the F<.tdy> extensions from the reformatted files.  There is
 a powerful perl script called C<rename> that can be used for this
-purpose; if you don't have it, you can find it for example in B<The Perl
+purpose; if you don't have it, you can find it, for example, in B<The Perl
 Cookbook>.
 
 If you find that the formatting done by perltidy is usually acceptable,
@@ -184,7 +184,7 @@ with a B<-b> flag.  For example, the command
 will rename the original files by appending a F<.bak> extension, and then
 create reformatted files with the same names as the originals.  (If you don't
 like the default backup extension choice F<.bak>, the manual tells how to
-change it).  Each time you run perltidy with the B<-b> option, the previous
+change it.)  Each time you run perltidy with the B<-b> option, the previous
 F<.bak> files will be overwritten, so please make regular separate backups.
 
 If there is no input filename specified on the command line, then input
@@ -200,7 +200,7 @@ Therefore, it knows to use the standard input and standard output
 channels.
 
 If you ever find that you enter F<perltidy> and nothing seems to happen, it
-could be that you did not give it source to work on. So in that case it is
+could be that you did not give it source to work on. In that case, it is
 waiting for input from the standard input, which is probably the keyboard.
 
 If you are executing perltidy on a file and want to force the output
@@ -248,7 +248,7 @@ Here is what the C<if> block in the above script looks like with B<-bl>:
      print "I think that's the problem\n";
  }
 
-=item B<-bt>,B<-pt>,B<-sbt>:  Container tightness
+=item B<-bt>, B<-pt>, B<-sbt>: Container tightness
 
 These are parameters for controlling the amount of space within
 containing parentheses, braces, and square brackets.  The example below
@@ -274,7 +274,7 @@ any, special options you prefer, you may want to avoid having to enter
 them each time you run it.  You can do this by creating a special file
 named F<.perltidyrc> in either your home directory, your current
 directory, or certain system-dependent locations.  (Note the leading "."
-in the file name).
+in the file name.)
 
 A handy command to know when you start using a configuration file is
 
@@ -304,7 +304,7 @@ ignored, and text after a '#' is ignored to the end of a line.
 
 Here is an example of a F<.perltidyrc> file:
 
-  # This is a simple of a .perltidyrc configuration file
+  # This is a simple example of a .perltidyrc configuration file
   # This implements a highly spaced style
   -bl	 # braces on new lines
   -pt=0  # parens not tight at all
@@ -377,7 +377,7 @@ This is entirely optional, but if you do not use the B<-q> flag, you
 will need to use the undo keys in case an error message appears on the
 screen.
 
-For example, within the B<vim> editor it is only necessary to select the
+For example, within the B<vim> editor, it is only necessary to select the
 text by any of the text selection methods, and then issue the command
 !perltidy in command mode.  Thus, an entire file can be formatted using
 
@@ -408,7 +408,7 @@ B<-st> flag in your F<.perltidyrc> file.
 
 After you get your editor and perltidy successfully talking to each
 other, try formatting a snippet of code with a brace error to see what
-happens.  (Do not use the quiet flag, B<-q>, for this test).  Perltidy
+happens.  (Do not use the quiet flag, B<-q>, for this test.)  Perltidy
 will send one line starting with C<##> to standard error output.  Your
 editor may either display it at the top of the reformatted text or at
 the bottom (or even midstream!).  You probably cannot control this, and
@@ -428,7 +428,7 @@ formatted over two lines:
 As a general rule, if there are no blank lines or comments between the opening
 and closing parens, as in this example, perltidy will use an automated rule to
 set line breaks.  Otherwise, it will keep the line breaks unchanged.  So by
-inserting a blank line somewhere within a list we can 'freeze' the line breaks
+inserting a blank line somewhere within a list, we can 'freeze' the line breaks
 to be the way we would like.
 
 For example, here is the above list with a line break at every comma, and
@@ -443,9 +443,9 @@ with a blank line to prevent perltidy from changing it:
 
         ) = $self->get_decoded_string_buffer($input_file);
 
-An easy way to switch to a single column list such as this is to select the
-list from within an editor and reformat with --maximum-fields-per-table=1,
-or -mft=1.  This will format the list in a single column.  Then insert a
+An easy way to switch to a single-column list such as this is to select the
+list from within an editor and reformat with B<--maximum-fields-per-table=1>,
+or B<-mft=1>.  This will format the list in a single column.  Then insert a
 blank line to keep this format.
 
 =head2 Adding Blank Lines to Control Vertical Alignment
@@ -459,7 +459,7 @@ tokens which successive lines have in common, such as the B<=> here:
 
 Vertical alignment is automatic unless it has been deactivated by one of its
 controls, but it always stops and tries to restart at blank lines. So a blank
-line can be inserted to stop an unwanted alignment.  So, for example, we can insert a blank line to break the alignment in the above example like this:
+line can be inserted to stop an unwanted alignment.  For example, we can insert a blank line to break the alignment in the above example like this:
 
     my $self = shift;
 
@@ -489,20 +489,21 @@ and want to minimize the changes in formatting.
 =head2 Finding Unused Variables
 
 Perltidy has several parameters which can assist in locating problems in code.
-One of these is B<-dump-unusual-variables>, or B<-duv>.  It will scan a file
+One of these is B<--dump-unusual-variables>, or B<-duv>.  It will scan a file
 and produce a list of unused, reused, and certain other lexical variables of
-interest. To use it to analyze a file named F<testfile.pl> enter:
+interest. To use it to analyze a file named F<testfile.pl>, enter:
 
  perltidy -duv testfile.pl >tmp.txt
 
 The information will be dumped to the standard output, F<tmp.txt> in this
-example,  and perltidy will exit without formatting the file.  The lines of
-output identify four types of issues, namely
+example, and perltidy will exit without formatting the file.  The lines of
+output identify five types of issues, namely:
 
  u: unused variables
  r: reused variable name in same scope
  s: sigil change but reused bareword, such as %file and $file
  p: package-crossing variables: a variable with scope in multiple packages
+ c: unused constants
 
 These issues, although not errors, can be worth reviewing, especially for new
 code.  Other parameters which can be useful when reviewing code are
@@ -544,10 +545,10 @@ http://perltidy.sourceforge.net/stylekey.html
 
 We hope that perltidy makes perl programming a little more fun.
 
-Further documentation can be found at the web site L<at GitHub|https://perltidy.github.io/perltidy/>
-or L<at Sourceforge|http://perltidy.sourceforge.net>
-or L<at metacpan|https://metacpan.org/pod/distribution/Perl-Tidy/bin/perltidy>
+Further documentation can be found L<at GitHub|https://perltidy.github.io/perltidy/>,
+L<at Sourceforge|http://perltidy.sourceforge.net>,
+or L<at metacpan|https://metacpan.org/pod/distribution/Perl-Tidy/bin/perltidy>.
 
-Issues can be reported at L<GitHub|https://github.com/perltidy/perltidy>
+Issues can be reported at L<GitHub|https://github.com/perltidy/perltidy>.
 
 =cut

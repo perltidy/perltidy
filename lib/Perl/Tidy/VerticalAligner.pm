@@ -4805,7 +4805,7 @@ sub is_marginal_match {
     elsif ( $raw_tokb eq '=~' ) {
 
         # undo marginal flag if both lines are semicolon terminated
-        # and leading patters match
+        # and leading patterns match
         if ( $sc_term1 && $sc_term0 ) {
             $is_marginal = $pat0 ne $pat1;
         }
@@ -5589,7 +5589,7 @@ sub pad_signed_field {
         my $len = length($str);
         if ( $pos_start_number >= $len ) {
             DEVEL_MODE && Fault(<<EOM);
-Expection position '$pos_start_number' < length $len of string '$str'
+Expecting position '$pos_start_number' < length $len of string '$str'
 EOM
             return;
         }

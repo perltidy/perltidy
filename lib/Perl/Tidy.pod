@@ -42,7 +42,7 @@ completion.  Additional discussion of errors is contained below in the
 L<ERROR HANDLING|"ERROR HANDLING"> section.
 
 The module accepts input and output streams by a variety of methods.
-The following list of parameters may be any of the following: a
+Each of the parameters listed below may be any of the following: a
 filename, an ARRAY reference, a SCALAR reference, or an object with
 either a B<getline> or B<print> method, as appropriate.
 
@@ -52,7 +52,7 @@ either a B<getline> or B<print> method, as appropriate.
     perltidyrc        - the .perltidyrc file
     logfile           - the .LOG file stream, if any
     errorfile         - the .ERR file stream, if any
-    dump_options      - ref to a hash to receive parameters (see below),
+    dump_options      - ref to a hash to receive parameters (see below)
     dump_options_type - controls contents of dump_options
     dump_getopt_flags - ref to a hash to receive Getopt flags
     dump_options_category - ref to a hash giving category of options
@@ -76,7 +76,7 @@ close method will be called at the end of the stream.
 =item B<source>
 
 If the B<source> parameter is given, it defines the source of the input stream.
-If an input stream is defined with the B<source> parameter then no other source
+If an input stream is defined with the B<source> parameter, then no other source
 filenames may be specified in the @ARGV array or B<argv> parameter.
 
 =item B<destination>
@@ -110,7 +110,7 @@ the B<argv> parameter passed to Perl::Tidy.
 
 =back
 
-For some background information see
+For some background information, see
 L<https://github.com/perltidy/perltidy/blob/master/docs/eos_flag.md>.
 
 This change in default behavior was made over a period of time as follows:
@@ -119,15 +119,15 @@ This change in default behavior was made over a period of time as follows:
 
 =item *
 
-For versions before 20220217 the B<-eos> flag was not available and the behavior was equivalent to B<-neos>.
+For versions before 20220217, the B<-eos> flag was not available and the behavior was equivalent to B<-neos>.
 
 =item *
 
-In version 20220217 the B<-eos> flag was added but the default remained B<-neos>.
+In version 20220217, the B<-eos> flag was added, but the default remained B<-neos>.
 
 =item *
 
-For versions after 20220217 the default was set to B<-eos>.
+For versions after 20220217, the default was set to B<-eos>.
 
 =back
 
@@ -151,10 +151,10 @@ stream contains warnings or errors related to the contents of one
 source file or stream.
 
 The reason that this is different from the stderr stream is that when perltidy
-is called to process multiple files there will be up to one .ERR file created
-for each file and it would be very confusing if they were combined.
+is called to process multiple files, there will be up to one .ERR file created
+for each file, and it would be very confusing if they were combined.
 
-However, if perltidy is called to process just a single perl script then it may
+However, if perltidy is called to process just a single perl script, then it may
 be more convenient to combine the B<errorfile> stream with the B<stderr>
 stream.  This can be done by setting the B<-se> parameter, in which case this
 parameter is ignored.
@@ -169,8 +169,8 @@ debugging.
 =item B<teefile>
 
 The B<teefile> parameter allows the calling program to capture the tee stream.
-This stream is only created if requested with one of the 'tee' parameters,
-a B<--tee-pod>, B<--tee-block-comments>, B<--tee-side-comments>, or B<--tee-all-comments>.
+This stream is only created if requested with one of the 'tee' parameters:
+B<--tee-pod>, B<--tee-block-comments>, B<--tee-side-comments>, or B<--tee-all-comments>.
 
 =item B<debugfile>
 
@@ -190,13 +190,14 @@ command line string.
 
 If the B<dump_options> parameter is given, it must be a reference to a hash.
 In this case, the parameters contained in any perltidyrc configuration file
-will be placed in this hash and perltidy will return immediately.  This is
-equivalent to running perltidy with --dump-options, except that the parameters
-are returned in a hash rather than dumped to standard output.  Also, by default
-only the parameters in the perltidyrc file are returned, but this can be
-changed (see the next parameter).  This parameter provides a convenient method
-for external programs to read a perltidyrc file.  An example program using
-this feature, F<perltidyrc_dump.pl>, is included in the distribution.
+will be placed in this hash, and perltidy will return immediately.  This is
+equivalent to running perltidy with B<--dump-options>, except that the
+parameters are returned in a hash rather than dumped to standard output.
+Also, by default only the parameters in the perltidyrc file are returned, but
+this can be changed (see the next parameter).  This parameter provides a
+convenient method for external programs to read a perltidyrc file.  An example
+program using this feature, F<perltidyrc_dump.pl>, is included in the
+distribution.
 
 Any combination of the B<dump_> parameters may be used together.
 
@@ -242,9 +243,9 @@ It is expected to take the full content as a string in its input, and output
 the transformed content.
 
 Note: A convenient way to check the function of your custom prefilter and
-postfilter code is to use the --notidy option, first with just the prefilter
+postfilter code is to use the B<--notidy> option, first with just the prefilter
 and then with both the prefilter and postfilter.  See also the file
-B<filter_example.pl> in the perltidy distribution.
+F<filter_example.pl> in the perltidy distribution.
 
 =back
 
@@ -255,9 +256,9 @@ An exit value of 0, 1, or 2 is returned by perltidy to indicate the status of th
 An exit value of 0 indicates that perltidy ran to completion with no error messages.
 
 An exit value of 1 indicates that the process had to be terminated early due to
-errors in the input parameters.  This can happen for example if a parameter is
+errors in the input parameters.  This can happen, for example, if a parameter is
 misspelled or given an invalid value.  The calling program should check for
-this flag because if it is set the destination stream will be empty or
+this flag, because if it is set, the destination stream will be empty or
 incomplete and should be ignored.  Error messages in the B<stderr> stream will
 indicate the cause of any problem.
 
@@ -266,7 +267,7 @@ are warning messages in the B<stderr> stream related to parameter errors or
 conflicts and/or warning messages in the B<errorfile> stream relating to
 possible syntax errors in the source code being tidied.
 
-In the event of a catastrophic error for which recovery is not possible
+In the event of a catastrophic error for which recovery is not possible,
 B<perltidy> terminates by making calls to B<croak> or B<confess> to help the
 programmer localize the problem.  These should normally only occur during
 program development.
@@ -277,7 +278,7 @@ Parameters which control formatting may be passed in several ways: in a
 F<.perltidyrc> configuration file, in the B<perltidyrc> parameter, and in the
 B<argv> parameter.
 
-If the B<-pbp> style is used it will typically be necessary to also
+If the B<-pbp> style is used, it will typically be necessary to also
 specify a B<-nst> flag.  This is necessary to turn off the B<-st> flag
 contained in the B<-pbp> parameter set which otherwise would direct
 the output stream to the standard output.
@@ -362,8 +363,8 @@ the line type (as determined by perltidy), and the text of the line:
      print "$input_line_number:$line_type:$input_line";
  }
 
-The complete program, B<perllinetype>, is contained in the examples section of
-the source distribution.  As this example shows, the callback method
+The complete program, F<perllinetype.pl>, is contained in the examples section
+of the source distribution.  As this example shows, the callback method
 receives a parameter B<$line_of_tokens>, which is a reference to a hash
 of other useful information.  This example uses these hash entries:
 
@@ -388,7 +389,7 @@ of other useful information.  This example uses these hash entries:
 
 Most applications will only be interested in lines of type B<CODE>.  For
 another example, let's write a program which checks for one of the
-so-called I<naughty matching variables> C<&`>, C<$&>, and C<$'>, which
+so-called I<naughty matching variables> C<$`>, C<$&>, and C<$'>, which
 can slow down processing.  Here is a B<write_line>, from the example
 program B<find_naughty.pl>, which does that:
 
@@ -426,7 +427,7 @@ program B<find_naughty.pl>, which does that:
      }
  }
 
-This example pulls out these tokenization variables from the $line_of_tokens
+This example pulls out these tokenization variables from the C<$line_of_tokens>
 hash reference:
 
      $rtoken_type = $line_of_tokens->{_rtoken_type};
