@@ -34833,6 +34833,7 @@ sub break_method_call_chains {
     $is_end_i{$_} = 1 for @{$ri_left};
     $is_end_i{$_} = 1 for @{$ri_right};
     my $one = !$want_break_before{'->'} ? 0 : 1;
+    my %seen_chain;
     foreach my $ii (@i_arrow_breaks) {
 
         my $ip = iprev_to_go($ii);
@@ -34840,6 +34841,10 @@ sub break_method_call_chains {
         my $seqno       = $type_sequence_to_go[$ip];
         my $seqno_start = $self->[_rseqno_arrow_call_chain_start_]->{$seqno};
         next unless ($seqno_start);
+
+        # Each chain only needs to be done once.  Doing it again for each of
+        # its breaks took quadratic time for a long chain.
+        next if ( $seen_chain{$seqno_start}++ );
 
         # Found a call chain...
         my @Klist = @{ $self->[_rarrow_call_chain_]->{$seqno_start} };
