@@ -6467,6 +6467,12 @@ EOM
                 # keep space between types Q & and a bareword
                 || $is_type_with_space_before_bareword{$typel}
 
+                # keep the space after an attribute with arguments, of type
+                # 'q', before another attribute, as in 'sub foo :Tag(x)
+                # lvalue': perl needs a space or a ':' between them.  A qw
+                # list cannot be followed by a bareword or another qw list.
+                || $typel eq 'q' && ( $typer eq 'w' || $typer eq 'q' )
+
                 # +-: binary plus and minus before a bareword could get
                 # converted into unary plus and minus on next pass through the
                 # tokenizer. This can lead to blinkers: cases b660 b670 b780
