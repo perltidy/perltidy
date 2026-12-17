@@ -104,8 +104,15 @@ sub new {
     # is set.  A name given by the user with -o or the destination
     # parameter may be a symbolic link.
     my $no_follow = defined($extension);
+
+    # If the input was decoded, the html is written in UTF-8, so that the
+    # characters not replaced by entities (all of them with -nhent or
+    # without HTML::Entities) are not written as Latin-1 bytes or with 'Wide
+    # character' warnings; file names are decoded for it (sub
+    # decoded_name).  A string, array or object destination gets
+    # characters.
     my $html_fh =
-      Perl::Tidy::streamhandle( $html_file, 'w', undef, $no_follow );
+      Perl::Tidy::streamhandle( $html_file, 'w', $is_encoded_data, $no_follow );
     if ( !$html_fh ) {
         Perl::Tidy::Warn("can't open html file '$html_file'\n");
         return;
@@ -957,7 +964,7 @@ sub pod_to_html {
 
             # add a top anchor and heading
             $html_print->("<a name=\"-top-\"></a>\n");
-            $title = escape_html($title);
+            $title = escape_html( $self->decoded_name($title) );
             $html_print->("<h1>$title</h1>\n");
 
             # Without an index in the pod, put the perltidy toc, if any,
@@ -1163,7 +1170,11 @@ sub make_frame {
     my $toc_filename  = $self->{_toc_filename};
     my $src_filename  = $self->{_src_filename};
     my $title         = $self->{_title};
-    $title = escape_html($title);
+
+    # The three files are written like the html file (see sub new), so in
+    # UTF-8 with decoded names if the input was decoded
+    my $is_encoded_data = $self->{_is_encoded_data};
+    $title = escape_html( $self->decoded_name($title) );
 
     # FUTURE input parameter:
     my $top_basename = EMPTY_STRING;
@@ -1177,19 +1188,20 @@ sub make_frame {
     # so they must be escaped before going into html attributes
     my ( $toc_basename, $toc_path_uu ) = fileparse($toc_filename);
     my ( $src_basename, $src_path_uu ) = fileparse($src_filename);
-    $toc_basename = escape_html($toc_basename);
-    $src_basename = escape_html($src_basename);
+    $toc_basename = escape_html( $self->decoded_name($toc_basename) );
+    $src_basename = escape_html( $self->decoded_name($src_basename) );
 
     # 1. Make the table of contents panel, with appropriate changes
     # to the anchor names
     my $src_frame_name  = 'SRC';
     my $first_anchor_uu = write_toc_html(
         {
-            title          => $title,
-            toc_filename   => $toc_filename,
-            src_basename   => $src_basename,
-            rtoc           => $rtoc,
-            src_frame_name => $src_frame_name,
+            title           => $title,
+            toc_filename    => $toc_filename,
+            src_basename    => $src_basename,
+            rtoc            => $rtoc,
+            src_frame_name  => $src_frame_name,
+            is_encoded_data => $is_encoded_data,
         }
     );
 
@@ -1201,12 +1213,13 @@ sub make_frame {
     # 3. Then use the original html filename for the frame
     write_frame_html(
         {
-            title          => $title,
-            frame_filename => $html_filename,
-            top_basename   => $top_basename,
-            toc_basename   => $toc_basename,
-            src_basename   => $src_basename,
-            src_frame_name => $src_frame_name,
+            title           => $title,
+            frame_filename  => $html_filename,
+            top_basename    => $top_basename,
+            toc_basename    => $toc_basename,
+            src_basename    => $src_basename,
+            src_frame_name  => $src_frame_name,
+            is_encoded_data => $is_encoded_data,
         }
     );
     return;
@@ -1225,6 +1238,10 @@ sub write_toc_html {
 
     my $fh = Perl::Tidy::open_nofollow($toc_filename)
       or Perl::Tidy::Die("Cannot open $toc_filename: $OS_ERROR\n");
+
+    if ( $rarg_hash->{is_encoded_data} ) {
+        binmode $fh, ":raw:encoding(UTF-8)";
+    }
     $fh->print(<<EOM);
 <html>
 <head>
@@ -1263,11 +1280,16 @@ sub write_frame_html {
     # (see sub new), so never write through a symbolic link
     my $fh = Perl::Tidy::open_nofollow($frame_filename)
       or Perl::Tidy::Die("Cannot open $frame_filename: $OS_ERROR\n");
+    my $encoding = 'iso-8859-1';
+    if ( $rarg_hash->{is_encoded_data} ) {
+        binmode $fh, ":raw:encoding(UTF-8)";
+        $encoding = 'utf-8';
+    }
 
     $fh->print(<<EOM);
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Frameset//EN"
     "http://www.w3.org/TR/xhtml1/DTD/xhtml1-frameset.dtd">
-<?xml version="1.0" encoding="iso-8859-1" ?>
+<?xml version="1.0" encoding="$encoding" ?>
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <title>$title</title>
@@ -1379,7 +1401,7 @@ PRE_END
 
     # use css linked to another file,
     if ( $rOpts->{'html-linked-style-sheet'} ) {
-        my $href = escape_html($css_linkname);
+        my $href = escape_html( $self->decoded_name($css_linkname) );
         $fh_css->print(
             qq(<link rel="stylesheet" href="$href" type="text/css" />));
     }
@@ -1418,7 +1440,7 @@ ENDCSS
     # --------------------------------------------------
     # path 3: write code in html, with pod only in italics
     # --------------------------------------------------
-    my $input_file = $self->{_input_file};
+    my $input_file = $self->decoded_name( $self->{_input_file} );
     my $title      = escape_html($input_file);
     my $timestamp  = EMPTY_STRING;
     if ( $rOpts->{'timestamp'} ) {
@@ -1613,6 +1635,18 @@ sub markup_html_element {
     }
     return $token;
 } ## end sub markup_html_element
+
+sub decoded_name {
+    my ( $self, $name ) = @_;
+
+    # Return a file name or another string from the command line, to be
+    # written in the html.  The html is written in UTF-8 if the input was
+    # decoded (see sub new), so the name is then decoded if it is valid
+    # UTF-8; otherwise it is returned unchanged.
+    return $name if ( !$self->{_is_encoded_data} );
+    my $decoded = $name;
+    return utf8::decode($decoded) ? $decoded : $name;
+} ## end sub decoded_name
 
 sub escape_html {
 
