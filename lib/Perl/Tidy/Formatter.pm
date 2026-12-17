@@ -7438,12 +7438,16 @@ EOM
             }
 
             # Do not break a postfix slice like '$r->@[0,1]' after the sigil
-            # (a break before '{' is already prevented by the 'i' rules)
+            # (a break before '{' is already prevented by the 'i' rules),
+            # or a key/value slice like '%a[0,1]' after the array name: perl
+            # reads '%a' followed by a space as the hash '%a'.
             # See PR git #263.
-            if (   $type eq 'i'
+            if (
+                   $type eq 'i'
                 && $next_nonblank_token eq '['
-                && $last_nonblank_type eq '->'
-                && ( $token eq '@' || $token eq '%' ) )
+                && ( substr( $token, 0, 1 ) eq '%'
+                    || $token eq '@' && $last_nonblank_type eq '->' )
+              )
             {
                 $bond_str = NO_BREAK;
             }
