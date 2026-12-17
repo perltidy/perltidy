@@ -7464,6 +7464,13 @@ EOM
                 $bond_str = NO_BREAK;
             }
 
+            # Do not break between the parens of an empty call like 'PI()':
+            # perl inlines a constant sub only if it finds the ')' on the
+            # same line as the '('.
+            if ( $token eq '(' && $next_nonblank_token eq ')' ) {
+                $bond_str = NO_BREAK;
+            }
+
             # A break after the sign in 'print $fh -$x' makes it a binary minus
             if ( ( $type eq 'm' || $type eq 'p' )
                 && $last_nonblank_type eq 'Z' )

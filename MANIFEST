@@ -103,6 +103,7 @@ t/test-cr-line-endings.t
 t/test-delete-block-comments.t
 t/test-delete-pod-blank-lines.t
 t/test-duplicate-files.t
+t/test-empty-call-parens.t
 t/test-eol.t
 t/test-file-glob.t
 t/test-filehandle-sign.t
