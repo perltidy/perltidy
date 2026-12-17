@@ -6554,7 +6554,8 @@ by listing them in the string B<s>.  To remove all of the default operators, use
 =item B<-uf=s>,   B<--use-feature=s>
 
 This flag tells perltidy to allow or disallow the syntax associated with a pragma in
-string B<s>.  The current possible settings are:
+string B<s>.  Several settings can be given, separated by spaces, as in
+B<-uf='class case_match'>.  The current possible settings are:
 
 =over 4
 
@@ -6573,6 +6574,36 @@ B<Neither of these> (B<--use-feature> not defined). This is the DEFAULT and
 recommended setting. In this case, perltidy will try to automatically handle
 both the newer C<feature 'class'> syntax and some conflicting
 uses of some of these special words by existing modules.
+
+=item *
+
+B<--use-feature='case_match'>.  This tells perltidy to treat the word
+B<match> as a keyword everywhere, as in the experimental pattern matching
+syntax, which looks like this:
+
+    case ( read_record() as $record ) {
+        match ( { type => "ok", ... } if $record->{ok} ) { use_record($record) }
+        match ( ^$default ) { say "the default record" }
+    }
+
+A call to a sub named B<match>, like C<match($str)>, is then formatted like
+the keyword, as C<match ($str)>.
+
+=item *
+
+B<--use-feature='nocase_match'>.  This tells perltidy B<not> to accept this
+pattern matching syntax: an B<as> in the parens of a B<case>, and a pin
+C<^$x> in the parens of a B<match> or a B<case>, are then reported as syntax
+errors, and an B<if> in the parens of a B<match> is reported by
+B<--warn-unexpected-code-container>.
+
+=item *
+
+B<Neither of these> (B<case_match> and B<nocase_match> not given).  This is
+the DEFAULT and recommended setting.  In this case, perltidy accepts the
+pattern matching syntax, and formats B<match> as a keyword only when it is
+followed by parens and a block, so that a call to a sub named B<match> is
+still formatted as a call.
 
 =back
 
