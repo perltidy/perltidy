@@ -40,7 +40,7 @@ c
 EOT
 EOS
         messages =>
-          [ qr/^4: No else block$/m, qr/^8: Adding missing else block$/m, ],
+          [ qr/^4: No else block\n/m, qr/^8: Adding missing else block\n/m, ],
     },
     {
         name   => 'closing side comment warnings',
@@ -66,7 +66,7 @@ if ($y) {
 EOS
         messages => [
             qr/^2: perltidy -cscw kept, as a here-doc follows/m,
-            qr/^7: perltidy -cscw replaced: ## end if \(old\)$/m,
+            qr/^7: perltidy -cscw replaced: ## end if \(old\)\n/m,
         ],
     },
 );
@@ -88,6 +88,8 @@ sub tidy {
     return ( $output, $errorfile_string );
 } ## end sub tidy
 
+# Note: the messages above end with \n rather than $: with perl 5.8.1, $
+# ignores the /m of a qr// pattern and only matches at the end of the string.
 foreach my $case (@cases) {
     my @params = @{ $case->{params} };
     my ( $first, $errors ) = tidy( $case->{source}, @params );
