@@ -21819,8 +21819,9 @@ sub count_list_elements {
             $arg_count++;
         }
 
-        # an '=' in a signature indicates an optional arg
-        elsif ( $type eq '=' ) {
+        # an '=' in a signature indicates an optional arg; so do '//=' and
+        # '||=', as in 'sub f ( $x, $y //= 1 )' (perl 5.38)
+        elsif ( $type eq '=' || $type eq '//=' || $type eq '||=' ) {
             if ( $is_signature && !defined($arg_count_min) ) {
                 $arg_count_min = $arg_count;
             }
