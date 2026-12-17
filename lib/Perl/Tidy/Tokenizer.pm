@@ -12371,8 +12371,11 @@ BEGIN {
     # perl functions which may be unary operators.
 
     # This list is used to decide if a pattern delimited by slashes, /pattern/,
-    # can follow one of these keywords.
-    @q = qw( chomp eof eval fc lc pop shift uc undef );
+    # can follow one of these keywords.  A pattern after them is not valid, and
+    # a '//' after 'pop', 'shift' or 'undef' is the defined-or operator, as in
+    # 'shift // 0'.  Note that 'eof', 'eval', 'fc', 'lc' and 'uc' must not be
+    # here: perl reads a pattern after them, as in 'lc /x/'.
+    @q = qw( chomp pop shift undef );
 
     $is_keyword_rejecting_slash_as_pattern_delimiter{$_} = 1 for @q;
 
