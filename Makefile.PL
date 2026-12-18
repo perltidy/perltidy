@@ -1,11 +1,5 @@
 use ExtUtils::MakeMaker;
 
-my $mm_ver = $ExtUtils::MakeMaker::VERSION;
-if ( $mm_ver =~ /_/ ) {    # developer release/version
-    $mm_ver = eval $mm_ver;
-    die $@ if $@;
-}
-
 #   Minimum version found by perlver:
 #     ------------------------------------------
 #   | file        | explicit | syntax | external |
@@ -24,21 +18,12 @@ if ( $mm_ver =~ /_/ ) {    # developer release/version
 #   (git #306).
 
 WriteMakefile(
-    NAME         => "Perl::Tidy",
-    VERSION_FROM => "lib/Perl/Tidy.pm",
-    (
-        $] >= 5.005
-        ? (
-            ABSTRACT => 'indent and reformat perl scripts',
-            LICENSE  => 'gpl_2',
-            AUTHOR   => 'Steve Hancock <perltidy@perltidy.sourceforge.net>'
-          )
-        : ()
-    ),
-    (
-        $mm_ver >= 6.48 ? ( MIN_PERL_VERSION => 5.010001 )
-        : ()
-    ),
+    NAME             => "Perl::Tidy",
+    VERSION_FROM     => "lib/Perl/Tidy.pm",
+    ABSTRACT         => 'indent and reformat perl scripts',
+    LICENSE          => 'gpl_2',
+    AUTHOR           => 'Steve Hancock <perltidy@perltidy.sourceforge.net>',
+    MIN_PERL_VERSION => 5.010001,
 
     EXE_FILES  => ['bin/perltidy'],
     dist       => { COMPRESS => 'gzip', SUFFIX => 'gz' },
