@@ -21314,6 +21314,20 @@ sub package_info_maker {
         my $token = $item->[_TOKEN_];
         my ( $keyword, $name ) = split /\s+/, $token, 2;
 
+        # The name may be on a line after the keyword, as in
+        #    package    # hide from PAUSE
+        #      Foo;
+        # Then the token is just the name, and the keyword is the previous
+        # code token.
+        if ( !defined($name) ) {
+            $name = $keyword;
+            my $Kp = $self->K_previous_code($KK);
+            $keyword =
+              ( defined($Kp) && $rLL->[$Kp]->[_TOKEN_] eq 'class' )
+              ? 'class'
+              : 'package';
+        }
+
         my $K_opening = $KK;
         my $lx_start  = $item->[_LINE_INDEX_];
 
