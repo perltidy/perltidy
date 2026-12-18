@@ -2,21 +2,11 @@
 package main;
 use Perl::Tidy;
 
-my $arg_string = undef;
-
-# give Macs a chance to provide command line parameters
-if ( $^O =~ /Mac/ ) {
-    $arg_string = MacPerl::Ask(
-        'Please enter @ARGV (-h for help)',
-        defined( $ARGV[0] ) ? "\"$ARGV[0]\"" : ""
-    );
-}
-
 # Exit codes returned by perltidy:
 #    0 = no errors
 #    1 = perltidy could not run to completion due to errors
 #    2 = perltidy ran to completion with error messages
-exit Perl::Tidy::perltidy( argv => $arg_string );
+exit Perl::Tidy::perltidy();
 
 __END__
 
@@ -8228,10 +8218,9 @@ B<Pod::Simple::HTML>
 
 =back
 
-Both formatters are part of B<Pod::Simple>, which is included with perl since
-version 5.10, with B<Pod::Simple::XHTML> since version 5.10.1.  Older versions
-of perl may need a newer B<Pod::Simple> from CPAN.  If neither formatter is
-available, the pod is written without special formatting, as with B<-npod>.
+Both formatters are part of B<Pod::Simple>, which is included with perl.  If
+neither formatter is available, the pod is written without special formatting,
+as with B<-npod>.
 The formatter which is actually selected when B<-html> is used can be found by
 adding the B<-log> parameter to create a F<.LOG> file with this information.
 

@@ -20,6 +20,8 @@ if ( $mm_ver =~ /_/ ) {    # developer release/version
 #   5.008 needed for wide characters
 #   5.008001 needed for utf8::is_utf8
 #   5.008001 needed for Scalar::Util::refaddr
+#   But the minimum supported version is 5.10.1, the oldest version tested
+#   (git #306).
 
 WriteMakefile(
     NAME         => "Perl::Tidy",
@@ -34,7 +36,7 @@ WriteMakefile(
         : ()
     ),
     (
-        $mm_ver >= 6.48 ? ( MIN_PERL_VERSION => 5.008001 )
+        $mm_ver >= 6.48 ? ( MIN_PERL_VERSION => 5.010001 )
         : ()
     ),
 

@@ -32,7 +32,7 @@ to precisely control the formatting details.
 
 ## Prerequisites
 
-Perltidy should run on any system with perl v5.8.1 or later.
+Perltidy should run on any system with perl v5.10.1 or later.
 The total disk space needed after removing the installation directory will be
 about 4 MB.
 
