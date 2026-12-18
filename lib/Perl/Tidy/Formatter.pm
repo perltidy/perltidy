@@ -16669,8 +16669,17 @@ sub find_keyword_usage {
             }
             else {
                 if ( $type eq 'w' ) {
+
+                    # Skip a hash key, as in ( word => ... ) or $h{word}
                     my $Kn = $self->K_next_code($KK);
                     next if ( $Kn && $rLL->[$Kn]->[_TYPE_] eq '=>' );
+                    if ( $Kn && $rLL->[$Kn]->[_TYPE_] eq 'R' ) {
+                        my $Kp = $self->K_previous_code($KK);
+                        if ( $Kp && $rLL->[$Kp]->[_TYPE_] eq 'm' ) {
+                            $Kp = $self->K_previous_code($Kp);
+                        }
+                        next if ( $Kp && $rLL->[$Kp]->[_TYPE_] eq 'L' );
+                    }
                 }
             }
         }
@@ -16723,10 +16732,11 @@ sub dump_keyword_usage {
         if ( my @q = split_words($word_list) ) {
             check_for_valid_words(
                 {
-                    rinput_list => \@q,
-                    option_name => "--$opt_name_list",
-                    on_error    => 'die',
-                    rexceptions => { '*' => 1, '`' => 1 },
+                    rinput_list       => \@q,
+                    option_name       => "--$opt_name_list",
+                    on_error          => 'die',
+                    allow_module_path => 1,
+                    rexceptions       => { '*' => 1, '`' => 1 },
                 }
             );
 
@@ -16777,10 +16787,11 @@ sub initialize_warn_keyword_list {
         if ( my @q = split_words($word_list) ) {
             check_for_valid_words(
                 {
-                    rinput_list => \@q,
-                    option_name => "--$opt_name",
-                    on_error    => 'die',
-                    rexceptions => { '*' => 1, '`' => 1 },
+                    rinput_list       => \@q,
+                    option_name       => "--$opt_name",
+                    on_error          => 'die',
+                    allow_module_path => 1,
+                    rexceptions       => { '*' => 1, '`' => 1 },
                 }
             );
             $rwarn_keyword_list->{$_} = 1 for @q;
