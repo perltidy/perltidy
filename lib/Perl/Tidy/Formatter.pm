@@ -327,6 +327,7 @@ my (
     %is_my_our_local,
     %is_soft_keep_break_type,
     %is_indirect_object_taker,
+    %is_handle_taker,
     %is_binary_operator_token,
     %is_do_follower,
     %is_anon_sub_brace_follower,
@@ -981,6 +982,20 @@ BEGIN {
     # these functions allow an identifier in the indirect object slot
     @q = qw( print printf sort exec system say );
     $is_indirect_object_taker{$_} = 1 for @q;
+
+    # these functions take a filehandle or a dirhandle as first argument
+    @q = qw(
+      accept     bind        binmode     close       closedir
+      connect    eof         fcntl       fileno      flock
+      getc       getpeername getsockname getsockopt  ioctl
+      listen     lstat       open        opendir     pipe
+      read       readdir     readline    recv        rewinddir
+      seek       seekdir     select      send        setsockopt
+      shutdown   socket      stat        sysopen     sysread
+      sysseek    syswrite    tell        telldir     truncate
+      write
+    );
+    $is_handle_taker{$_} = 1 for @q;
 
     # Define here tokens which may follow the closing brace of a do statement
     # on the same line, as in:
@@ -6153,7 +6168,7 @@ sub ws_space_function_paren {
 
     # Called if --space-function-paren is set to see if it might cause
     # a problem.  The manual warns the user about potential problems with
-    # this flag. Here we just try to catch one common problem.
+    # this flag. Here we try to catch the common ones.
 
     # Given:
     #  $j = index of '(' after function name
@@ -6161,13 +6176,22 @@ sub ws_space_function_paren {
     #  WS_NO  if no space
     #  WS_YES otherwise
 
-    # This was added to fix for issue c166. Ignore -sfp at a possible indirect
-    # object location. For example, do not convert this:
+    # This was added to fix for issue c166, and extended to filehandles.
+    # Ignore -sfp where perl may take a bareword for a filehandle or an indirect
+    # object: after a filetest operator, or after a function which takes a
+    # filehandle or an indirect object, directly or after its opening paren.
+    # There, perl takes a function name for a filehandle unless a paren
+    # immediately follows it, or the sub is declared before.  For example,
+    # do not convert these:
     #   print header() ...
-    # to this:
-    #   print header () ...
-    # because in this latter form, header may be taken to be a file handle
-    # instead of a function call.
+    #   print( header() ) ...
+    #   if ( -e filename() ) ...
+    #   fileno( to_filehandle($in) )
+    # to these:
+    #   print header () ...         # header taken to be a filehandle
+    #   print( header () ) ...      # same
+    #   if ( -e filename () ) ...   # syntax error
+    #   fileno( to_filehandle ($in) )   # syntax error
 
     # Start with the normal value for -sfp:
     my $ws = WS_YES;
@@ -6176,10 +6200,30 @@ sub ws_space_function_paren {
     my $type_ll = $rtokh_last_last->[_TYPE_];
     my $tok_ll  = $rtokh_last_last->[_TOKEN_];
 
-    # NOTE: this is just a minimal check. For example, we might also check
-    # for something like this:
-    #   print ( header ( ..
-    if ( $type_ll eq 'k' && $is_indirect_object_taker{$tok_ll} ) {
+    # look before an opening paren, as in 'print( header() )'
+    if ( $tok_ll eq '(' ) {
+        $type_ll = $tok_ll = EMPTY_STRING;
+        my $seqno = $rtokh_last_last->[_TYPE_SEQUENCE_];
+        my $K_opening =
+          $seqno ? $self->[_K_opening_container_]->{$seqno} : undef;
+        my $K_prev =
+          defined($K_opening) ? $self->K_previous_code($K_opening) : undef;
+        if ( defined($K_prev) ) {
+            my $rLL = $self->[_rLL_];
+            $type_ll = $rLL->[$K_prev]->[_TYPE_];
+            $tok_ll  = $rLL->[$K_prev]->[_TOKEN_];
+        }
+    }
+
+    if (
+        $type_ll eq 'F'
+        || (
+            $type_ll eq 'k'
+            && (   $is_indirect_object_taker{$tok_ll}
+                || $is_handle_taker{$tok_ll} )
+        )
+      )
+    {
         $ws = WS_NO;
     }
 

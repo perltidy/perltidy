@@ -1748,14 +1748,17 @@ You will probably also want to use the flag B<-skp> (previous item) too.
 
 The parameter is not recommended because spacing a function paren can make a
 program vulnerable to parsing problems by Perl.  For example, the following
-two-line program will run as written but will have a syntax error if
-reformatted with B<-sfp>:
+two-line program will run as written but would have a syntax error with a
+space after B<filename>:
 
   if ( -e filename() ) { print "I'm here\n"; }
   sub filename { return $0 }
 
-In this particular case the syntax error can be removed if the line order is
-reversed, so that Perl parses 'sub filename' first.
+Here Perl takes B<filename> for a filehandle, because the sub is not declared
+yet and no paren immediately follows its name.  So B<-sfp> does not add a
+space in such places: after a file test operator such as B<-e>, and after a
+builtin function which takes a filehandle or an indirect object, such as
+B<print>, B<sort>, B<fileno> or B<close>, directly or after its opening paren.
 
 =item B<-fpva>  or B<--function-paren-vertical-alignment>
 

@@ -136,6 +136,7 @@ t/test-profile-alias.t
 t/test-profile-output.t
 t/test-profile-search.t
 t/test-range-dot-number.t
+t/test-sfp-handles.t
 t/test-signature-attributes.t
 t/test-slash-after-lc.t
 t/test-special-variables.t
