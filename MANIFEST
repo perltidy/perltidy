@@ -134,6 +134,7 @@ t/test-profile-output.t
 t/test-profile-search.t
 t/test-range-dot-number.t
 t/test-signature-attributes.t
+t/test-slash-after-lc.t
 t/test-special-variables.t
 t/test-stdin-argv.t
 t/test-stdin-dash.t
