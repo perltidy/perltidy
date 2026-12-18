@@ -30434,6 +30434,7 @@ sub process_all_lines {
       if ( $rOpts_keep_old_blank_lines == 1 );
 
     my $saw_END_or_DATA;
+    my $saw_DATA;
     my $line_type      = EMPTY_STRING;
     my $i_last_POD_END = -10;
     my $i              = -1;
@@ -30576,9 +30577,12 @@ sub process_all_lines {
 
                 # Pod docs should have a preceding blank line.  But stay
                 # out of __END__ and __DATA__ sections, because
-                # the user may be using this section for any purpose whatsoever
-                if ( $rOpts->{'delete-pod'} ) { $skip_line = 1; }
-                if ( $rOpts->{'trim-pod'} ) {
+                # the user may be using this section for any purpose whatsoever.
+                # For the same reason, pod after __DATA__ is neither deleted
+                # nor trimmed: the program can read it, and some modules read
+                # data from their own pod there.
+                if ( $rOpts->{'delete-pod'} && !$saw_DATA ) { $skip_line = 1 }
+                if ( $rOpts->{'trim-pod'}   && !$saw_DATA ) {
                     chomp $input_line;
                     $input_line =~ s/\s+$//;
                     $input_line .= "\n";
@@ -30597,6 +30601,7 @@ sub process_all_lines {
             elsif ( $line_type eq 'END_START' || $line_type eq 'DATA_START' ) {
                 $file_writer_object->reset_consecutive_blank_lines();
                 $saw_END_or_DATA = 1;
+                if ( $line_type eq 'DATA_START' ) { $saw_DATA = 1 }
             }
 
             # Patch to avoid losing blank lines after a code-skipping block;

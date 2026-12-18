@@ -1972,7 +1972,8 @@ The default is B<-sbq=1>, meaning that a space will be used if there is one in t
 =item B<Trimming trailing whitespace from lines of POD>
 
 B<-trp> or B<--trim-pod> will remove trailing whitespace from lines of POD.
-The default is not to do this.
+The default is not to do this.  The POD which follows a B<__DATA__> line is not
+trimmed, because the program can read it.
 
 =back
 
@@ -6638,6 +6639,10 @@ control lines.
 
 The command B<-dp> or B<--delete-pod> will remove all pod documentation
 (but not comments).
+
+The pod which follows a B<__DATA__> line is kept by B<-dac> and B<-dp>,
+because the program can read it: some modules read data from their own pod
+there.  The pod after B<__END__> is deleted.
 
 Two commands which remove comments (but not pod) are: B<-dbc> or
 B<--delete-block-comments> and B<-dsc> or  B<--delete-side-comments>.
