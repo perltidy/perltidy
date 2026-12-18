@@ -1747,6 +1747,33 @@ sub K_next_code {
     return;
 } ## end sub K_next_code
 
+sub K_next_code_after_attributes {
+    my ( $self, $KK ) = @_;
+
+    # Find the next 'code' token after any sub attributes
+
+    # Given:
+    #   $KK = index of a sub name, or of the keyword of an anonymous sub
+    # Return:
+    #   The index of the next code token after the attributes which follow
+    #   $KK, if any, or undef if none.  For example, the '(' of the
+    #   signature in:
+    #      sub f :lvalue :prototype($$) ($x, $y) { ... }
+    #   Since perl 5.28, the attributes come before the signature.
+
+    my $rLL = $self->[_rLL_];
+    my $Kn  = $self->K_next_code($KK);
+    return $Kn if ( !defined($Kn) || $rLL->[$Kn]->[_TYPE_] ne 'A' );
+
+    # Skip each ':' and the attributes after it, like ':lvalue method'
+    while ( defined($Kn) ) {
+        my $type = $rLL->[$Kn]->[_TYPE_];
+        last if ( $type ne 'A' && $type ne 'w' && $type ne 'q' );
+        $Kn = $self->K_next_code($Kn);
+    }
+    return $Kn;
+} ## end sub K_next_code_after_attributes
+
 sub K_next_nonblank {
     my ( $self, $KK, ($rLL) ) = @_;
 
@@ -15311,7 +15338,7 @@ EOM
         # occurs in test code, and the only downside is that we limit
         # some checking.
 
-        my $Kn = $self->K_next_code($KK);
+        my $Kn = $self->K_next_code_after_attributes($KK);
         return unless ( $rLL->[$Kn]->[_TOKEN_] eq '(' );
         my $seqno_paren = $rLL->[$Kn]->[_TYPE_SEQUENCE_];
         return unless ($seqno_paren);
@@ -22431,7 +22458,7 @@ sub count_sub_input_args {
     #---------------------------------------
     # Check for and process a signature list
     #---------------------------------------
-    my $Ksub_p = $self->K_next_code($K_sub);
+    my $Ksub_p = $self->K_next_code_after_attributes($K_sub);
     if (   $rLL->[$Ksub_p]->[_TYPE_SEQUENCE_]
         && $rLL->[$Ksub_p]->[_TOKEN_] eq '(' )
     {
