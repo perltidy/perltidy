@@ -6744,7 +6744,9 @@ in the INSTALL file distributed with perltidy.
 
 Under Windows, perltidy will also search for a configuration file named F<perltidy.ini> since Windows does not allow files with a leading period (.).
 Use C<perltidy -dpro> to see the possible locations for your system.
-An example might be F<C:\Documents and Settings\All Users\perltidy.ini>.
+An example might be F<C:\ProgramData\perltidy.ini>, the directory for all
+users since Windows Vista, or F<C:\Documents and Settings\All Users\perltidy.ini>
+with older versions.
 
 Another option is the use of the PERLTIDY environment variable.
 The method for setting environment variables depends upon the version of

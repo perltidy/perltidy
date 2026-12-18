@@ -6471,7 +6471,8 @@ sub Win_OS_Type {
     my $rpending_complaint = shift;
 
     # Returns a string that determines what MS OS we are on.
-    # Returns win32s,95,98,Me,NT3.51,NT4,2000,XP/.Net,Win2003
+    # Returns win32s,95,98,Me,NT3.51,NT4,2000,XP/.Net,Win2003, or NTm.n for
+    # Windows Vista and later, as NT10.0 for Windows 10 and 11.
     # Returns blank string if not an MS system.
     # Original code contributed by: Yves Orton
     # We need to know this to decide where to look for config files
@@ -6503,10 +6504,17 @@ sub Win_OS_Type {
     #    Windows 2000           2      5       0
     #    Windows XP             2      5       1
     #    Windows Server 2003    2      5       2
+    #    Windows Vista          2      6       0
+    #    Windows 10 and 11      2     10       0
 
     return "win32s" unless ($id);    # If id==0 then it's a win32s box.
-    $os = {                          # Magic numbers from MSDN
-                                     # documentation of GetOSVersion
+
+    # Windows Vista and later are not in the table below, which would take
+    # them for NT4 or for an unknown system: name them by their version
+    if ( $id == 2 && $major >= 6 ) { return "NT$major.$minor" }
+
+    $os = {    # Magic numbers from MSDN
+               # documentation of GetOSVersion
         1 => {
             0  => "95",
             10 => "98",
@@ -6721,6 +6729,12 @@ sub Win_Config_Locs {
           ( $os =~ /NT/ )
           ? "C:/WinNT/profiles/All Users/"
           : "C:/Documents and Settings/All Users/";
+
+        # Use the actual directories if the system gives them: they differ
+        # from the above since Windows Vista, which uses 'C:\ProgramData'
+        # for all users
+        if ( $ENV{SystemRoot} )      { $system   = $ENV{SystemRoot} }
+        if ( $ENV{ALLUSERSPROFILE} ) { $allusers = $ENV{ALLUSERSPROFILE} }
     }
     else {
 
