@@ -30606,8 +30606,10 @@ sub process_all_lines {
 
                 if ($kgb_keep) {
                     $self->flush($CODE_type);
-                    $file_writer_object->write_blank_code_line(
-                        $rOpts_keep_old_blank_lines == 2 );
+                    my $forced = $rOpts_keep_old_blank_lines == 2;
+                    my $is_old = 1;
+                    $file_writer_object->write_blank_code_line( $forced,
+                        $is_old );
                     $self->[_last_line_leading_type_] = 'b';
                 }
                 next;
