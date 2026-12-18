@@ -97,6 +97,7 @@ t/snippets9.t
 t/test-assert-line-endings.t
 t/test-attribute-separator.t
 t/test-backup-replaced.t
+t/test-blank-before-split-keyword.t
 t/test-block-semicolons.t
 t/test-brace-first-term.t
 t/test-case-match-xor.t
