@@ -99,11 +99,11 @@ for Perl development.
 
  # perlbrew setup
  use perlbrew to do local checks and debugging on earlier versions of perl:
-   - perlbrew list               [show installed versions]
-   - perlbrew available --all    [show all available versions]
+   - perlbrew list                [show installed versions]
+   - perlbrew available --all     [show all available versions]
    - or see https://www.cpan.org/src/README.html
-   - perlbrew install perl-5.8.1 [install perl-5.8.1, may need to force]
-   - perlbrew use perl-5.8.1     [switch to 5.8.1 in current shell]
+   - perlbrew install perl-5.10.1 [install perl-5.10.1, may need to force]
+   - perlbrew use perl-5.10.1     [switch to 5.10.1 in current shell]
 
 EOM
     return;

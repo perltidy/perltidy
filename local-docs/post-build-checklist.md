@@ -4,8 +4,8 @@
     contents.  Be sure it does not have unwanted files.
    - If necessary, remove MANIFEST, fix MANIFEST.SKIP and run make manifest again
    - perlbrew list  (to list installed versions)
-   - Test with perl-5.8.1
-    - perlbrew use perl-5.8.1
+   - Test with perl-5.10.1
+    - perlbrew use perl-5.10.1
     - perl Makefile.PL; make; make test
    - Test RPerl and verify that it still works (only necessary for CPAN releases):
     - build and install the latest Perl::Tidy on development machine

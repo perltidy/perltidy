@@ -34,7 +34,7 @@
   - [spell] run spell checker on all files
   - [v] update VERSION numbers in all modules and some docs
   - [year] check/update copyright date: perltidy and Tidy.pm (2 places)
-  - [perlver] run perlver on all modules to check minimum version; should be 5.8.1
+  - [perlver] run perlver on all modules to check minimum version; should be at most 5.10.1
     - The first line in Tidy.pm has the required version of Perl
     - This must agree with the version in Makefile.PL
   - [manifest] make manifest

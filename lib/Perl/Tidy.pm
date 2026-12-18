@@ -53,12 +53,13 @@ package Perl::Tidy;
 #
 ############################################################
 
-# perlver reports minimum version needed is 5.8.1
+# perlver reports minimum version needed is 5.8.1, but the minimum supported
+# version is 5.10.1, the oldest version tested (git #306)
 # 5.004 needed for IO::File
 # 5.008 needed for wide characters
 # 5.008001 needed for utf8::is_utf8
 # 5.008001 needed for Scalar::Util::refaddr
-use 5.008001;
+use 5.010001;
 use warnings;
 use strict;
 use Exporter;
@@ -112,8 +113,7 @@ use constant EMLINK_ERRNO    => eval { Errno::EMLINK() }     || 0;
 
 # chmod, chown and utime can change a file through a handle open on it,
 # instead of its name, where the system has fchmod, fchown and futimes.
-use constant FILE_HANDLE_CHANGES => ( $] >= 5.010
-      && $Config::Config{d_fchmod}
+use constant FILE_HANDLE_CHANGES => ( $Config::Config{d_fchmod}
       && $Config::Config{d_fchown}
       && $Config::Config{d_futimes} ) ? 1 : 0;
 
@@ -6678,8 +6678,6 @@ sub find_config_file {
 
     # Place to add customization code for other systems
     elsif ( $OSNAME eq 'OS2' ) {
-    }
-    elsif ( $OSNAME eq 'MacOS' ) {
     }
     elsif ( $OSNAME eq 'VMS' ) {
     }
