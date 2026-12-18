@@ -7728,7 +7728,8 @@ Sub calls made without parentheses around the args are not checked.
 
 =item *
 
-Anonymous subs and lexical subs (introduced with C<my>) are not checked.
+Anonymous subs and lexical subs (introduced with C<my> or C<state>) are not
+checked, nor are calls to a sub which has the same name as a lexical sub.
 
 =item *
 
@@ -7867,7 +7868,9 @@ For example:
 This analysis works by scanning all call statements and all sub return
 statements, and comparing the number of items wanted with the possible
 number of items returned.  If a specific value for either of these numbers
-cannot be determined for a call, then it cannot be checked.
+cannot be determined for a call, then it cannot be checked.  As with
+B<--dump-mismatched-args>, anonymous subs and lexical subs are not checked, nor
+are calls to a sub which has the same name as a lexical sub.
 
 Since only return
 statements are scanned for return values, this analysis will not be useful for
