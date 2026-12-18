@@ -5996,6 +5996,20 @@ sub set_whitespace_flags {
             $ws = WS_NO;
         }
 
+        # No space after the ':' of a named parameter in a signature (perl
+        # 5.44), as in 'sub f ( $x, :$alpha, :$beta = 1 )'.  This ':' has
+        # the type of an attribute colon, but comes after '(' or ','.
+        if (
+               $last_type eq 'A'
+            && $type eq 'i'
+            && substr( $token, 0, 1 ) eq '$'
+            && (   $rtokh_last_last->[_TYPE_] eq ','
+                || $rtokh_last_last->[_TOKEN_] eq '(' )
+          )
+        {
+            $ws = WS_NO;
+        }
+
         # A space after the number in 'use Foo 1.2,3' would make it a version
         if (   ( $last_type eq 'n' || $last_type eq 'v' )
             && $rtokh_last_last->[_TYPE_] eq 'w'
@@ -14739,9 +14753,14 @@ sub scan_variable_usage {
             my $parent = $self->parent_seqno_by_K($KK);
             return if ( $parent != $in_signature_seqno );
 
-            # must be preceded by a comma or opening paren
+            # must be preceded by a comma or opening paren, possibly with the
+            # ':' of a named parameter between them (perl 5.44)
             my $Kp = $self->K_previous_code($KK);
             return if ( !$Kp );
+            if ( $rLL->[$Kp]->[_TYPE_] eq 'A' ) {
+                $Kp = $self->K_previous_code($Kp);
+                return if ( !$Kp );
+            }
             my $token_p = $rLL->[$Kp]->[_TOKEN_];
             my $type_p  = $rLL->[$Kp]->[_TYPE_];
             return if ( $type_p ne ',' && $token_p ne '(' );
@@ -21603,6 +21622,22 @@ sub count_list_elements {
     # For signature lists we need to remember a minimum
     my $arg_count_min;
 
+    # A named parameter of a signature (perl 5.44), like ':$y' in
+    #    sub f ( $x, :$y, :$z = 1 )
+    # takes a name and a value, as in 'f( 1, y => 2 )'
+    my $named_count           = 0;    # named parameters seen
+    my $named_mandatory_count = 0;    # named parameters without a default
+    my $is_named;       # true if the current parameter is named
+    my $has_default;    # true if the current named parameter has a default
+    my $end_named = sub {
+        if ($is_named) {
+            $named_count++;
+            if ( !$has_default ) { $named_mandatory_count++ }
+        }
+        $is_named = $has_default = 0;
+        return;
+    }; ## end $end_named = sub
+
     my @seqno_stack;
     if ($seqno_list) { push @seqno_stack, $seqno_list }
 
@@ -21905,6 +21940,20 @@ sub count_list_elements {
         # handle commas: count commas separating args in a list
         elsif ( $type eq ',' ) {
             $arg_count++;
+            if ($is_signature) { $end_named->() }
+        }
+
+        # the ':' of a named parameter in a signature, after '(' or ','
+        elsif ( $type eq 'A' ) {
+            if (
+                   $is_signature
+                && $KK_last_nb
+                && (   $KK_last_nb == $K_list_start
+                    || $rLL->[$KK_last_nb]->[_TYPE_] eq ',' )
+              )
+            {
+                $is_named = 1;
+            }
         }
 
         # treat fat commas as commas
@@ -21915,8 +21964,14 @@ sub count_list_elements {
         # an '=' in a signature indicates an optional arg; so do '//=' and
         # '||=', as in 'sub f ( $x, $y //= 1 )' (perl 5.38)
         elsif ( $type eq '=' || $type eq '//=' || $type eq '||=' ) {
-            if ( $is_signature && !defined($arg_count_min) ) {
+            if ($is_named) {
+                $has_default = 1;
+            }
+            elsif ( $is_signature && !defined($arg_count_min) ) {
                 $arg_count_min = $arg_count;
+            }
+            else {
+                ## not a signature, or optional parameters already seen
             }
         }
 
@@ -21982,6 +22037,18 @@ sub count_list_elements {
         && $rLL->[$KK_this_nb]->[_TYPE_] ne ',' )
     {
         $arg_count++;
+    }
+
+    # Each named parameter takes two args.  Named parameters come after the
+    # positional ones, and perl requires them to be optional when some
+    # positional parameter is optional.
+    $end_named->();
+    if ($named_count) {
+        if ( !defined($arg_count_min) ) {
+            $arg_count_min =
+              $arg_count - $named_count + 2 * $named_mandatory_count;
+        }
+        $arg_count += $named_count;
     }
 
     if ( !defined($arg_count_min) ) {
