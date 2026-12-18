@@ -129,6 +129,7 @@ t/test-mbl0-blank-lines.t
 t/test-memoize-cache.t
 t/test-minus-letter-keys.t
 t/test-number-exponent.t
+t/test-package-block-end.t
 t/test-package-name-next-line.t
 t/test-phantom-semicolon-length.t
 t/test-pod-html-options.t
