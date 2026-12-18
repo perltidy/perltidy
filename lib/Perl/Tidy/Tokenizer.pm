@@ -2819,6 +2819,14 @@ EOM
         # Assume non-method if an error would occur
         return if ( $expecting == OPERATOR );
 
+        # An anonymous method with a signature, as in
+        #   my $m = method ($x) { ... };
+        # but not a call of an old sub named 'method', as in 'method($x)'.
+        # The paren may be on the next line.
+        if ( $next_nonblank_token eq '(' ) {
+            return $self->signature_block_follows();
+        }
+
         # Currently marking a line-ending 'method' as a bareword (fix c532)
         return if ( $i_tok >= $max_token_index );
 
@@ -2887,6 +2895,43 @@ EOM
         # use feature 'class'.
         return 1;
     } ## end sub method_ok_here
+
+    sub signature_block_follows {
+
+        my ($self) = @_;
+
+        # Given:
+        #   the current token is followed by a '('
+        # Return:
+        #   true if the matching ')' is followed by a '{', as after the
+        #     signature of an anonymous method: 'method ($x) { ... }'
+        #   false otherwise, or if not sure, as for a call of an old sub
+        #     named 'method': 'method($x)', '$y ? method($x) : 0'
+
+        # Look at most this many lines ahead for the closing paren
+        my $max_lines = 10;
+
+        my $text =
+          $i < $max_token_index
+          ? substr( $input_line, $rtoken_map->[ $i + 1 ] )
+          : EMPTY_STRING;
+        my $k = 0;
+        while (1) {
+
+            # remove any comments, and check for a balanced paren with at
+            # most one level of nested parens, then a '{'
+            $text =~ s/(^|\s)#[^\n]*/$1/g;
+            if ( $text =~ m{^\s*\((?:(?>[^()]+)|\([^()]*\))*\)\s*(\S)} ) {
+                return $1 eq '{';
+            }
+            return if ( $k >= $max_lines );
+            my $line = $self->peek_ahead( $k++ );
+            return if ( !defined($line) );
+            chomp $line;
+            $text .= "\n" . $line;
+        } ## end while (1)
+        return;
+    } ## end sub signature_block_follows
 
     sub class_ok_here {
 
@@ -5446,7 +5491,21 @@ EOM
                 $self->error_if_expecting_OPERATOR()
                   if ( $expecting == OPERATOR );
                 initialize_subname();
+                my $i_before = $i;
                 $self->scan_id();
+
+                # An anonymous sub alias followed by a signature, as in
+                # 'method ($x) {...}' or, with -sal=fun, 'fun ($x) {...}':
+                # make it a keyword and its paren a signature paren, as for
+                # an anonymous 'sub'
+                if (   $i == $i_before
+                    && $tok eq $tok_kw
+                    && $tok ne 'sub'
+                    && $next_nonblank_token eq '(' )
+                {
+                    $type       = 'k';
+                    $want_paren = 'sub';
+                }
             }
         }
 
