@@ -7458,6 +7458,24 @@ EOM
                 $bond_str = NO_BREAK;
             }
 
+            # Do not break between the first term in braces and a following
+            # ',' or '=>', as in 'sub f { { "a", 1 } }' or 'map { "k$_" =>
+            # $_ }, @list'.  At the start of a statement and after map or
+            # grep, perl reads the braces as an anonymous hash only if it
+            # finds the ',' or '=>' on the same line as a leading string or
+            # word, and otherwise as a block.  The term may start the batch,
+            # as in a code block.
+            if ( ( $next_nonblank_type eq ',' || $next_nonblank_type eq '=>' )
+                && $token =~ /^[\w'"`]/ )
+            {
+                my $token_before = $last_nonblank_token;
+                if ( $last_nonblank_type eq 'b' ) {
+                    my $Kp = $self->K_previous_code( $K_to_go[$i] );
+                    $token_before = defined($Kp) ? $rLL->[$Kp]->[_TOKEN_] : ';';
+                }
+                if ( $token_before eq '{' ) { $bond_str = NO_BREAK }
+            }
+
             # extrude.t: do not break before paren at:
             #    -l pid_filename(
             if ( $last_nonblank_type eq 'F' && $next_nonblank_token eq '(' ) {
