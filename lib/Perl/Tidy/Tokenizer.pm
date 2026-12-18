@@ -10934,11 +10934,13 @@ EOM
         }
     }
 
-    # handle decimal
+    # handle decimal; the exponent may contain underscores, as in '1e+1_0'
     if ( !defined($number) ) {
         pos($input_line) = $pos_beg;
 
-        if ( $input_line =~ /\G([+-]?[\d_]*(\.[\d_]*)?([Ee][+-]?(\d+))?)/g ) {
+        if (
+            $input_line =~ /\G([+-]?[\d_]*(\.[\d_]*)?([Ee][+-]?_*\d[\d_]*)?)/g )
+        {
             $pos = pos($input_line);
 
             # watch out for things like 0..40 which would give 0. by this;
