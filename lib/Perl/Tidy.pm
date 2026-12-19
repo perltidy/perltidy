@@ -974,6 +974,7 @@ BEGIN {
         _line_separator_default_   => $i++,
         _line_separator_           => $i++,
         _input_line_ending_        => $i++,
+        _input_bom_deleted_        => $i++,
         _line_tidy_begin_          => $i++,
         _line_tidy_end_            => $i++,
         _logger_object_            => $i++,
@@ -2417,9 +2418,13 @@ EOM
     my $is_encoded_data = $encoding_in ? 'utf8' : EMPTY_STRING;
     $self->[_is_encoded_data_] = $is_encoded_data;
 
-    # Delete any Byte Order Mark (BOM), which can cause trouble
+    # Delete any Byte Order Mark (BOM), which can cause trouble.  Remember
+    # it: the output then differs from the input.
+    $self->[_input_bom_deleted_] = 0;
     if ($is_encoded_data) {
-        ${$rinput_string} =~ s/^\x{FEFF}//;
+        if ( ${$rinput_string} =~ s/^\x{FEFF}// ) {
+            $self->[_input_bom_deleted_] = 1;
+        }
     }
 
     $rstatus->{'input_name'}       = $display_name;
@@ -3337,21 +3342,35 @@ EOM
 
         # Input which cannot be restored, as with mixed line endings, is never
         # output unchanged
-        $self->[_input_output_difference_] = !defined($input_line_ending)
+        my $text_differs = !defined($input_line_ending)
           || $md5_hex->( ${$rinput_as_read} ) ne
           $md5_hex->( ${$routput_string} );
+
+        # and neither is input which started with a Byte Order Mark, since it
+        # was deleted
+        $self->[_input_output_difference_] =
+          $text_differs || $self->[_input_bom_deleted_];
 
         #-----------------------------------------------------
         # check for changes if requested by 'assert-...' flags
         #-----------------------------------------------------
         if ( $rOpts->{'assert-tidy'} ) {
             if ( $self->[_input_output_difference_] ) {
-                my $diff_msg =
-                  defined($input_line_ending)
-                  ? compare_string_buffers( $rinput_as_read, $routput_string )
-                  : <<EOM;
+                my $diff_msg = EMPTY_STRING;
+                if ( $self->[_input_bom_deleted_] ) {
+                    $diff_msg .= <<EOM;
+The Byte Order Mark (BOM) at the start of the input is not kept
+EOM
+                }
+                if ($text_differs) {
+                    $diff_msg .=
+                      defined($input_line_ending)
+                      ? compare_string_buffers( $rinput_as_read,
+                        $routput_string )
+                      : <<EOM;
 Input line endings are not kept: they are mixed
 EOM
+                }
                 $logger_object->warning(<<EOM);
 assertion failure: '--assert-tidy' is set but output differs from input
 EOM
