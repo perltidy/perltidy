@@ -103,6 +103,7 @@ t/test-block-semicolons.t
 t/test-brace-first-term.t
 t/test-case-match-xor.t
 t/test-cr-line-endings.t
+t/test-defined-or-ternary.t
 t/test-delete-block-comments.t
 t/test-delete-pod-blank-lines.t
 t/test-delete-pod-data.t

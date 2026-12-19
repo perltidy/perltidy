@@ -7235,7 +7235,7 @@ EOM
         # example, to force long string of conditional operators to break
         # with each line ending in a ':', we can add a small number to the
         # bond strength of each ':' (colon.t)
-        @bias_tokens = qw( : && || f and or . );       # tokens which get bias
+        @bias_tokens = qw( : && || // f and or . );    # tokens which get bias
         %bias_hash   = map { $_ => 0 } @bias_tokens;
         $delta_bias  = 0.0001;    # a very small strength level
         return;
