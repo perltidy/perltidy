@@ -15339,7 +15339,7 @@ EOM
         # some checking.
 
         my $Kn = $self->K_next_code_after_attributes($KK);
-        return unless ( $rLL->[$Kn]->[_TOKEN_] eq '(' );
+        return unless ( $Kn && $rLL->[$Kn]->[_TOKEN_] eq '(' );
         my $seqno_paren = $rLL->[$Kn]->[_TYPE_SEQUENCE_];
         return unless ($seqno_paren);
         my $K_closing_paren = $self->[_K_closing_container_]->{$seqno_paren};
@@ -22471,7 +22471,8 @@ sub count_sub_input_args {
     # Check for and process a signature list
     #---------------------------------------
     my $Ksub_p = $self->K_next_code_after_attributes($K_sub);
-    if (   $rLL->[$Ksub_p]->[_TYPE_SEQUENCE_]
+    if (   $Ksub_p
+        && $rLL->[$Ksub_p]->[_TYPE_SEQUENCE_]
         && $rLL->[$Ksub_p]->[_TOKEN_] eq '(' )
     {
         # Switch to searching the signature container. We will get the
