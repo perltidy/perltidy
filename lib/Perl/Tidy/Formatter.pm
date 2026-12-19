@@ -21451,6 +21451,18 @@ sub package_info_maker {
           };
     }
 
+    # Close the packages which end before the end of the file, so that the
+    # tokens after them are found in the enclosing package, as in
+    #    package Foo { ... }
+    #    f();    # in package main
+    while ( @package_stack > 1 ) {
+        my $ii = pop @package_stack;
+        my $Kc = $package_info_list[$ii]->{K_closing};
+        last if ( $Kc >= $Klimit );
+        my $name_top = $package_info_list[ $package_stack[-1] ]->{name};
+        push @package_lookup_list, [ $name_top, $Kc + 1 ];
+    } ## end while ( @package_stack > ...)
+
     my $imax = @package_lookup_list - 1;
     my $Kend = $Klimit;
     foreach my $i ( reverse( 0 .. $imax ) ) {
