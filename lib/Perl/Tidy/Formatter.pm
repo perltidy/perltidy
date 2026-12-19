@@ -35075,6 +35075,9 @@ EOM
     return;
 } ## end sub break_method_call_chains
 
+# sub in_same_container_i gives up for tokens further apart than this
+use constant MAX_SAME_CONTAINER_SPAN => 200;
+
 sub break_all_chain_tokens {
 
     my ( $self, $ri_left, $ri_right ) = @_;
@@ -35164,13 +35167,31 @@ sub break_all_chain_tokens {
 
         next if ( $pack_operator_types{$key} );
 
+        # The end tokens are in increasing order, and sub in_same_container_i
+        # rejects tokens which are too far apart, so for each interior token
+        # only those end tokens within MAX_SAME_CONTAINER_SPAN of it need to
+        # be checked.  Comparing it with all of them took quadratic time for
+        # a long chain like '$x1 > 1 && $x2 > 2 && ...'.
+        my $rleft  = $left_chain_type{$key};
+        my $rright = $right_chain_type{$key};
+        my $jleft  = 0;
+        my $jright = 0;
+
         # loop over all interior chain tokens
         foreach my $itest ( @{ $interior_chain_type{$key} } ) {
 
+            my $i_min = $itest - MAX_SAME_CONTAINER_SPAN;
+            my $i_max = $itest + MAX_SAME_CONTAINER_SPAN;
+
             # loop over all left end tokens of same type
-            if ( $left_chain_type{$key} ) {
+            if ($rleft) {
                 next if ( $nobreak_to_go[ $itest - 1 ] );
-                foreach my $i ( @{ $left_chain_type{$key} } ) {
+                while ( $jleft < @{$rleft} && $rleft->[$jleft] < $i_min ) {
+                    $jleft++;
+                }
+                foreach my $j ( $jleft .. @{$rleft} - 1 ) {
+                    my $i = $rleft->[$j];
+                    last if ( $i > $i_max );
                     next unless ( $self->in_same_container_i( $i, $itest ) );
                     push @insert_list, $itest - 1;
 
@@ -35195,9 +35216,14 @@ sub break_all_chain_tokens {
             }
 
             # loop over all right end tokens of same type
-            if ( $right_chain_type{$key} ) {
+            if ($rright) {
                 next if ( $nobreak_to_go[$itest] );
-                foreach my $i ( @{ $right_chain_type{$key} } ) {
+                while ( $jright < @{$rright} && $rright->[$jright] < $i_min ) {
+                    $jright++;
+                }
+                foreach my $j ( $jright .. @{$rright} - 1 ) {
+                    my $i = $rright->[$j];
+                    last if ( $i > $i_max );
                     next unless ( $self->in_same_container_i( $i, $itest ) );
                     push @insert_list, $itest;
 
@@ -35402,7 +35428,7 @@ EOM
         # i2 at each call, which made formatting time cubic in its length.
         # See git #271.
         #-----------------------------------------------------
-        return if ( $i2 - $i1 > 200 );
+        return if ( $i2 - $i1 > MAX_SAME_CONTAINER_SPAN );
 
         # Select character set to scan for
         my $type_1 = $types_to_go[$i1];
