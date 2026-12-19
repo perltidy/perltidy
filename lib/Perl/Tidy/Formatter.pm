@@ -10021,6 +10021,42 @@ sub find_selected_packages {
     return \@filtered_list;
 } ## end sub find_selected_packages
 
+# The block types of nameless blocks, for --dump-block-summary
+my %is_closure_block_type;
+
+BEGIN {
+    my @q = ( '{', '}', ';' );
+    $is_closure_block_type{$_} = 1 for @q;
+}
+
+sub package_block_keyword {
+    my ( $self, $K_opening ) = @_;
+
+    # Given:
+    #   $K_opening = index of the opening brace of a package or class block
+    # Return:
+    #   the keyword of the block, 'package' or 'class'
+    # The block type is 'package NAME' for both, so look back for the
+    # package token, past any VERSION and attributes.
+    my $rLL = $self->[_rLL_];
+    my $KK  = $K_opening;
+    while ( defined( $KK = $self->K_previous_code($KK) ) ) {
+        my $type = $rLL->[$KK]->[_TYPE_];
+        if ( $type eq 'P' ) {
+            my ( $keyword, $name ) = split /\s+/, $rLL->[$KK]->[_TOKEN_], 2;
+
+            # The name may be on a line after the keyword
+            if ( !defined($name) ) {
+                my $Kp = $self->K_previous_code($KK);
+                $keyword = defined($Kp) ? $rLL->[$Kp]->[_TOKEN_] : 'package';
+            }
+            return $keyword eq 'class' ? 'class' : 'package';
+        }
+        last if ( $is_closure_block_type{$type} );
+    } ## end while ( defined( $KK = $self...))
+    return 'package';
+} ## end sub package_block_keyword
+
 sub find_selected_blocks {
 
     my ( $self, $rdump_block_types, $rlevel_info ) = @_;
@@ -10109,10 +10145,12 @@ EOM
             $inner_loop_plus = $item->{is_inner_loop} ? '+' : EMPTY_STRING;
         }
 
-        # Skip closures unless type 'closure' is explicitly requested
-        if ( ( $block_type eq '}' || $block_type eq ';' )
-            && $rdump_block_types->{'closure'} )
-        {
+        # Skip closures unless type 'closure' is explicitly requested.  The
+        # type of a nameless block is the token before its opening brace:
+        # '{' for a block at the start of another block, '}' after a block,
+        # and ';' otherwise.
+        if ( $is_closure_block_type{$block_type} ) {
+            next if ( !$rdump_block_types->{'closure'} );
             $type = 'closure';
         }
 
@@ -10178,7 +10216,7 @@ EOM
                 || $rdump_block_types->{'class'} )
           )
         {
-            $type = 'class';
+            $type = $self->package_block_keyword($K_opening);
             my @parts = split /\s+/, $block_type;
             $name = $parts[1];
             $name =~ s/\(.*$//;
