@@ -35919,7 +35919,11 @@ EOM
 
         # Setup the list of line pairs to test.  This stores the following
         # values for each line pair:
-        #   [ $n=index of the second line of the pair, $bs=bond strength]
+        #   [ $iend_1=index of the last token of the first line of the pair,
+        #     $bs=bond strength]
+        # We store $iend_1 rather than the index of the line because it does
+        # not change when other pairs of lines are joined.  It increases
+        # with the line index, which can be found again with a binary search.
         my @pair_list;
         my $rbond_strength_to_go = $rhash->{_rbond_strength_to_go};
         foreach my $n ( $nbeg + 1 .. $nend ) {
@@ -35928,7 +35932,7 @@ EOM
             my $bs_tweak = 0;
             if ( $is_amp_amp{ $types_to_go[$ibeg_2] } ) { $bs_tweak = 0.25 }
             my $bs = $rbond_strength_to_go->[$iend_1] + $bs_tweak;
-            push @pair_list, [ $n, $bs ];
+            push @pair_list, [ $iend_1, $bs ];
         }
 
         # Any order for testing is possible, but optimization is only possible
@@ -36060,19 +36064,36 @@ EOM
         # Keep the starting index in bounds
         $ix_start = max( 0, $ix_start );
 
-        # Make a search order list which cycles around to visit
-        # all line pairs.
+        # The search order cycles around to visit all line pairs:
+        #   $ix_start .. $ix_max, 0 .. $ix_start - 1
         my $ix_max  = @{$rpair_list} - 1;
-        my @ix_list = ( $ix_start .. $ix_max, 0 .. $ix_start - 1 );
-        my $ix_last = $ix_list[-1];
+        my $ix_last = $ix_start > 0 ? $ix_start - 1 : $ix_max;
 
         #-------------------------
         # loop over all line pairs
         #-------------------------
         my $incomplete_loop;
-        foreach my $ix (@ix_list) {
+        foreach my $ix_count ( 0 .. $ix_max ) {
+            my $ix = $ix_start + $ix_count;
+            if ( $ix > $ix_max ) { $ix -= $ix_max + 1 }
             my $item = $rpair_list->[$ix];
-            my ( $n, $bs ) = @{$item};
+            my ( $iend_1_pair, $bs ) = @{$item};
+
+            # Find the index $n of the second line of this pair, which
+            # follows the line ending at token $iend_1_pair
+            my $n_lo = $nbeg;
+            my $n_hi = $nstop - 1;
+            while ( $n_lo < $n_hi ) {
+                my $n_mid = int( ( $n_lo + $n_hi ) / 2 );
+                if   ( $ri_end->[$n_mid] < $iend_1_pair ) { $n_lo = $n_mid + 1 }
+                else                                      { $n_hi = $n_mid }
+            }
+            my $n = $n_lo + 1;
+            if ( DEVEL_MODE && $ri_end->[ $n - 1 ] != $iend_1_pair ) {
+                Fault(<<EOM);
+line pair ending at token $iend_1_pair not found, n=$n
+EOM
+            }
 
             # This flag will be true if we 'last' out of this loop early.
             # We cannot turn on optimization if this is true.
@@ -36306,15 +36327,9 @@ EOM
             splice( @{$ri_end}, $n_best - 1, 1 );
             splice( @{$rjoint}, $n_best,     1 );
 
+            # The other pairs keep their ending tokens, so the pair list
+            # needs no other update
             splice( @{$rpair_list}, $ix_best, 1 );
-
-            # Update the line indexes in the pair list:
-            # Old $n values greater than the best $n decrease by 1
-            # because of the splice we just did.
-            foreach my $item ( @{$rpair_list} ) {
-                my $n_old = $item->[0];
-                if ( $n_old > $n_best ) { $item->[0] -= 1 }
-            }
 
             # Store the index of this location for starting the next search.
             # We must subtract 1 to get an updated index because the splice
@@ -36344,7 +36359,7 @@ EOM
                 $rhash->{_optimization_on} = 1;
                 if (DEBUG_RECOMBINE) {
                     my $num_compares = $rhash->{_num_compares};
-                    my $pair_count   = @ix_list;
+                    my $pair_count   = $ix_max + 1;
                     print {*STDOUT}
 "Entering optimization phase at $num_compares compares, pair count = $pair_count\n";
                 }
