@@ -276,12 +276,13 @@ sub require_blank_code_lines {
 } ## end sub require_blank_code_lines
 
 sub write_blank_code_line {
-    my ( $self, ($forced) ) = @_;
+    my ( $self, ( $forced, $is_old ) ) = @_;
 
     # Write a blank line of code, given:
     #  $forced = optional flag which, if set, forces the blank line
     #    to be written. This allows the -mbl flag to be temporarily
     #    exceeded.
+    #  $is_old = optional flag, set for a blank line of the input
 
     my $rOpts = $self->[_rOpts_];
     return
@@ -292,8 +293,10 @@ sub write_blank_code_line {
     $self->[_consecutive_nonblank_lines_] = 0;
 
     # Balance old blanks against new (forced) blanks instead of writing them.
-    # This fixes case b1073.
-    if ( !$forced && $self->[_consecutive_new_blank_lines_] > 0 ) {
+    # This fixes case b1073.  An old blank line forced by -kbl=2 is balanced
+    # too, or -blao would add blank lines at each run.
+    my $is_new = $forced && !$is_old;
+    if ( !$is_new && $self->[_consecutive_new_blank_lines_] > 0 ) {
         $self->[_consecutive_new_blank_lines_]--;
         return;
     }
@@ -302,7 +305,7 @@ sub write_blank_code_line {
 
     $self->[_output_line_number_]++;
     $self->[_consecutive_blank_lines_]++;
-    $self->[_consecutive_new_blank_lines_]++ if ($forced);
+    $self->[_consecutive_new_blank_lines_]++ if ($is_new);
 
     return;
 } ## end sub write_blank_code_line
