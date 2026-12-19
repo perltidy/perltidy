@@ -19046,14 +19046,16 @@ EOM
 
                 $K_last_S = @{$rLL_new} + 1;
 
-                # also, remember if this is a 'my' sub
+                # also, remember if this is a lexical sub, declared with
+                # 'my' or 'state'
+                my $keyword_m = $last_nonblank_code_token;
+                if (   $keyword_m eq 'sub'
+                    && $last_last_nonblank_code_type eq 'k' )
+                {
+                    $keyword_m = $last_last_nonblank_code_token;
+                }
                 $K_last_S_is_my = $last_nonblank_code_type eq 'k'
-                  && (
-                    $last_nonblank_code_token eq 'my'
-                    || (   $last_nonblank_code_token eq 'sub'
-                        && $last_last_nonblank_code_type eq 'k'
-                        && $last_last_nonblank_code_token eq 'my' )
-                  );
+                  && ( $keyword_m eq 'my' || $keyword_m eq 'state' );
             }
 
             # Note: an asub with prototype like this will come this way
@@ -23203,6 +23205,7 @@ sub sub_def_info_maker {
     my $K_opening_container  = $self->[_K_opening_container_];
     my $rblock_type_of_seqno = $self->[_rblock_type_of_seqno_];
     my $ris_sub_block        = $self->[_ris_sub_block_];
+    my $ris_my_sub_by_seqno  = $self->[_ris_my_sub_by_seqno_];
 
     #----------------------------------
     # Main loop over subs to count args
@@ -23280,8 +23283,14 @@ sub sub_def_info_maker {
         # Store the sub info by sequence number
         $sub_info_by_seqno{$seqno} = $item;
 
-        # and save the sub sequence number indexed by sub name
-        $sub_seqno_by_key{$key} = $seqno;
+        # and save the sub sequence number indexed by sub name.  Calls are
+        # matched with subs by name only, so a call cannot be matched if a
+        # lexical sub has the same name as another sub of the package.  Keep
+        # the lexical sub for such a name: the calls are then not checked.
+        my $seqno_old = $sub_seqno_by_key{$key};
+        if ( !defined($seqno_old) || !$ris_my_sub_by_seqno->{$seqno_old} ) {
+            $sub_seqno_by_key{$key} = $seqno;
+        }
     }
     return ( \%sub_info_by_seqno, \%sub_seqno_by_key );
 } ## end sub sub_def_info_maker
@@ -23991,34 +24000,33 @@ sub cross_check_sub_calls {
         my $saw_wantarray;
         if ( defined($seqno_sub) ) {
 
+            # Skip lexical subs for now, they need special treatment.  If
+            # anonymous subs are added, lexical subs could also be added then.
+            # Without this, calls to them would be reported as calls to a sub
+            # without return statements (issues 'x' and 'y').
+            next if ( $ris_my_sub_by_seqno->{$seqno_sub} );
+
             my $rsub_item = $rsub_info_by_seqno->{$seqno_sub};
             $saw_wantarray =
               defined( $self->[_rK_wantarray_by_sub_seqno_]->{$seqno_sub} );
 
-            # skip 'my' subs for now, they need special treatment. If
-            # anonymous subs are added, 'my' subs could also be added then.
-            if ( !$ris_my_sub_by_seqno->{$seqno_sub} ) {
 ##              $common_hash{$key}->{rsub_item} = $rsub_item;
-                $shift_count_min = $rsub_item->{shift_count_min};
-                $shift_count_max = $rsub_item->{shift_count_max};
-                if ( $call_type eq '&' && $rsub_item->{prototype} ) {
-                    $shift_count_max = $rsub_item->{shift_count_max_amp};
-                }
-                $self_name        = $rsub_item->{self_name};
-                $return_count_min = $rsub_item->{return_count_min};
-                $return_count_max = $rsub_item->{return_count_max};
-                $return_count_indefinite =
-                  $rsub_item->{return_count_indefinite};
-                $rK_return_list =
-                  $self->[_rK_return_by_sub_seqno_]->{$seqno_sub};
+            $shift_count_min = $rsub_item->{shift_count_min};
+            $shift_count_max = $rsub_item->{shift_count_max};
+            if ( $call_type eq '&' && $rsub_item->{prototype} ) {
+                $shift_count_max = $rsub_item->{shift_count_max_amp};
+            }
+            $self_name               = $rsub_item->{self_name};
+            $return_count_min        = $rsub_item->{return_count_min};
+            $return_count_max        = $rsub_item->{return_count_max};
+            $return_count_indefinite = $rsub_item->{return_count_indefinite};
+            $rK_return_list = $self->[_rK_return_by_sub_seqno_]->{$seqno_sub};
 ##              $common_hash{$key}->{rK_return_list} = $rK_return_list;
-                my $rK_return_count_hash = $rsub_item->{rK_return_count_hash};
-                if (   defined($return_count_wanted)
-                    && defined($rK_return_count_hash) )
-                {
-                    $rreturn_info =
-                      $rK_return_count_hash->{$return_count_wanted};
-                }
+            my $rK_return_count_hash = $rsub_item->{rK_return_count_hash};
+            if (   defined($return_count_wanted)
+                && defined($rK_return_count_hash) )
+            {
+                $rreturn_info = $rK_return_count_hash->{$return_count_wanted};
             }
         }
         else {
@@ -24206,6 +24214,9 @@ sub cross_check_sub_calls {
     #-------------------
     my @no_calls_to_seqno_sub;
     foreach my $seqno_sub ( keys %{$rsub_key_by_seqno} ) {
+
+        # skip lexical subs, whose calls are not checked
+        next if ( $ris_my_sub_by_seqno->{$seqno_sub} );
 
         my $rsub_item = $rsub_info_by_seqno->{$seqno_sub};
 
