@@ -5261,18 +5261,11 @@ sub _process_command_line {
 
     use Getopt::Long;
 
-    # Save any current Getopt::Long configuration
-    # and set to Getopt::Long defaults.  Use eval to avoid
-    # breaking old versions of Perl without these routines.
-    # Previous configuration is reset at the exit of this routine.
-    my $glc;
-    if ( eval { $glc = Getopt::Long::Configure(); 1 } ) {
-        my $ok = eval { Getopt::Long::ConfigDefaults(); 1 };
-        if ( !$ok && DEVEL_MODE ) {
-            Fault("Failed call to Getopt::Long::ConfigDefaults: $EVAL_ERROR\n");
-        }
-    }
-    else { $glc = undef }
+    # Save any current Getopt::Long configuration and set the Getopt::Long
+    # defaults.  The previous configuration is restored at the exit of this
+    # routine.
+    my $glc = Getopt::Long::Configure();
+    Getopt::Long::ConfigDefaults();
 
     my ( $roption_string, $rdefaults, $rexpansion,
         $roption_category, $rinteger_option_range, $ris_string_option )
@@ -5650,12 +5643,7 @@ EOM
     }
 
     # reset Getopt::Long configuration back to its previous value
-    if ( defined($glc) ) {
-        my $ok = eval { Getopt::Long::Configure($glc); 1 };
-        if ( !$ok && DEVEL_MODE ) {
-            Fault("Could not reset Getopt::Long configuration: $EVAL_ERROR\n");
-        }
-    }
+    Getopt::Long::Configure($glc);
 
     return (
         \%Opts,                 $config_file,       \@raw_options,

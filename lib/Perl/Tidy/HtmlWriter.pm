@@ -1122,9 +1122,8 @@ sub pod_to_html_simple {
     my $is_encoded_data    = $self->{_is_encoded_data};
     my $html_string;
 
-    # make an index if possible
-    $psx->index(1)
-      if ( $psx->can('index') );
+    # make an index
+    $psx->index(1);
 
     # pass characters if possible, otherwise pass octets
     my $pass_octets;

@@ -30110,15 +30110,6 @@ sub keep_old_blank_lines_exclusions {
     my $i_first_blank;    # first blank of a group
     my $i_last_blank;     # last blank of a group
 
-    # The following lines work around a bug in perl versions before 5.10. They
-    # define lexical versions of global values used in patterns in anonymous
-    # subs. Issue c536, discovered with random testing.
-    my $Blank_lines_after_opening_block_pattern =
-      $blank_lines_after_opening_block_pattern;
-    my $Static_side_comment_pattern = $static_side_comment_pattern;
-    my $Blank_lines_before_closing_block_pattern =
-      $blank_lines_before_closing_block_pattern;
-
     my $line_CODE_info = sub {
 
         # Given:
@@ -30215,7 +30206,7 @@ sub keep_old_blank_lines_exclusions {
             return if ( !$seqno );
             my $block_type = $rblock_type_of_seqno->{$seqno};
             if (   $block_type
-                && $block_type =~ /$Blank_lines_after_opening_block_pattern/ )
+                && $block_type =~ /$blank_lines_after_opening_block_pattern/ )
             {
 
                 # This is a match ...
@@ -30331,7 +30322,7 @@ sub keep_old_blank_lines_exclusions {
                     # A static side comment above cannot form hanging side
                     # comment below - ok to remove all blank lines.
                     my $token_top = $rLL->[$Klast_top]->[_TOKEN_];
-                    if ( $token_top =~ /$Static_side_comment_pattern/ ) {
+                    if ( $token_top =~ /$static_side_comment_pattern/ ) {
                         return 1;
                     }
 
@@ -30396,7 +30387,7 @@ sub keep_old_blank_lines_exclusions {
                 my $block_type = $rblock_type_of_seqno->{$seqno};
                 return if ( !$block_type );
                 if (
-                    $block_type =~ /$Blank_lines_before_closing_block_pattern/ )
+                    $block_type =~ /$blank_lines_before_closing_block_pattern/ )
                 {
                     return 1;
                 }
