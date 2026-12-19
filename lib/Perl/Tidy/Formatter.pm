@@ -13649,6 +13649,12 @@ sub set_CODE_type {
     my $looking_for_VERSION_line   = $rOpts->{'pass-version-line'};
     my $has_side_comment           = 0;
     my $last_line_had_side_comment = 0;
+
+    # The same for the last line which is not blank, in case the blank lines
+    # in between will be deleted
+    my $last_nonblank_line_had_side_comment = 0;
+    my $blank_lines_deleted = !$rOpts_maximum_consecutive_blank_lines
+      && $rOpts->{'keep-old-blank-lines'} != 2;
     my ( $Kfirst, $Klast );
     my $CODE_type;
     my @ix_CODE_without_comments;
@@ -13945,14 +13951,23 @@ sub set_CODE_type {
                 $CODE_type = $no_leading_space ? 'SBCX' : 'SBC';
                 next;
             }
-            elsif ( $last_line_had_side_comment
-                && !$rOpts_maximum_consecutive_blank_lines
-                && $rLL->[$Kfirst]->[_LEVEL_] > 0 )
+            elsif (
+                (
+                    (
+                        $last_line_had_side_comment
+                        && !$rOpts_maximum_consecutive_blank_lines
+                    )
+                    || (   $last_nonblank_line_had_side_comment
+                        && $blank_lines_deleted )
+                )
+                && $rLL->[$Kfirst]->[_LEVEL_] > 0
+              )
             {
                 # Emergency fix to keep a block comment from becoming a hanging
                 # side comment.  This fix is for the case that blank lines
-                # cannot be inserted.  There is related code in sub
-                # 'process_line_of_CODE'
+                # cannot be inserted, or that the blank lines which separate
+                # it from a side comment will be deleted.  There is related
+                # code in sub 'process_line_of_CODE'
                 $CODE_type = 'SBCX';
                 next;
             }
@@ -14021,6 +14036,9 @@ sub set_CODE_type {
         $line_of_tokens->{_code_type} = $CODE_type;
 
         $last_line_had_side_comment = $has_side_comment;
+        if ( $CODE_type ne 'BL' ) {
+            $last_nonblank_line_had_side_comment = $has_side_comment;
+        }
         if ($has_side_comment) {
             push @ix_side_comments, $ix_line;
             $has_side_comment = 0;
