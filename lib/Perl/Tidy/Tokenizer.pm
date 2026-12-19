@@ -2917,7 +2917,16 @@ EOM
         my $pos_beg = $rtoken_map->[$i_beg];
         pos($input_line) = $pos_beg;
 
-        # TEST 2: look for a valid NAME
+        # TEST 2: look for a valid NAME.  It may be on a later line, as in
+        #    class    # hide from PAUSE
+        #      Foo;
+        # Then just check that the next token is a word.
+        if ( $input_line =~ m{\G\s*(?:\#.*)?$}gcx ) {
+            my ( $next_nonblank_token, $i_next_uu ) =
+              $self->find_next_nonblank_token( $max_token_index,
+                $rtokens, $max_token_index );
+            return $next_nonblank_token =~ /^\w/;
+        }
         if (
             $input_line =~ m{\G\s*
         ((?:\w*(?:'|::))*)  # package - something that ends in :: or '
@@ -5459,8 +5468,11 @@ EOM
             #   class($x)   - valid sub call
             #   package($x) - error
             if ( $tok_kw eq 'class' ) {
+
+                # A '#' may start a side comment before a NAME on a later
+                # line; class_ok_here then looks at that line
                 if (   $expecting == OPERATOR
-                    || $next_nonblank_token !~ /^[\w\:]/
+                    || $next_nonblank_token !~ /^[\w\:\#]/
                     || !$self->class_ok_here() )
                 {
                     $self->do_UNKNOWN_BAREWORD($next_nonblank_token);

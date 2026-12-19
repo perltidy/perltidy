@@ -34302,8 +34302,8 @@ EOM
             my $blank_count   = 0;
             my $leading_token = $tokens_to_go[0];
 
-            # The keyword 'sub' or 'package' may be on the line before the
-            # name, as in
+            # The keyword 'sub', 'package' or 'class' may be on the line
+            # before the name, as in
             #    package    # hide from PAUSE
             #      Foo;
             # Then the name is a separate token after the keyword.  Use its
@@ -34311,15 +34311,22 @@ EOM
             # 'package Foo;', which a second run gives without the comment.
             my $special_type = $leading_type;
             my $special_identifier;
-            if (   ( $leading_type eq 'k' && $leading_token eq 'sub' )
-                || ( $leading_type eq 't' && $leading_token eq 'package' ) )
+            if (
+                ( $leading_type eq 'k' && $leading_token eq 'sub' )
+                || (
+                    $leading_type eq 't'
+                    && (   $leading_token eq 'package'
+                        || $leading_token eq 'class' )
+                )
+              )
             {
                 my $Kn = $self->K_next_code( $K_to_go[0] );
                 if ( defined($Kn) ) {
                     my $type_n = $rLL->[$Kn]->[_TYPE_];
                     if ( $type_n eq 'S' || $type_n eq 'P' ) {
-                        $special_type       = $type_n;
-                        $special_identifier = $leading_token;
+                        $special_type = $type_n;
+                        $special_identifier =
+                          $leading_token eq 'sub' ? 'sub' : 'package';
                     }
                 }
             }
