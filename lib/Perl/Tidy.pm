@@ -1092,10 +1092,10 @@ sub perltidy {
     local $OUTPUT_RECORD_SEPARATOR = undef;    # $\
     local $OUTPUT_FIELD_SEPARATOR  = undef;    # $,
 
-    # don't overwrite callers ARGV
-    # Localization of @ARGV could be avoided by calling GetOptionsFromArray
-    # instead of GetOptions, but that is not available before perl 5.10
-    local @ARGV   = @ARGV;
+    # The parameters and file names are taken from a copy of the caller's
+    # @ARGV, or of the 'argv' parameter, so that @ARGV is left unchanged.
+    my @args = @ARGV;
+
     local *STDERR = *STDERR;
 
     # Write to a duplicate of STDOUT, which has its own layers, so that the
@@ -1217,7 +1217,7 @@ EOM
         # ref to ARRAY
         if ($rargv) {
             if ( $rargv eq 'ARRAY' ) {
-                @ARGV = @{$argv};
+                @args = @{$argv};
             }
             else {
                 croak <<EOM;
@@ -1238,7 +1238,7 @@ Error parsing this string passed to perltidy with 'argv':
 $msg
 EOM
             }
-            @ARGV = @{$rargv_str};
+            @args = @{$rargv_str};
         }
     }
 
@@ -1268,8 +1268,8 @@ EOM
 
     # save a copy of the last two input args for error checking later
     my @ARGV_saved;
-    if ( @ARGV > 1 ) {
-        @ARGV_saved = ( $ARGV[-2], $ARGV[-1] );
+    if ( @args > 1 ) {
+        @ARGV_saved = ( $args[-2], $args[-1] );
     }
 
     #-------------------------
@@ -1280,13 +1280,11 @@ EOM
         $roption_string,        $rexpansion,        $roption_category,
         $rinteger_option_range, $ris_string_option, $rOpts_in_profile
       )
-      = process_command_line(
-        $perltidyrc_stream,  $is_Windows, $Windows_type,
-        $rpending_complaint, $dump_options_type,
-      );
+      = process_command_line( \@args, $perltidyrc_stream, $is_Windows,
+        $Windows_type, $rpending_complaint, $dump_options_type );
 
-    # Only filenames should remain in @ARGV
-    my @Arg_files = @ARGV;
+    # Only filenames should remain in @args
+    my @Arg_files = @args;
 
     $self->[_rOpts_]            = $rOpts;
     $self->[_rOpts_in_profile_] = $rOpts_in_profile;
@@ -5175,8 +5173,8 @@ q(wbb=% + - * / x != == >= <= =~ !~ < > | & = **= += *= &= <<= &&= -= /= |= >>= 
 
 { #<<< closure process_command_line
 
-# Memoize process_command_line. Given same @ARGV passed in, return same
-# values and same @ARGV back.
+# Memoize process_command_line. Given the same list of arguments, return
+# the same values and leave the same file names in the list.
 # This patch was supplied by Jonathan Swartz Nov 2012 and significantly speeds
 # up masontidy (https://metacpan.org/module/masontidy)
 
@@ -5198,24 +5196,23 @@ sub process_command_line {
     # See PR git #234.
 
     my @q = @_;
-    my (
-        $perltidyrc_stream,     $is_Windows_uu, $Windows_type_uu,
-        $rpending_complaint_uu, $dump_options_type
-    ) = @q;
+    my ( $rargs, $perltidyrc_stream, $is_Windows_uu, $Windows_type_uu,
+        $rpending_complaint_uu, $dump_options_type )
+      = @q;
 
     my $use_cache = !defined($perltidyrc_stream) && !$dump_options_type;
     if ($use_cache) {
         my @key_parts = ( Cwd::getcwd(), $ENV{PERLTIDY}, $ENV{HOME} );
         my $cache_key = join(
             chr(29),
-            join( chr(28), @ARGV ),
+            join( chr(28), @{$rargs} ),
             map { defined($_) ? $_ : EMPTY_STRING } @key_parts
         );
         my $result = $process_command_line_cache{$cache_key};
         if ($result) {
             my ( $argv, $profile_signature, @retvals ) = @{$result};
             if ( profile_signature( $retvals[1] ) eq $profile_signature ) {
-                @ARGV = @{$argv};
+                @{$rargs} = @{$argv};
                 $retvals[0] = { %{ $retvals[0] } };
                 return @retvals;
             }
@@ -5223,7 +5220,7 @@ sub process_command_line {
         my @retvals = _process_command_line(@q);
         if ( $retvals[0]->{'memoize'} ) {
             $process_command_line_cache{$cache_key} =
-              [ [@ARGV], profile_signature( $retvals[1] ), @retvals ];
+              [ [ @{$rargs} ], profile_signature( $retvals[1] ), @retvals ];
             $retvals[0] = { %{ $retvals[0] } };
         }
         return @retvals;
@@ -5251,15 +5248,14 @@ sub profile_signature {
 # (note the underscore here)
 sub _process_command_line {
 
-    my (
-        $perltidyrc_stream,  $is_Windows, $Windows_type,
-        $rpending_complaint, $dump_options_type
-    ) = @_;
+    my ( $rargs, $perltidyrc_stream, $is_Windows, $Windows_type,
+        $rpending_complaint, $dump_options_type )
+      = @_;
 
     # Use Getopt::Long to scan the command line for input parameters.
     # This is the inner sub which actually processes the command line
 
-    use Getopt::Long;
+    use Getopt::Long qw( GetOptionsFromArray );
 
     # Save any current Getopt::Long configuration and set the Getopt::Long
     # defaults.  The previous configuration is restored at the exit of this
@@ -5276,11 +5272,11 @@ sub _process_command_line {
     #--------------------------------------------------------------
     my %Opts = ();
     {
-        local @ARGV = ();
+        my @default_args = ();
 
         # do not load the defaults if we are just dumping perltidyrc
         if ( $dump_options_type ne 'perltidyrc' ) {
-            for my $i ( @{$rdefaults} ) { push @ARGV, "--" . $i }
+            for my $i ( @{$rdefaults} ) { push @default_args, "--" . $i }
         }
 
         # The defaults are full option names, so skip the search for
@@ -5288,7 +5284,8 @@ sub _process_command_line {
         # each argument.  This was most of the time to set the defaults.
         # See PR git #246.
         my $glc_abbrev = Getopt::Long::Configure('no_auto_abbrev');
-        my $ok         = GetOptions( \%Opts, @{$roption_string} );
+        my $ok =
+          GetOptionsFromArray( \@default_args, \%Opts, @{$roption_string} );
         Getopt::Long::Configure($glc_abbrev);
         if ( !$ok ) {
             Die(
@@ -5307,7 +5304,7 @@ sub _process_command_line {
     # immediate dumps as possible, which can avoid confusion if the
     # perltidyrc file has an error.
     #--------------------------------------------------------------
-    foreach my $i (@ARGV) {
+    foreach my $i ( @{$rargs} ) {
 
         $i =~ s/^--/-/;
         if ( $i =~ /^-(npro|noprofile|nopro|no-profile)$/ ) {
@@ -5466,29 +5463,29 @@ EOM
             # process any .perltidyrc parameters right now so we can
             # localize errors
             if ( @{$rconfig_list} ) {
-                local @ARGV = @{$rconfig_list};
+                expand_command_abbreviations( $rconfig_list, $rexpansion,
+                    \@raw_options, $config_file );
 
-                expand_command_abbreviations( $rexpansion, \@raw_options,
-                    $config_file );
+                check_for_missing_string_options( $rconfig_list,
+                    $ris_string_option, $config_file );
 
-                check_for_missing_string_options( $ris_string_option,
-                    $config_file );
-
-                if ( !GetOptions( \%Opts, @{$roption_string} ) ) {
+                my $ok = GetOptionsFromArray( $rconfig_list, \%Opts,
+                    @{$roption_string} );
+                if ( !$ok ) {
                     Die(
 "Error in this config file: $config_file  \nUse -npro to ignore this file, -dpro to dump it, -h for help'\n"
                     );
                 }
 
-                # Anything left in this local @ARGV is an error and must be
+                # Anything left in this list is an error and must be
                 # invalid bare words from the configuration file.  We cannot
                 # check this earlier because bare words may have been valid
                 # values for parameters.  We had to wait for GetOptions to have
-                # a look at @ARGV.
-                if (@ARGV) {
-                    my $count = @ARGV;
+                # a look at the list.
+                if ( @{$rconfig_list} ) {
+                    my $count = @{$rconfig_list};
                     my $str   = EMPTY_STRING;
-                    foreach my $param (@ARGV) {
+                    foreach my $param ( @{$rconfig_list} ) {
                         if ( length($str) < 70 ) {
                             if ($str) { $str .= ', ' }
                             $str .= "'$param'";
@@ -5623,12 +5620,13 @@ EOM
     #----------------------------------------
     # now process the command line parameters
     #----------------------------------------
-    expand_command_abbreviations( $rexpansion, \@raw_options, $config_file );
+    expand_command_abbreviations( $rargs, $rexpansion, \@raw_options,
+        $config_file );
 
-    check_for_missing_string_options($ris_string_option);
+    check_for_missing_string_options( $rargs, $ris_string_option );
 
     local $SIG{'__WARN__'} = sub { Warn( $_[0] ) };
-    if ( !GetOptions( \%Opts, @{$roption_string} ) ) {
+    if ( !GetOptionsFromArray( $rargs, \%Opts, @{$roption_string} ) ) {
         Die("Error on command line; for help try 'perltidy -h'\n");
     }
 
@@ -6214,10 +6212,9 @@ sub find_file_upwards {
 
 sub expand_command_abbreviations {
 
-    my ( $rexpansion, $rraw_options, $config_file ) = @_;
+    my ( $rargs, $rexpansion, $rraw_options, $config_file ) = @_;
 
-    # Go through @ARGV and expand any abbreviations
-    # Note that @ARGV has been localized
+    # Go through the list of arguments @{$rargs} and expand any abbreviations
 
     # Set a pass limit to prevent an infinite loop;
     # 10 should be plenty, but it may be increased to allow deeply
@@ -6230,8 +6227,8 @@ sub expand_command_abbreviations {
         my @new_argv     = ();
         my $abbrev_count = 0;
 
-        # loop over each item in @ARGV..
-        foreach my $word (@ARGV) {
+        # loop over each item in @{$rargs}..
+        foreach my $word ( @{$rargs} ) {
 
             # convert any leading 'no-' to just 'no'
             if ( $word =~ /^(-[-]?no)-(.*)/ ) { $word = $1 . $2 }
@@ -6278,8 +6275,8 @@ sub expand_command_abbreviations {
             }
         } ## end of this pass
 
-        # update parameter list @ARGV to the new one
-        @ARGV = @new_argv;
+        # update the list of arguments to the new one
+        @{$rargs} = @new_argv;
         last if ( !$abbrev_count );
 
         # make sure we are not in an infinite loop
@@ -6321,30 +6318,31 @@ DIE
 } ## end sub expand_command_abbreviations
 
 sub check_for_missing_string_options {
-    my ( $ris_string_option, ($config_file) ) = @_;
+    my ( $rargs, $ris_string_option, ($config_file) ) = @_;
 
     # Given:
+    #  $rargs = ref to the list of arguments
     #  $ris_string_option = hash with keys are options of type '=s'
     #  ($config_file) = optional parameter:
     #     - name of config file if processing config file
     #     - undef if processing command line args
 
     # Task:
-    # Look through @ARGV for string options which are not immediately followed
-    # by '=string'.  If the next word looks like another --option, then it may
-    # get gobbled up as the string arg. In that case, exit with an error
-    # message. The user can always force a string arg which looks like an
-    # option by using the '=string' input form.
+    # Look through @{$rargs} for string options which are not immediately
+    # followed by '=string'.  If the next word looks like another --option,
+    # then it may get gobbled up as the string arg. In that case, exit with an
+    # error message. The user can always force a string arg which looks like
+    # an option by using the '=string' input form.
 
     # Example of the type of error this sub checks for:
 
     #   perltidy -lpil -l=9 filename
 
     # In this sub, any short option forms have already been expanded into their
-    # long forms, so this will appear here in the local copy of @ARGV as three
-    # list items:
+    # long forms, so this will appear here in the list of arguments as three
+    # items:
 
-    #   @ARGV = qw(
+    #   @{$rargs} = qw(
     #     --line-up-parentheses-inclusion-list
     #     --maximum-line-length=9
     #     filename
@@ -6362,7 +6360,7 @@ sub check_for_missing_string_options {
 
     my $arg_seeking_string_last;
     my $error_message = EMPTY_STRING;
-    foreach my $arg (@ARGV) {
+    foreach my $arg ( @{$rargs} ) {
 
         my $arg_seeking_string;
 
@@ -6828,7 +6826,7 @@ sub read_config_file {
 
     # Return:
     #   \@config_list = ref to final parameters and values which will be
-    #     placed in @ARGV for processing by GetOptions
+    #     processed by GetOptionsFromArray
     #   $death_message = error message returned if a fatal error occurs
     my @config_list = ();
 
