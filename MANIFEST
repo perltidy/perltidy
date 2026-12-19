@@ -94,14 +94,17 @@ t/snippets6.t
 t/snippets7.t
 t/snippets8.t
 t/snippets9.t
+t/test-ame-block-value.t
 t/test-assert-line-endings.t
 t/test-attribute-separator.t
 t/test-backup-replaced.t
 t/test-blank-before-split-keyword.t
+t/test-blao-kbl2.t
 t/test-block-semicolons.t
 t/test-brace-first-term.t
 t/test-case-match-xor.t
 t/test-cr-line-endings.t
+t/test-defined-or-ternary.t
 t/test-delete-block-comments.t
 t/test-delete-pod-blank-lines.t
 t/test-delete-pod-data.t
@@ -130,6 +133,7 @@ t/test-mbl0-blank-lines.t
 t/test-memoize-cache.t
 t/test-minus-letter-keys.t
 t/test-number-exponent.t
+t/test-package-block-end.t
 t/test-package-name-next-line.t
 t/test-phantom-semicolon-length.t
 t/test-pod-html-options.t

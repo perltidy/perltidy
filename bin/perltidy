@@ -5135,6 +5135,17 @@ Sometimes it turns out that the else block should not be reachable, in which cas
 an error exit might be appropriate. In any case, having the B<else> block can
 improve code maintainability.
 
+An else block is not added to a chain which may give the value of a block,
+that is, to a chain which is the last statement of a block other than a loop
+body, such as a sub, B<do>, B<eval>, B<map> or B<if> block.  When no branch is
+taken, such a chain returns the value of its last condition, and an empty else
+block would change this value.  These chains are still reported with B<-wme>.
+
+The added else blocks are not formatted with the other parameters, such as
+B<-ce>, B<-bl> or B<-et>, until the next iteration, so a second run may
+change them.  Use B<-it=2>, or B<--converge>, to get their final formatting
+in a single run.
+
 =head2 Controlling Breaks at Certain Chain Operators
 
 For a statement which consists of a chain of certain binary operators, the
