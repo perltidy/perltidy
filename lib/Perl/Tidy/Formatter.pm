@@ -34283,8 +34283,30 @@ EOM
             my $blank_count   = 0;
             my $leading_token = $tokens_to_go[0];
 
+            # The keyword 'sub' or 'package' may be on the line before the
+            # name, as in
+            #    package    # hide from PAUSE
+            #      Foo;
+            # Then the name is a separate token after the keyword.  Use its
+            # type, so that the blank lines are the same as before
+            # 'package Foo;', which a second run gives without the comment.
+            my $special_type = $leading_type;
+            my $special_identifier;
+            if (   ( $leading_type eq 'k' && $leading_token eq 'sub' )
+                || ( $leading_type eq 't' && $leading_token eq 'package' ) )
+            {
+                my $Kn = $self->K_next_code( $K_to_go[0] );
+                if ( defined($Kn) ) {
+                    my $type_n = $rLL->[$Kn]->[_TYPE_];
+                    if ( $type_n eq 'S' || $type_n eq 'P' ) {
+                        $special_type       = $type_n;
+                        $special_identifier = $leading_token;
+                    }
+                }
+            }
+
             # break before certain key blocks except one-liners
-            if ( $leading_type eq 'k' ) {
+            if ( $special_type eq 'k' ) {
                 if ( $leading_token eq 'BEGIN' || $leading_token eq 'END' ) {
                     $blank_count = $rOpts->{'blank-lines-before-subs'}
                       if ( terminal_type_i( 0, $max_index_to_go ) ne '}' );
@@ -34321,9 +34343,11 @@ EOM
 
             # blank lines before subs except declarations and one-liners
             # Fix for c250: added new type 'P', changed 'i' to 'S'
-            elsif ( $leading_type eq 'S' || $leading_type eq 'P' ) {
-                my $special_identifier =
-                  $self->[_ris_special_identifier_token_]->{$leading_token};
+            elsif ( $special_type eq 'S' || $special_type eq 'P' ) {
+                if ( !$special_identifier ) {
+                    $special_identifier =
+                      $self->[_ris_special_identifier_token_]->{$leading_token};
+                }
                 if ($special_identifier) {
                     ##   $leading_token =~ /$SUB_PATTERN/
                     if ( $special_identifier eq 'sub' ) {
