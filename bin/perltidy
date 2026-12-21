@@ -7898,12 +7898,12 @@ The following companion controls are available to avoid unwanted error messages:
 B<--warn-mismatched-return-types=string>, or B<-wmrt=string>, can be used to limit checks.
 
 To restrict the checking, set the string equal to the letter(s) of those warnings,
-any of B<x>, B<y>, B<o>, B<u>, or B<s>.  For example
+any of B<x>, B<y>, B<o>, B<u>, B<s>, or B<m>.  For example
 
    perltidy -wmr -wmrt='x o s' somefile.pl
 
 will format F<somefile.pl> and report issue types B<x>, B<o>, and B<s> but not
-types B<u> and B<y>.  All checks may be requested with B<-wmrt='*'> or
+types B<u>, B<y>, and B<m>.  All checks may be requested with B<-wmrt='*'> or
 B<-wmrt=1>.  This is the default if this parameter is not specified.
 
 =item *

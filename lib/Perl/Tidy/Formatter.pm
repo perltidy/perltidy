@@ -24424,9 +24424,10 @@ sub cross_check_sub_calls {
                 my $line_range = stringify_line_range($rissues);
                 my $total      = $num_direct + $num_self;
 
+                # The issues of type 'm' are return statements, not calls
                 my $note = $return_issue_note{$letter};
                 $note .=
-                  $total > 1
+                  $total > 1 && $letter ne 'm'
                   ? " at $number of $total calls ($line_range)"
                   : " at $line_range";
 
