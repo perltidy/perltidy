@@ -8866,16 +8866,12 @@ EOM
           @{$line_of_tokens_input}{@common_keys};
 
         my $line_type = $line_of_tokens_input->{_line_type};
-        my $tee_output;
 
         my $Klimit = $self->[_Klimit_];
         my ( $Kfirst, $Klast );
 
         # Handle line of non-code
         if ( $line_type ne 'CODE' ) {
-            $tee_output ||= $rOpts_tee_pod
-              && substr( $line_type, 0, 3 ) eq 'POD';
-
             $line_of_tokens->{_level_0}              = 0;
             $line_of_tokens->{_ci_level_0}           = 0;
             $line_of_tokens->{_nesting_blocks_0}     = EMPTY_STRING;
@@ -8913,18 +8909,6 @@ EOM
                 $line_of_tokens->{_nesting_tokens_0}     = EMPTY_STRING;
                 $line_of_tokens->{_ended_in_blank_token} = undef;
             }
-
-            $tee_output ||=
-                 $rOpts_tee_block_comments
-              && $jmax == 0
-              && $rLL->[$Kfirst]->[_TYPE_] eq '#';
-
-            $tee_output ||=
-                 $rOpts_tee_side_comments
-              && defined($Kfirst)
-              && $Klimit > $Kfirst
-              && $rLL->[$Klimit]->[_TYPE_] eq '#';
-
         } ## end if ( $line_type eq 'CODE')
 
         # Finish storing line variables
@@ -8932,12 +8916,6 @@ EOM
         $self->[_Klimit_] = $Klimit;
         my $rlines = $self->[_rlines_];
         push @{$rlines}, $line_of_tokens;
-
-        if ($tee_output) {
-            my $fh_tee    = $self->[_fh_tee_];
-            my $line_text = $line_of_tokens_input->{_line_text};
-            $fh_tee->print($line_text) if ($fh_tee);
-        }
 
         # We must use the old line because the qw logic may change this flag
         $last_ending_in_quote = $line_of_tokens_input->{_ending_in_quote};
@@ -9504,6 +9482,38 @@ EOM
 # CODE SECTION 5: Pre-process the entire file
 #############################################
 
+sub write_tee_lines {
+    my ($self) = @_;
+
+    # Write the lines selected by --tee-pod, --tee-block-comments and
+    # --tee-side-comments to the .TEE file, as they were input.  This is
+    # done after sub set_CODE_type has found the hanging side comments,
+    # which are written with the side comments, and before any comments
+    # are deleted.
+    my $fh_tee = $self->[_fh_tee_];
+    return if ( !$fh_tee );
+
+    my $rLL = $self->[_rLL_];
+    foreach my $line_of_tokens ( @{ $self->[_rlines_] } ) {
+        my $line_type = $line_of_tokens->{_line_type};
+        my $tee_output;
+        if ( $line_type ne 'CODE' ) {
+            $tee_output = $rOpts_tee_pod && substr( $line_type, 0, 3 ) eq 'POD';
+        }
+        else {
+            my ( $Kfirst, $Klast ) = @{ $line_of_tokens->{_rK_range} };
+            next if ( !defined($Kfirst) || $rLL->[$Klast]->[_TYPE_] ne '#' );
+            my $CODE_type = $line_of_tokens->{_code_type};
+            $tee_output =
+              ( $Klast > $Kfirst || ( $CODE_type && $CODE_type eq 'HSC' ) )
+              ? $rOpts_tee_side_comments
+              : $rOpts_tee_block_comments;
+        }
+        $fh_tee->print( $line_of_tokens->{_line_text} ) if ($tee_output);
+    }
+    return;
+} ## end sub write_tee_lines
+
 sub finish_formatting {
 
     my ( $self, $rtokenization_info ) = @_;
@@ -9543,6 +9553,7 @@ EOM
     # Output file verbatim if severe error or no formatting requested
     #----------------------------------------------------------------
     if ( $severe_error || $rOpts->{notidy} ) {
+        $self->write_tee_lines();
         $self->dump_verbatim();
         $self->wrapup($severe_error);
         return 1;
@@ -9551,13 +9562,17 @@ EOM
     {
         my $rix_side_comments = $self->set_CODE_type($early_FS_end_marker);
 
+        # Write any tee lines now that hanging side comments are known, and
+        # before any comments are deleted
+        $self->write_tee_lines();
+
         $self->find_non_indenting_braces($rix_side_comments);
 
         # Handle any requested side comment deletions. It is easier to get
         # this done here rather than farther down the pipeline because IO
         # lines take a different route, and because lines with deleted HSC
-        # become BL lines.  We have already handled any tee requests in sub
-        # getline, so it is safe to delete side comments now.
+        # become BL lines.  We have already handled any tee requests, so it
+        # is safe to delete side comments now.
         $self->delete_side_comments($rix_side_comments)
           if ( $rOpts_delete_side_comments
             || $rOpts_delete_closing_side_comments );
