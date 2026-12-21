@@ -12093,9 +12093,16 @@ sub string_approximate_match {
                     $diff_inc = 0;
                 }
 
-                # Check for a missing character in $s1 (extra char in $s2)
+                # Check for a missing character in $s1 (extra char in $s2).
+                # At the end of the strings, $c1p is padding and there is
+                # nothing more to check.
                 else {
-                    if ( $pad1 > 0 && $c1p eq substr( $s2, $pos, 1 ) ) {
+                    if (
+                        $pad1 > 0
+                        && (   $pos == length($s2)
+                            || $c1p eq substr( $s2, $pos, 1 ) )
+                      )
+                    {
 
                         # $c2m is missing in $s1 : remove the ending space,
                         # then rotate it back into the missing character spot
@@ -12111,12 +12118,15 @@ sub string_approximate_match {
                 }
             }
 
-            # Check for a missing character in $s2 (extra in $s1)
+            # Check for a missing character in $s2 (extra in $s1), likewise
             else {
 
-                if (   $c1p eq $c2m
+                if (
+                       $c1p eq $c2m
                     && $pad2 > 0
-                    && $c2p eq substr( $s1, $pos, 1 ) )
+                    && (   $pos == length($s1)
+                        || $c2p eq substr( $s1, $pos, 1 ) )
+                  )
                 {
 
                     # $c1m is missing in $s2 : remove the ending space,
@@ -12249,7 +12259,6 @@ sub find_similar_keys {
     # NOTES:
     #  -This version receives the results of -dhk as a string. It could
     #   also receive a data structure instead.
-    #  -This code also exists in examples/dump_similar_keys.pl
     #  -The main simplifying assumption is that when checking for similarity
     #   of word pairs we align them at their first alphanumeric character.
     #  -It would be possible to add another iteration in which we reverse
