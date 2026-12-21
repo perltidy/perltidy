@@ -104,6 +104,7 @@ t/test-blao-kbl2.t
 t/test-block-semicolons.t
 t/test-brace-first-term.t
 t/test-case-match-xor.t
+t/test-class-name-next-line.t
 t/test-cr-line-endings.t
 t/test-defined-or-ternary.t
 t/test-delete-block-comments.t
