@@ -246,7 +246,8 @@ sub get_consecutive_blank_lines {
 
 sub reset_consecutive_blank_lines {
     my $self = shift;
-    $self->[_consecutive_blank_lines_] = 0;
+    $self->[_consecutive_blank_lines_]     = 0;
+    $self->[_consecutive_new_blank_lines_] = 0;
     return;
 }
 

@@ -5919,8 +5919,8 @@ my $file = $menubar->Menubutton(
                                         $cod_offset=
                                                   $flds[6]-
                                                   (
-                                                ($predobj->start(
-                                                                  )
+                                                ($predobj->
+                                                                  start()
                                                                   -
                                                                   1
                                                 )% 3);
@@ -5929,8 +5929,8 @@ my $file = $menubar->Menubutton(
                                         $cod_offset=
                                                   $flds[6]-
                                                   (
-                                                ($predobj->start(
-                                                                  )
+                                                ($predobj->
+                                                                  start()
                                                                   -
                                                                   1
                                                 )% 3);
@@ -9904,15 +9904,15 @@ sub gaid {
 ==> b1604 <==
     my $self = bless(
         {
-            'centralDirectoryOffsetWRTStartingDiskNumber'
-              => 0,    # must re-compute
+'centralDirectoryOffsetWRTStartingDiskNumber' =>
+              0,    # must re-compute
         },
         $class
     );
     my $self = bless(
         {
-            'centralDirectoryOffsetWRTStartingDiskNumber'
-              => 0,    # must re-compute
+'centralDirectoryOffsetWRTStartingDiskNumber' =>
+              0,    # must re-compute
         },
         $class
     );
@@ -10208,6 +10208,18 @@ $w->insert(
      items => [
       qw(Tra lala tri rubla hop hey lala ley comin down the judgement day)],
 );
+
+==> b1625 <==
+sub get_radiation_matrix {
+
+=pod
+
+xxxx
+
+=cut
+
+    #area_sun_sensor= 0.000210802978991537
+}
 
 ==> b163 <==
 # State 1
