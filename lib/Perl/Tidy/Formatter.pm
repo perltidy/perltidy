@@ -1753,7 +1753,8 @@ sub K_next_code_after_attributes {
     # Find the next 'code' token after any sub attributes
 
     # Given:
-    #   $KK = index of a sub name, or of the keyword of an anonymous sub
+    #   $KK = index of a sub name, or of the keyword of an anonymous sub,
+    #         or of a class name or VERSION
     # Return:
     #   The index of the next code token after the attributes which follow
     #   $KK, if any, or undef if none.  For example, the '(' of the
@@ -21483,10 +21484,11 @@ sub package_info_maker {
         # Check for BLOCK form:
         # package NAME VERSION BLOCK
 
-        # Skip past VERSION
-        my $Kn = $self->K_next_code($KK);
+        # Skip past VERSION and any attributes, as in
+        #    class NAME VERSION :isa(BASE) BLOCK
+        my $Kn = $self->K_next_code_after_attributes($KK);
         if ( $Kn && $rLL->[$Kn]->[_TYPE_] eq 'n' ) {
-            $Kn = $self->K_next_code($Kn);
+            $Kn = $self->K_next_code_after_attributes($Kn);
         }
 
         # Look for BLOCK
