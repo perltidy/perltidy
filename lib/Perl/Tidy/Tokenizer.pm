@@ -3626,13 +3626,13 @@ EOM
 
         # ATTRS: for a '{' following an attribute list, reset
         # things to look like we just saw a sub name
-        # Added 'package' (can be 'class') for --use-feature=class (rt145706)
+        # Added 'package' and 'class' for --use-feature=class (rt145706)
         if ( substr( $statement_type, 0, 3 ) eq 'sub' ) {
             $last_nonblank_token = $statement_type;
             $last_nonblank_type  = 'S';               # c250 change
             $statement_type      = EMPTY_STRING;
         }
-        elsif ( substr( $statement_type, 0, 7 ) eq 'package' ) {
+        elsif ( $statement_type =~ /^(package|class)\b/ ) {
             $last_nonblank_token = $statement_type;
             $last_nonblank_type  = 'P';               # c250 change
             $statement_type      = EMPTY_STRING;
@@ -3800,12 +3800,10 @@ EOM
 
         $rbrace_type->[ ++$brace_depth ] = $block_type;
 
-        # Patch for CLASS BLOCK definitions: do not update the package for the
-        # current depth if this is a BLOCK type definition.
-        # TODO: should make 'class' separate from 'package' and only do
-        # this for 'class'
+        # Patch for package and class BLOCK definitions: do not update the
+        # package for the current depth if this is a BLOCK type definition.
         $rbrace_package->[$brace_depth] = $current_package
-          if ( substr( $block_type, 0, 8 ) ne 'package ' );
+          if ( $block_type !~ /^(?:package|class)\s/ );
 
         $rbrace_structural_type->[$brace_depth] = $type;
         $rbrace_context->[$brace_depth]         = $context;
@@ -4064,8 +4062,8 @@ EOM
 
         # ATTRS: check for a ':' which introduces an attribute list
         # either after a 'sub' keyword or within a paren list
-        # Added 'package' (can be 'class') for --use-feature=class (rt145706)
-        elsif ( $statement_type =~ /^(sub|package)\b/ ) {
+        # Added 'package' and 'class' for --use-feature=class (rt145706)
+        elsif ( $statement_type =~ /^(sub|package|class)\b/ ) {
             $type = 'A';
             $self->[_in_attribute_list_] = 1;
         }
@@ -7276,7 +7274,8 @@ sub operator_expected {
             || $is_grep_alias{$blk}
             || substr( $blk, -1, 1 ) eq ':'       && $blk =~ /^\w+:$/
             || substr( $blk,  0, 3 ) eq 'sub'     && $blk =~ /^sub\s/
-            || substr( $blk,  0, 7 ) eq 'package' && $blk =~ /^package\s/ )
+            || substr( $blk,  0, 7 ) eq 'package' && $blk =~ /^package\s/
+            || substr( $blk,  0, 6 ) eq 'class ' )
         {
             return TERM;
         }
@@ -7325,7 +7324,7 @@ sub operator_expected {
         # update for --use-feature=class (rt145706):
         # Look for class VERSION after possible attribute, as in
         #    class Example::Subclass : isa(Example::Base) 1.345 { ... }
-        if ( $statement_type =~ /^package\b/ ) {
+        if ( $statement_type =~ /^(package|class)\b/ ) {
             return TERM;
         }
 
@@ -7574,7 +7573,7 @@ sub code_block_type {
         }
     }
 
-    # or a sub or package BLOCK
+    # or a sub, package or class BLOCK
     # Fixed for c250 to include new package type 'P', and change 'i' to 'S'
     elsif (
            $last_nonblank_type eq 'P'
@@ -7586,7 +7585,7 @@ sub code_block_type {
         return $last_nonblank_token;
     }
 
-    elsif ( $statement_type =~ /^(sub|package)\b/ ) {
+    elsif ( $statement_type =~ /^(sub|package|class)\b/ ) {
         return $statement_type;
     }
 
@@ -8935,6 +8934,7 @@ sub scan_id_do {
         elsif ( $is_package{$id_scan_state} ) {
             ( $i, $tok, $type ) = $self->do_scan_package(
                 {
+                    keyword         => $id_scan_state,
                     input_line      => $input_line,
                     i               => $i,
                     i_beg           => $i_beg,
@@ -9019,6 +9019,7 @@ sub do_scan_package {
 
     # Parse a package name.
 
+    my $keyword         = $rcall_hash->{keyword};
     my $input_line      = $rcall_hash->{input_line};
     my $i               = $rcall_hash->{i};
     my $i_beg           = $rcall_hash->{i_beg};
@@ -9029,7 +9030,7 @@ sub do_scan_package {
     my $max_token_index = $rcall_hash->{max_token_index};
 
     # This is called with $i_beg equal to the index of the first nonblank
-    # token following a 'package' token.
+    # token following $keyword, a 'package' or 'class' token.
     # USES GLOBAL VARIABLES: $current_package,
 
     # package NAMESPACE
@@ -9058,7 +9059,7 @@ sub do_scan_package {
         $package =~ s/::$//;
         my $pos  = pos($input_line);
         my $numc = $pos - $pos_beg;
-        $tok  = 'package ' . substr( $input_line, $pos_beg, $numc );
+        $tok  = $keyword . SPACE . substr( $input_line, $pos_beg, $numc );
         $type = 'P';    # Fix for c250, previously 'i'
 
         # Now we must convert back from character position

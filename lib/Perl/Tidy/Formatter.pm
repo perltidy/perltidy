@@ -8415,8 +8415,8 @@ sub make_block_pattern {
 
     #  Given a string of block-type keywords, return a regex to match them.
     #  The only tricky part is that labels are indicated with a single ':'
-    #  and the 'sub' token text may have additional text after it (name of
-    #  sub).
+    #  and the 'sub', 'package' and 'class' token text may have additional
+    #  text after it (name of sub, package or class).
     #
     #  Example:
     #
@@ -8447,6 +8447,9 @@ sub make_block_pattern {
         }
         elsif ( $i eq ':' ) {
             push @words, '\w+:';
+        }
+        elsif ( $i eq 'package' || $i eq 'class' ) {
+            push @words, $i . '\s\S+';
         }
         elsif ( $i =~ /^\w+$/ && $i !~ /^\d/ ) {
             push @words, $i;
@@ -10045,34 +10048,6 @@ BEGIN {
     $is_closure_block_type{$_} = 1 for @q;
 }
 
-sub package_block_keyword {
-    my ( $self, $K_opening ) = @_;
-
-    # Given:
-    #   $K_opening = index of the opening brace of a package or class block
-    # Return:
-    #   the keyword of the block, 'package' or 'class'
-    # The block type is 'package NAME' for both, so look back for the
-    # package token, past any VERSION and attributes.
-    my $rLL = $self->[_rLL_];
-    my $KK  = $K_opening;
-    while ( defined( $KK = $self->K_previous_code($KK) ) ) {
-        my $type = $rLL->[$KK]->[_TYPE_];
-        if ( $type eq 'P' ) {
-            my ( $keyword, $name ) = split /\s+/, $rLL->[$KK]->[_TOKEN_], 2;
-
-            # The name may be on a line after the keyword
-            if ( !defined($name) ) {
-                my $Kp = $self->K_previous_code($KK);
-                $keyword = defined($Kp) ? $rLL->[$Kp]->[_TOKEN_] : 'package';
-            }
-            return $keyword eq 'class' ? 'class' : 'package';
-        }
-        last if ( $is_closure_block_type{$type} );
-    } ## end while ( defined( $KK = $self...))
-    return 'package';
-} ## end sub package_block_keyword
-
 sub find_selected_blocks {
 
     my ( $self, $rdump_block_types, $rlevel_info ) = @_;
@@ -10226,16 +10201,13 @@ EOM
             $type .= '(' . $count . ')';
         }
         elsif (
-            $block_type =~ /^(package|class)\b/
+            $block_type =~ /^(package|class)\s/
             && (   $dump_all_types
                 || $rdump_block_types->{'package'}
                 || $rdump_block_types->{'class'} )
           )
         {
-            $type = $self->package_block_keyword($K_opening);
-            my @parts = split /\s+/, $block_type;
-            $name = $parts[1];
-            $name =~ s/\(.*$//;
+            ( $type, $name ) = split /\s+/, $block_type;
         }
         elsif (
             $is_loop_type{$block_type}
@@ -19972,7 +19944,7 @@ sub add_phantom_semicolon {
     return unless ($block_type);
     return
       unless ( $ok_to_add_semicolon_for_block_type{$block_type}
-        || $block_type =~ /^(sub|package)/
+        || $block_type =~ /^(sub|package|class\s)/
         || $block_type =~ /^\w+\:$/ );
 
     # Find the most recent token in the new token list
@@ -33296,6 +33268,7 @@ sub starting_one_line_block {
         ##|| $block_type =~ /^[\{\}\;\:]$/
         || $is_brace_semicolon_colon{$block_type}
         || substr( $block_type, 0, 7 ) eq 'package'
+        || substr( $block_type, 0, 6 ) eq 'class '
         || $block_type eq 'field'
       )
     {
