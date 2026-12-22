@@ -19127,13 +19127,17 @@ EOM
 
                 $K_last_S = @{$rLL_new} + 1;
 
-                # also, remember if this is a 'my' sub
+                # also, remember if this is a lexical sub ('my' or 'state')
                 $K_last_S_is_my = $last_nonblank_code_type eq 'k'
                   && (
-                    $last_nonblank_code_token eq 'my'
-                    || (   $last_nonblank_code_token eq 'sub'
+                       $last_nonblank_code_token eq 'my'
+                    || $last_nonblank_code_token eq 'state'
+                    || (
+                           $last_nonblank_code_token eq 'sub'
                         && $last_last_nonblank_code_type eq 'k'
-                        && $last_last_nonblank_code_token eq 'my' )
+                        && (   $last_last_nonblank_code_token eq 'my'
+                            || $last_last_nonblank_code_token eq 'state' )
+                    )
                   );
             }
 
@@ -23285,6 +23289,8 @@ sub sub_def_info_maker {
     my $K_opening_container  = $self->[_K_opening_container_];
     my $rblock_type_of_seqno = $self->[_rblock_type_of_seqno_];
     my $ris_sub_block        = $self->[_ris_sub_block_];
+    my $ris_my_sub_by_seqno  = $self->[_ris_my_sub_by_seqno_];
+    my @lexical_sub_keys;
 
     #----------------------------------
     # Main loop over subs to count args
@@ -23364,7 +23370,12 @@ sub sub_def_info_maker {
 
         # and save the sub sequence number indexed by sub name
         $sub_seqno_by_key{$key} = $seqno;
+        if ( $ris_my_sub_by_seqno->{$seqno} ) { push @lexical_sub_keys, $key }
     }
+
+    # Calls are matched with subs by name only, so forget the names of lexical
+    # subs: calls to these names are then not checked
+    delete @sub_seqno_by_key{@lexical_sub_keys};
     return ( \%sub_info_by_seqno, \%sub_seqno_by_key );
 } ## end sub sub_def_info_maker
 
