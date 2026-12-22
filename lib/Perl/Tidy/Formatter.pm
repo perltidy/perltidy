@@ -8867,16 +8867,12 @@ EOM
           @{$line_of_tokens_input}{@common_keys};
 
         my $line_type = $line_of_tokens_input->{_line_type};
-        my $tee_output;
 
         my $Klimit = $self->[_Klimit_];
         my ( $Kfirst, $Klast );
 
         # Handle line of non-code
         if ( $line_type ne 'CODE' ) {
-            $tee_output ||= $rOpts_tee_pod
-              && substr( $line_type, 0, 3 ) eq 'POD';
-
             $line_of_tokens->{_level_0}              = 0;
             $line_of_tokens->{_ci_level_0}           = 0;
             $line_of_tokens->{_nesting_blocks_0}     = EMPTY_STRING;
@@ -8914,18 +8910,6 @@ EOM
                 $line_of_tokens->{_nesting_tokens_0}     = EMPTY_STRING;
                 $line_of_tokens->{_ended_in_blank_token} = undef;
             }
-
-            $tee_output ||=
-                 $rOpts_tee_block_comments
-              && $jmax == 0
-              && $rLL->[$Kfirst]->[_TYPE_] eq '#';
-
-            $tee_output ||=
-                 $rOpts_tee_side_comments
-              && defined($Kfirst)
-              && $Klimit > $Kfirst
-              && $rLL->[$Klimit]->[_TYPE_] eq '#';
-
         } ## end if ( $line_type eq 'CODE')
 
         # Finish storing line variables
@@ -8933,12 +8917,6 @@ EOM
         $self->[_Klimit_] = $Klimit;
         my $rlines = $self->[_rlines_];
         push @{$rlines}, $line_of_tokens;
-
-        if ($tee_output) {
-            my $fh_tee    = $self->[_fh_tee_];
-            my $line_text = $line_of_tokens_input->{_line_text};
-            $fh_tee->print($line_text) if ($fh_tee);
-        }
 
         # We must use the old line because the qw logic may change this flag
         $last_ending_in_quote = $line_of_tokens_input->{_ending_in_quote};
@@ -9505,6 +9483,38 @@ EOM
 # CODE SECTION 5: Pre-process the entire file
 #############################################
 
+sub write_tee_lines {
+    my ($self) = @_;
+
+    # Write the lines selected by --tee-pod, --tee-block-comments and
+    # --tee-side-comments to the .TEE file, as they were input.  This is
+    # done after sub set_CODE_type has found the hanging side comments,
+    # which are written with the side comments, and before any comments
+    # are deleted.
+    my $fh_tee = $self->[_fh_tee_];
+    return if ( !$fh_tee );
+
+    my $rLL = $self->[_rLL_];
+    foreach my $line_of_tokens ( @{ $self->[_rlines_] } ) {
+        my $line_type = $line_of_tokens->{_line_type};
+        my $tee_output;
+        if ( $line_type ne 'CODE' ) {
+            $tee_output = $rOpts_tee_pod && substr( $line_type, 0, 3 ) eq 'POD';
+        }
+        else {
+            my ( $Kfirst, $Klast ) = @{ $line_of_tokens->{_rK_range} };
+            next if ( !defined($Kfirst) || $rLL->[$Klast]->[_TYPE_] ne '#' );
+            my $CODE_type = $line_of_tokens->{_code_type};
+            $tee_output =
+              ( $Klast > $Kfirst || ( $CODE_type && $CODE_type eq 'HSC' ) )
+              ? $rOpts_tee_side_comments
+              : $rOpts_tee_block_comments;
+        }
+        $fh_tee->print( $line_of_tokens->{_line_text} ) if ($tee_output);
+    }
+    return;
+} ## end sub write_tee_lines
+
 sub finish_formatting {
 
     my ( $self, $rtokenization_info ) = @_;
@@ -9544,6 +9554,7 @@ EOM
     # Output file verbatim if severe error or no formatting requested
     #----------------------------------------------------------------
     if ( $severe_error || $rOpts->{notidy} ) {
+        $self->write_tee_lines();
         $self->dump_verbatim();
         $self->wrapup($severe_error);
         return 1;
@@ -9552,13 +9563,17 @@ EOM
     {
         my $rix_side_comments = $self->set_CODE_type($early_FS_end_marker);
 
+        # Write any tee lines now that hanging side comments are known, and
+        # before any comments are deleted
+        $self->write_tee_lines();
+
         $self->find_non_indenting_braces($rix_side_comments);
 
         # Handle any requested side comment deletions. It is easier to get
         # this done here rather than farther down the pipeline because IO
         # lines take a different route, and because lines with deleted HSC
-        # become BL lines.  We have already handled any tee requests in sub
-        # getline, so it is safe to delete side comments now.
+        # become BL lines.  We have already handled any tee requests, so it
+        # is safe to delete side comments now.
         $self->delete_side_comments($rix_side_comments)
           if ( $rOpts_delete_side_comments
             || $rOpts_delete_closing_side_comments );
@@ -10022,6 +10037,42 @@ sub find_selected_packages {
     return \@filtered_list;
 } ## end sub find_selected_packages
 
+# The block types of nameless blocks, for --dump-block-summary
+my %is_closure_block_type;
+
+BEGIN {
+    my @q = ( '{', '}', ';' );
+    $is_closure_block_type{$_} = 1 for @q;
+}
+
+sub package_block_keyword {
+    my ( $self, $K_opening ) = @_;
+
+    # Given:
+    #   $K_opening = index of the opening brace of a package or class block
+    # Return:
+    #   the keyword of the block, 'package' or 'class'
+    # The block type is 'package NAME' for both, so look back for the
+    # package token, past any VERSION and attributes.
+    my $rLL = $self->[_rLL_];
+    my $KK  = $K_opening;
+    while ( defined( $KK = $self->K_previous_code($KK) ) ) {
+        my $type = $rLL->[$KK]->[_TYPE_];
+        if ( $type eq 'P' ) {
+            my ( $keyword, $name ) = split /\s+/, $rLL->[$KK]->[_TOKEN_], 2;
+
+            # The name may be on a line after the keyword
+            if ( !defined($name) ) {
+                my $Kp = $self->K_previous_code($KK);
+                $keyword = defined($Kp) ? $rLL->[$Kp]->[_TOKEN_] : 'package';
+            }
+            return $keyword eq 'class' ? 'class' : 'package';
+        }
+        last if ( $is_closure_block_type{$type} );
+    } ## end while ( defined( $KK = $self...))
+    return 'package';
+} ## end sub package_block_keyword
+
 sub find_selected_blocks {
 
     my ( $self, $rdump_block_types, $rlevel_info ) = @_;
@@ -10110,10 +10161,12 @@ EOM
             $inner_loop_plus = $item->{is_inner_loop} ? '+' : EMPTY_STRING;
         }
 
-        # Skip closures unless type 'closure' is explicitly requested
-        if ( ( $block_type eq '}' || $block_type eq ';' )
-            && $rdump_block_types->{'closure'} )
-        {
+        # Skip closures unless type 'closure' is explicitly requested.  The
+        # type of a nameless block is the token before its opening brace:
+        # '{' for a block at the start of another block, '}' after a block,
+        # and ';' otherwise.
+        if ( $is_closure_block_type{$block_type} ) {
+            next if ( !$rdump_block_types->{'closure'} );
             $type = 'closure';
         }
 
@@ -10179,7 +10232,7 @@ EOM
                 || $rdump_block_types->{'class'} )
           )
         {
-            $type = 'class';
+            $type = $self->package_block_keyword($K_opening);
             my @parts = split /\s+/, $block_type;
             $name = $parts[1];
             $name =~ s/\(.*$//;
@@ -12079,9 +12132,16 @@ sub string_approximate_match {
                     $diff_inc = 0;
                 }
 
-                # Check for a missing character in $s1 (extra char in $s2)
+                # Check for a missing character in $s1 (extra char in $s2).
+                # At the end of the strings, $c1p is padding and there is
+                # nothing more to check.
                 else {
-                    if ( $pad1 > 0 && $c1p eq substr( $s2, $pos, 1 ) ) {
+                    if (
+                        $pad1 > 0
+                        && (   $pos == length($s2)
+                            || $c1p eq substr( $s2, $pos, 1 ) )
+                      )
+                    {
 
                         # $c2m is missing in $s1 : remove the ending space,
                         # then rotate it back into the missing character spot
@@ -12097,12 +12157,15 @@ sub string_approximate_match {
                 }
             }
 
-            # Check for a missing character in $s2 (extra in $s1)
+            # Check for a missing character in $s2 (extra in $s1), likewise
             else {
 
-                if (   $c1p eq $c2m
+                if (
+                       $c1p eq $c2m
                     && $pad2 > 0
-                    && $c2p eq substr( $s1, $pos, 1 ) )
+                    && (   $pos == length($s1)
+                        || $c2p eq substr( $s1, $pos, 1 ) )
+                  )
                 {
 
                     # $c1m is missing in $s2 : remove the ending space,
@@ -12235,7 +12298,6 @@ sub find_similar_keys {
     # NOTES:
     #  -This version receives the results of -dhk as a string. It could
     #   also receive a data structure instead.
-    #  -This code also exists in examples/dump_similar_keys.pl
     #  -The main simplifying assumption is that when checking for similarity
     #   of word pairs we align them at their first alphanumeric character.
     #  -It would be possible to add another iteration in which we reverse
@@ -16670,8 +16732,17 @@ sub find_keyword_usage {
             }
             else {
                 if ( $type eq 'w' ) {
+
+                    # Skip a hash key, as in ( word => ... ) or $h{word}
                     my $Kn = $self->K_next_code($KK);
                     next if ( $Kn && $rLL->[$Kn]->[_TYPE_] eq '=>' );
+                    if ( $Kn && $rLL->[$Kn]->[_TYPE_] eq 'R' ) {
+                        my $Kp = $self->K_previous_code($KK);
+                        if ( $Kp && $rLL->[$Kp]->[_TYPE_] eq 'm' ) {
+                            $Kp = $self->K_previous_code($Kp);
+                        }
+                        next if ( $Kp && $rLL->[$Kp]->[_TYPE_] eq 'L' );
+                    }
                 }
             }
         }
@@ -16724,10 +16795,11 @@ sub dump_keyword_usage {
         if ( my @q = split_words($word_list) ) {
             check_for_valid_words(
                 {
-                    rinput_list => \@q,
-                    option_name => "--$opt_name_list",
-                    on_error    => 'die',
-                    rexceptions => { '*' => 1, '`' => 1 },
+                    rinput_list       => \@q,
+                    option_name       => "--$opt_name_list",
+                    on_error          => 'die',
+                    allow_module_path => 1,
+                    rexceptions       => { '*' => 1, '`' => 1 },
                 }
             );
 
@@ -16778,10 +16850,11 @@ sub initialize_warn_keyword_list {
         if ( my @q = split_words($word_list) ) {
             check_for_valid_words(
                 {
-                    rinput_list => \@q,
-                    option_name => "--$opt_name",
-                    on_error    => 'die',
-                    rexceptions => { '*' => 1, '`' => 1 },
+                    rinput_list       => \@q,
+                    option_name       => "--$opt_name",
+                    on_error          => 'die',
+                    allow_module_path => 1,
+                    rexceptions       => { '*' => 1, '`' => 1 },
                 }
             );
             $rwarn_keyword_list->{$_} = 1 for @q;
@@ -24400,9 +24473,10 @@ sub cross_check_sub_calls {
                 my $line_range = stringify_line_range($rissues);
                 my $total      = $num_direct + $num_self;
 
+                # The issues of type 'm' are return statements, not calls
                 my $note = $return_issue_note{$letter};
                 $note .=
-                  $total > 1
+                  $total > 1 && $letter ne 'm'
                   ? " at $number of $total calls ($line_range)"
                   : " at $line_range";
 
@@ -34304,8 +34378,8 @@ EOM
             my $blank_count   = 0;
             my $leading_token = $tokens_to_go[0];
 
-            # The keyword 'sub' or 'package' may be on the line before the
-            # name, as in
+            # The keyword 'sub', 'package' or 'class' may be on the line
+            # before the name, as in
             #    package    # hide from PAUSE
             #      Foo;
             # Then the name is a separate token after the keyword.  Use its
@@ -34313,15 +34387,22 @@ EOM
             # 'package Foo;', which a second run gives without the comment.
             my $special_type = $leading_type;
             my $special_identifier;
-            if (   ( $leading_type eq 'k' && $leading_token eq 'sub' )
-                || ( $leading_type eq 't' && $leading_token eq 'package' ) )
+            if (
+                ( $leading_type eq 'k' && $leading_token eq 'sub' )
+                || (
+                    $leading_type eq 't'
+                    && (   $leading_token eq 'package'
+                        || $leading_token eq 'class' )
+                )
+              )
             {
                 my $Kn = $self->K_next_code( $K_to_go[0] );
                 if ( defined($Kn) ) {
                     my $type_n = $rLL->[$Kn]->[_TYPE_];
                     if ( $type_n eq 'S' || $type_n eq 'P' ) {
-                        $special_type       = $type_n;
-                        $special_identifier = $leading_token;
+                        $special_type = $type_n;
+                        $special_identifier =
+                          $leading_token eq 'sub' ? 'sub' : 'package';
                     }
                 }
             }

@@ -15354,6 +15354,23 @@ $w->insert(
 --extended-line-up-parentheses
 --square-bracket-tightness=2
 
+==> b1625.in <==
+sub get_radiation_matrix {
+
+=pod
+
+xxxx
+
+=cut
+
+    #area_sun_sensor= 0.000210802978991537
+}
+
+
+==> b1625.par <==
+--keep-old-blank-lines=0
+--blank-lines-after-opening-block=1
+
 ==> b163.in <==
 # State 1
 Readonly::Scalar

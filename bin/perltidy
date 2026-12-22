@@ -432,8 +432,10 @@ other words that the input code is already 'tidy' according to the formatting
 parameters.  If this is not the case, an error message noting this is produced.
 This error message will cause the process to return a non-zero exit code.
 The test for this is made by comparing an MD5 hash value for the input and
-output code streams. This flag has no other effect on the functioning of
-perltidy.  This might be useful for certain code maintenance operations.
+output code streams. Since perltidy deletes any Byte Order Mark (BOM) at the
+start of the input, input which starts with one is never seen as tidy.  This
+flag has no other effect on the functioning of perltidy.  This might be useful
+for certain code maintenance operations.
 Note: you will not see this message if you have error messages turned off with the
 B<--quiet> flag.
 
@@ -7896,12 +7898,12 @@ The following companion controls are available to avoid unwanted error messages:
 B<--warn-mismatched-return-types=string>, or B<-wmrt=string>, can be used to limit checks.
 
 To restrict the checking, set the string equal to the letter(s) of those warnings,
-any of B<x>, B<y>, B<o>, B<u>, or B<s>.  For example
+any of B<x>, B<y>, B<o>, B<u>, B<s>, or B<m>.  For example
 
    perltidy -wmr -wmrt='x o s' somefile.pl
 
 will format F<somefile.pl> and report issue types B<x>, B<o>, and B<s> but not
-types B<u> and B<y>.  All checks may be requested with B<-wmrt='*'> or
+types B<u>, B<y>, and B<m>.  All checks may be requested with B<-wmrt='*'> or
 B<-wmrt=1>.  This is the default if this parameter is not specified.
 
 =item *

@@ -43,13 +43,10 @@ short_subroutine_statements = 2
 # uses color to make it clear if interpolation is in effect.
 [-ValuesAndExpressions::RequireQuotedHeredocTerminator]
 
-# Perlcritic doesn't seem to see that @ARGV in Perl::Tidy actually **is**
-# localized.  Localization of @ARGV could be avoided by calling
-# GetOptionsFromArray instead of GetOptions, but that is not available before
-# perl 5.10, and we want to continue supporting Perl 5.8. So we have to skip
-# this for now.  When the time comes to make perl 5.10 the earliest version
-# supported, this restriction can be deleted
-[-Variables::RequireLocalizedPunctuationVars]
+# The open_nofollow sub of Tidy.pm sets $OS_ERROR on purpose, without
+# localizing it, to tell its caller why a file could not be opened.
+[Variables::RequireLocalizedPunctuationVars]
+allow=$OS_ERROR
 
 # Set the line limit a bit higher for sub 'backup_method_copy' in Perl::Tidy.pm
 # which has about 25 lines between open and close, largely comments.
