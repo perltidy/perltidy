@@ -97,6 +97,7 @@ t/snippets9.t
 t/test-ame-block-value.t
 t/test-assert-line-endings.t
 t/test-assert-tidy-bom.t
+t/test-attribute-arguments.t
 t/test-attribute-separator.t
 t/test-backup-replaced.t
 t/test-blank-before-split-keyword.t
