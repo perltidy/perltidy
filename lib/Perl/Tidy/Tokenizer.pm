@@ -9254,10 +9254,6 @@ sub do_scan_package {
                 #     ans = 40;
                 !$last_tok_is_blank
 
-                # a # inside a prototype or signature can only start a
-                # comment
-                && !$in_prototype_or_signature
-
                 # these are valid punctuation vars: *# %# @# $#
                 # May also be '$#array' or POSTDEFREF ->$#
                 && (   $identifier =~ /^[\%\@\$\*]$/
