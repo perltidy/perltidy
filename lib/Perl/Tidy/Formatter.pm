@@ -35158,6 +35158,9 @@ EOM
     return;
 } ## end sub break_method_call_chains
 
+# sub in_same_container_i gives up for tokens further apart than this
+use constant MAX_CONTAINER_SPAN => 200;
+
 sub break_all_chain_tokens {
 
     my ( $self, $ri_left, $ri_right ) = @_;
@@ -35254,6 +35257,7 @@ sub break_all_chain_tokens {
             if ( $left_chain_type{$key} ) {
                 next if ( $nobreak_to_go[ $itest - 1 ] );
                 foreach my $i ( @{ $left_chain_type{$key} } ) {
+                    next if ( abs( $i - $itest ) > MAX_CONTAINER_SPAN );
                     next unless ( $self->in_same_container_i( $i, $itest ) );
                     push @insert_list, $itest - 1;
 
@@ -35281,6 +35285,7 @@ sub break_all_chain_tokens {
             if ( $right_chain_type{$key} ) {
                 next if ( $nobreak_to_go[$itest] );
                 foreach my $i ( @{ $right_chain_type{$key} } ) {
+                    next if ( abs( $i - $itest ) > MAX_CONTAINER_SPAN );
                     next unless ( $self->in_same_container_i( $i, $itest ) );
                     push @insert_list, $itest;
 
@@ -35485,7 +35490,7 @@ EOM
         # i2 at each call, which made formatting time cubic in its length.
         # See git #271.
         #-----------------------------------------------------
-        return if ( $i2 - $i1 > 200 );
+        return if ( $i2 - $i1 > MAX_CONTAINER_SPAN );
 
         # Select character set to scan for
         my $type_1 = $types_to_go[$i1];
