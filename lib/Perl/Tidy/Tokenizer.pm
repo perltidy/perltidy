@@ -2819,6 +2819,14 @@ EOM
         # Assume non-method if an error would occur
         return if ( $expecting == OPERATOR );
 
+        # An anonymous method with a signature, as in
+        #   my $m = method ($x) { ... };
+        # but not a call of an old sub named 'method', as in 'method($x)'.
+        # The paren may be on the next line.
+        if ( $next_nonblank_token eq '(' ) {
+            return $self->signature_block_follows();
+        }
+
         # Currently marking a line-ending 'method' as a bareword (fix c532)
         return if ( $i_tok >= $max_token_index );
 
@@ -2887,6 +2895,43 @@ EOM
         # use feature 'class'.
         return 1;
     } ## end sub method_ok_here
+
+    sub signature_block_follows {
+
+        my ($self) = @_;
+
+        # Given:
+        #   the current token is followed by a '('
+        # Return:
+        #   true if the matching ')' is followed by a '{', as after the
+        #     signature of an anonymous method: 'method ($x) { ... }'
+        #   false otherwise, or if not sure, as for a call of an old sub
+        #     named 'method': 'method($x)', '$y ? method($x) : 0'
+
+        # Look at most this many lines ahead for the closing paren
+        my $max_lines = 10;
+
+        my $text =
+          $i < $max_token_index
+          ? substr( $input_line, $rtoken_map->[ $i + 1 ] )
+          : EMPTY_STRING;
+        my $k = 0;
+        while (1) {
+
+            # remove any comments, and check for a balanced paren with at
+            # most one level of nested parens, then a '{'
+            $text =~ s/(^|\s)#[^\n]*/$1/g;
+            if ( $text =~ m{^\s*\((?:(?>[^()]+)|\([^()]*\))*\)\s*(\S)} ) {
+                return $1 eq '{';
+            }
+            return if ( $k >= $max_lines );
+            my $line = $self->peek_ahead( $k++ );
+            return if ( !defined($line) );
+            chomp $line;
+            $text .= "\n" . $line;
+        } ## end while (1)
+        return;
+    } ## end sub signature_block_follows
 
     sub class_ok_here {
 
@@ -3626,13 +3671,13 @@ EOM
 
         # ATTRS: for a '{' following an attribute list, reset
         # things to look like we just saw a sub name
-        # Added 'package' (can be 'class') for --use-feature=class (rt145706)
+        # Added 'package' and 'class' for --use-feature=class (rt145706)
         if ( substr( $statement_type, 0, 3 ) eq 'sub' ) {
             $last_nonblank_token = $statement_type;
             $last_nonblank_type  = 'S';               # c250 change
             $statement_type      = EMPTY_STRING;
         }
-        elsif ( substr( $statement_type, 0, 7 ) eq 'package' ) {
+        elsif ( $statement_type =~ /^(package|class)\b/ ) {
             $last_nonblank_token = $statement_type;
             $last_nonblank_type  = 'P';               # c250 change
             $statement_type      = EMPTY_STRING;
@@ -3800,12 +3845,10 @@ EOM
 
         $rbrace_type->[ ++$brace_depth ] = $block_type;
 
-        # Patch for CLASS BLOCK definitions: do not update the package for the
-        # current depth if this is a BLOCK type definition.
-        # TODO: should make 'class' separate from 'package' and only do
-        # this for 'class'
+        # Patch for package and class BLOCK definitions: do not update the
+        # package for the current depth if this is a BLOCK type definition.
         $rbrace_package->[$brace_depth] = $current_package
-          if ( substr( $block_type, 0, 8 ) ne 'package ' );
+          if ( $block_type !~ /^(?:package|class)\s/ );
 
         $rbrace_structural_type->[$brace_depth] = $type;
         $rbrace_context->[$brace_depth]         = $context;
@@ -4064,8 +4107,8 @@ EOM
 
         # ATTRS: check for a ':' which introduces an attribute list
         # either after a 'sub' keyword or within a paren list
-        # Added 'package' (can be 'class') for --use-feature=class (rt145706)
-        elsif ( $statement_type =~ /^(sub|package)\b/ ) {
+        # Added 'package' and 'class' for --use-feature=class (rt145706)
+        elsif ( $statement_type =~ /^(sub|package|class)\b/ ) {
             $type = 'A';
             $self->[_in_attribute_list_] = 1;
         }
@@ -5455,7 +5498,21 @@ EOM
                 $self->error_if_expecting_OPERATOR()
                   if ( $expecting == OPERATOR );
                 initialize_subname();
+                my $i_before = $i;
                 $self->scan_id();
+
+                # An anonymous sub alias followed by a signature, as in
+                # 'method ($x) {...}' or, with -sal=fun, 'fun ($x) {...}':
+                # make it a keyword and its paren a signature paren, as for
+                # an anonymous 'sub'
+                if (   $i == $i_before
+                    && $tok eq $tok_kw
+                    && $tok ne 'sub'
+                    && $next_nonblank_token eq '(' )
+                {
+                    $type       = 'k';
+                    $want_paren = 'sub';
+                }
             }
         }
 
@@ -6272,6 +6329,17 @@ EOM
             # continue looking for the end of a quote
             if ($in_quote) {
                 $self->do_FOLLOW_QUOTE();
+
+                # Attribute arguments which continue on the next line must
+                # not be changed, so mark them as a quote of type 'Q'.  Go
+                # back to type 'q' at their end: a class VERSION may follow.
+                my $is_attribute = $self->[_in_attribute_list_];
+                if ( $is_attribute && $in_quote ) {
+                    $type = $quote_type = 'Q';
+                }
+                if ( $is_attribute && !$in_quote && $type eq 'Q' ) {
+                    $type = $last_nonblank_type = 'q';
+                }
                 last if ( $in_quote || $i > $max_token_index );
             }
 
@@ -7276,7 +7344,8 @@ sub operator_expected {
             || $is_grep_alias{$blk}
             || substr( $blk, -1, 1 ) eq ':'       && $blk =~ /^\w+:$/
             || substr( $blk,  0, 3 ) eq 'sub'     && $blk =~ /^sub\s/
-            || substr( $blk,  0, 7 ) eq 'package' && $blk =~ /^package\s/ )
+            || substr( $blk,  0, 7 ) eq 'package' && $blk =~ /^package\s/
+            || substr( $blk,  0, 6 ) eq 'class ' )
         {
             return TERM;
         }
@@ -7325,7 +7394,7 @@ sub operator_expected {
         # update for --use-feature=class (rt145706):
         # Look for class VERSION after possible attribute, as in
         #    class Example::Subclass : isa(Example::Base) 1.345 { ... }
-        if ( $statement_type =~ /^package\b/ ) {
+        if ( $statement_type =~ /^(package|class)\b/ ) {
             return TERM;
         }
 
@@ -7574,7 +7643,7 @@ sub code_block_type {
         }
     }
 
-    # or a sub or package BLOCK
+    # or a sub, package or class BLOCK
     # Fixed for c250 to include new package type 'P', and change 'i' to 'S'
     elsif (
            $last_nonblank_type eq 'P'
@@ -7586,7 +7655,7 @@ sub code_block_type {
         return $last_nonblank_token;
     }
 
-    elsif ( $statement_type =~ /^(sub|package)\b/ ) {
+    elsif ( $statement_type =~ /^(sub|package|class)\b/ ) {
         return $statement_type;
     }
 
@@ -8935,6 +9004,7 @@ sub scan_id_do {
         elsif ( $is_package{$id_scan_state} ) {
             ( $i, $tok, $type ) = $self->do_scan_package(
                 {
+                    keyword         => $id_scan_state,
                     input_line      => $input_line,
                     i               => $i,
                     i_beg           => $i_beg,
@@ -9019,6 +9089,7 @@ sub do_scan_package {
 
     # Parse a package name.
 
+    my $keyword         = $rcall_hash->{keyword};
     my $input_line      = $rcall_hash->{input_line};
     my $i               = $rcall_hash->{i};
     my $i_beg           = $rcall_hash->{i_beg};
@@ -9029,7 +9100,7 @@ sub do_scan_package {
     my $max_token_index = $rcall_hash->{max_token_index};
 
     # This is called with $i_beg equal to the index of the first nonblank
-    # token following a 'package' token.
+    # token following $keyword, a 'package' or 'class' token.
     # USES GLOBAL VARIABLES: $current_package,
 
     # package NAMESPACE
@@ -9058,7 +9129,7 @@ sub do_scan_package {
         $package =~ s/::$//;
         my $pos  = pos($input_line);
         my $numc = $pos - $pos_beg;
-        $tok  = 'package ' . substr( $input_line, $pos_beg, $numc );
+        $tok  = $keyword . SPACE . substr( $input_line, $pos_beg, $numc );
         $type = 'P';    # Fix for c250, previously 'i'
 
         # Now we must convert back from character position
@@ -9406,7 +9477,30 @@ sub do_scan_package {
         }
         else {    # something else
 
-            if ( $in_prototype_or_signature && $tok =~ /^[\),=#]/ ) {
+            # In a signature, a '$' which starts a parameter and is followed
+            # by one of these characters is a placeholder, as in
+            # 'sub foo ( $x, $, $y )' or 'sub foo ( $x, $ //= 1 )': a
+            # variable like '$/' or '$|' cannot be a parameter.  But it can
+            # be a default value, as in 'sub foo ( $sep = $/ )' or
+            # 'sub foo ( $x = [ 1, $/ ] )', where the '$' is not directly
+            # in the signature parens.
+            if (
+                $in_prototype_or_signature
+                && (
+                    $tok eq '#'
+                    || (
+                        $tok =~ /^[\),=\/|]/
+                        && (   $i == $i_begin
+                            || $last_nonblank_token eq '('
+                            || $last_nonblank_token eq ',' )
+                        && $brace_depth ==
+                        $rdepth_array->[PAREN]->[BRACE]->[$paren_depth]
+                        && $square_bracket_depth ==
+                        $rdepth_array->[PAREN]->[SQUARE_BRACKET]->[$paren_depth]
+                    )
+                )
+              )
+            {
 
                 # We might be in an extrusion of
                 #     sub foo2 ( $first, $, $third ) {
@@ -9419,6 +9513,10 @@ sub do_scan_package {
                 if ( $i == $i_begin ) {
                     $identifier = EMPTY_STRING;
                     $type       = EMPTY_STRING;
+
+                    # The '$' was a whole parameter, so an operator follows:
+                    # the '/' of a '//=' must not start a pattern.
+                    if ( $tok eq '/' ) { $last_nonblank_type = 'i' }
                 }
 
                 # at a # we have to mark as type 't' because more may

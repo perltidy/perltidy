@@ -608,6 +608,7 @@ BEGIN {
         _rK_sequenced_token_list_   => $i++,
         _rtype_count_by_seqno_      => $i++,
         _ris_function_call_paren_   => $i++,
+        _ris_attr_signature_paren_  => $i++,
         _rlec_count_by_seqno_       => $i++,
         _rline_diff_by_seqno_       => $i++,
         _ris_permanently_broken_    => $i++,
@@ -1242,6 +1243,7 @@ sub initialize_self_vars {
     # Mostly list characteristics and processing flags
     $self->[_rtype_count_by_seqno_]      = {};
     $self->[_ris_function_call_paren_]   = {};
+    $self->[_ris_attr_signature_paren_]  = {};
     $self->[_rlec_count_by_seqno_]       = {};
     $self->[_rline_diff_by_seqno_]       = {};
     $self->[_ris_permanently_broken_]    = {};
@@ -1769,7 +1771,7 @@ sub K_next_code_after_attributes {
     # Skip each ':' and the attributes after it, like ':lvalue method'
     while ( defined($Kn) ) {
         my $type = $rLL->[$Kn]->[_TYPE_];
-        last if ( $type ne 'A' && $type ne 'w' && $type ne 'q' );
+        last if ( $type !~ /^[AwqQ]$/ );
         $Kn = $self->K_next_code($Kn);
     }
     return $Kn;
@@ -5359,6 +5361,10 @@ sub set_whitespace_flags {
     my $rwhitespace_flags       = [];
     my $ris_function_call_paren = {};
 
+    # seqno => 1 for the opening paren of a sub signature which follows an
+    # attribute without arguments: the space before it is essential
+    my $ris_attr_signature_paren = {};
+
     return $rwhitespace_flags if ( $jmax < 0 );
 
     # function to return $ws for a signature paren following a sub
@@ -5762,7 +5768,12 @@ sub set_whitespace_flags {
                     && $last_type_before_words eq 'A' )
                 {
                     $ws = $ws_signature_paren->($j);
-                    if ( $last_type eq 'w' ) { $ws = WS_YES }
+                    if ( $last_type eq 'w' ) {
+                        $ws = WS_YES;
+                        if ($seqno) {
+                            $ris_attr_signature_paren->{$seqno} = 1;
+                        }
+                    }
                 }
 
                 # NOTE: some older versions of Perl had occasional problems if
@@ -5773,7 +5784,8 @@ sub set_whitespace_flags {
                 # Space between keyword and '('
                 elsif ( $last_type eq 'k' ) {
 
-                    if ( $last_token eq 'sub' ) {
+                    # 'sub' or an alias like 'method' of an anonymous sub
+                    if ( $matches_ASUB{$last_token} ) {
                         $ws = $ws_signature_paren->($j);
                     }
                     else {
@@ -6081,7 +6093,8 @@ sub set_whitespace_flags {
     if ( $rOpts->{'tight-secret-operators'} ) {
         $self->new_secret_operator_whitespace($rwhitespace_flags);
     }
-    $self->[_ris_function_call_paren_] = $ris_function_call_paren;
+    $self->[_ris_function_call_paren_]  = $ris_function_call_paren;
+    $self->[_ris_attr_signature_paren_] = $ris_attr_signature_paren;
     return $rwhitespace_flags;
 
 } ## end sub set_whitespace_flags
@@ -8429,8 +8442,8 @@ sub make_block_pattern {
 
     #  Given a string of block-type keywords, return a regex to match them.
     #  The only tricky part is that labels are indicated with a single ':'
-    #  and the 'sub' token text may have additional text after it (name of
-    #  sub).
+    #  and the 'sub', 'package' and 'class' token text may have additional
+    #  text after it (name of sub, package or class).
     #
     #  Example:
     #
@@ -8461,6 +8474,9 @@ sub make_block_pattern {
         }
         elsif ( $i eq ':' ) {
             push @words, '\w+:';
+        }
+        elsif ( $i eq 'package' || $i eq 'class' ) {
+            push @words, $i . '\s\S+';
         }
         elsif ( $i =~ /^\w+$/ && $i !~ /^\d/ ) {
             push @words, $i;
@@ -10059,34 +10075,6 @@ BEGIN {
     $is_closure_block_type{$_} = 1 for @q;
 }
 
-sub package_block_keyword {
-    my ( $self, $K_opening ) = @_;
-
-    # Given:
-    #   $K_opening = index of the opening brace of a package or class block
-    # Return:
-    #   the keyword of the block, 'package' or 'class'
-    # The block type is 'package NAME' for both, so look back for the
-    # package token, past any VERSION and attributes.
-    my $rLL = $self->[_rLL_];
-    my $KK  = $K_opening;
-    while ( defined( $KK = $self->K_previous_code($KK) ) ) {
-        my $type = $rLL->[$KK]->[_TYPE_];
-        if ( $type eq 'P' ) {
-            my ( $keyword, $name ) = split /\s+/, $rLL->[$KK]->[_TOKEN_], 2;
-
-            # The name may be on a line after the keyword
-            if ( !defined($name) ) {
-                my $Kp = $self->K_previous_code($KK);
-                $keyword = defined($Kp) ? $rLL->[$Kp]->[_TOKEN_] : 'package';
-            }
-            return $keyword eq 'class' ? 'class' : 'package';
-        }
-        last if ( $is_closure_block_type{$type} );
-    } ## end while ( defined( $KK = $self...))
-    return 'package';
-} ## end sub package_block_keyword
-
 sub find_selected_blocks {
 
     my ( $self, $rdump_block_types, $rlevel_info ) = @_;
@@ -10240,16 +10228,13 @@ EOM
             $type .= '(' . $count . ')';
         }
         elsif (
-            $block_type =~ /^(package|class)\b/
+            $block_type =~ /^(package|class)\s/
             && (   $dump_all_types
                 || $rdump_block_types->{'package'}
                 || $rdump_block_types->{'class'} )
           )
         {
-            $type = $self->package_block_keyword($K_opening);
-            my @parts = split /\s+/, $block_type;
-            $name = $parts[1];
-            $name =~ s/\(.*$//;
+            ( $type, $name ) = split /\s+/, $block_type;
         }
         elsif (
             $is_loop_type{$block_type}
@@ -18056,6 +18041,11 @@ my $CODE_type;
 
 my $rwhitespace_flags;
 
+# seqno => 1 for the opening paren of a sub signature after an attribute
+# without arguments, as in 'sub f :lvalue ($x)': the space before it must
+# remain, or perl would read the signature as the arguments of the attribute
+my $ris_attr_signature_paren;
+
 # new index K of package or class statements
 my $rK_package_list;
 
@@ -18184,7 +18174,8 @@ sub initialize_respace_tokens_closure {
     $CODE_type      = EMPTY_STRING;
 
     # Set the whitespace flags, which indicate the token spacing preference.
-    $rwhitespace_flags = $self->set_whitespace_flags();
+    $rwhitespace_flags        = $self->set_whitespace_flags();
+    $ris_attr_signature_paren = $self->[_ris_attr_signature_paren_];
 
     # Note that $K_opening_container and $K_closing_container have values
     # defined in sub get_line() for the previous K indexes.  They were needed
@@ -18402,6 +18393,7 @@ sub respace_tokens {
         # because comments may disappear.
         # Note that we must do this even if --noadd-whitespace is set
         if ( $last_line_type eq 'CODE' ) {
+            my $seqno_first = $rLL->[$Kfirst]->[_TYPE_SEQUENCE_];
             if (
                 is_essential_whitespace(
                     $last_last_nonblank_code_token,
@@ -18411,6 +18403,10 @@ sub respace_tokens {
                     $rLL->[$Kfirst]->[_TOKEN_],
                     $rLL->[$Kfirst]->[_TYPE_],
                 )
+
+                # or a paren which starts a sub signature after an attribute
+                || $rLL->[$Kfirst]->[_TOKEN_] eq '('
+                && $ris_attr_signature_paren->{$seqno_first}
               )
             {
                 store_new_blank_token();
@@ -18519,6 +18515,13 @@ sub respace_tokens_inner_loop {
                     $token_next,
                     $type_next,
                 );
+
+                # keep the space before a paren which starts a sub signature
+                # after an attribute
+                if ( !$do_not_delete && $token_next eq '(' ) {
+                    my $seqno_next = $rLL->[$Knext]->[_TYPE_SEQUENCE_];
+                    $do_not_delete = $ris_attr_signature_paren->{$seqno_next};
+                }
 
                 # Note that repeated blanks will get filtered out here
                 next unless ($do_not_delete);
@@ -19991,7 +19994,7 @@ sub add_phantom_semicolon {
     return unless ($block_type);
     return
       unless ( $ok_to_add_semicolon_for_block_type{$block_type}
-        || $block_type =~ /^(sub|package)/
+        || $block_type =~ /^(sub|package|class\s)/
         || $block_type =~ /^\w+\:$/ );
 
     # Find the most recent token in the new token list
@@ -33363,6 +33366,7 @@ sub starting_one_line_block {
         ##|| $block_type =~ /^[\{\}\;\:]$/
         || $is_brace_semicolon_colon{$block_type}
         || substr( $block_type, 0, 7 ) eq 'package'
+        || substr( $block_type, 0, 6 ) eq 'class '
         || $block_type eq 'field'
       )
     {

@@ -3,7 +3,7 @@
 #    class    # hide from PAUSE
 #      Foo;
 # It was read as a bareword, so the closing side comment of --csc was
-# '## end Foo' at the first run and '## end package Foo' at the next one,
+# '## end Foo' at the first run and '## end class Foo' at the next one,
 # when the name had been joined to the keyword, and the blank line before
 # a package was only added at the next run.  The calls and subs after the
 # declaration were also not in the class for --warn-mismatched-args.
@@ -47,7 +47,7 @@ use experimental 'class';
 class Wye {
     method o { return 1 }
     method p { return 2 }
-} ## end package Wye
+} ## end class Wye
 EOS
 
 my ($output) = tidy( $source, '-csc', '-csci=0' );

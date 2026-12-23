@@ -95,9 +95,12 @@ t/snippets7.t
 t/snippets8.t
 t/snippets9.t
 t/test-ame-block-value.t
+t/test-anonymous-method-signature.t
 t/test-assert-line-endings.t
 t/test-assert-tidy-bom.t
+t/test-attribute-arguments.t
 t/test-attribute-separator.t
+t/test-attribute-signature-space.t
 t/test-backup-replaced.t
 t/test-blank-before-split-keyword.t
 t/test-blao-kbl2.t
@@ -105,6 +108,7 @@ t/test-block-semicolons.t
 t/test-brace-first-term.t
 t/test-case-match-xor.t
 t/test-class-attributes-block.t
+t/test-class-block-type.t
 t/test-class-name-next-line.t
 t/test-cr-line-endings.t
 t/test-defined-or-ternary.t
@@ -153,6 +157,7 @@ t/test-signature-after-attributes.t
 t/test-signature-attributes.t
 t/test-signature-last-index.t
 t/test-signature-named-params.t
+t/test-signature-placeholder-default.t
 t/test-similar-keys.t
 t/test-slash-after-lc.t
 t/test-special-variables.t
