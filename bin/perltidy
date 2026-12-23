@@ -8461,6 +8461,9 @@ with just a colon.  To specify all blocks, use B<'*'>.
 The keyword B<sub> indicates a named sub.  For anonymous subs, use the special
 keyword B<asub>.
 
+The keywords B<package> and B<class> indicate the block of a statement such as
+C<package NAME BLOCK> or C<class NAME BLOCK>.
+
 For example, the following parameter specifies C<sub>, labels, C<BEGIN>, and
 C<END> blocks:
 
