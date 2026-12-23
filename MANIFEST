@@ -95,6 +95,7 @@ t/snippets7.t
 t/snippets8.t
 t/snippets9.t
 t/test-ame-block-value.t
+t/test-anonymous-method-signature.t
 t/test-assert-line-endings.t
 t/test-assert-tidy-bom.t
 t/test-attribute-arguments.t
