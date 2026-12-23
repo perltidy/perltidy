@@ -9418,7 +9418,30 @@ sub do_scan_package {
         }
         else {    # something else
 
-            if ( $in_prototype_or_signature && $tok =~ /^[\),=#]/ ) {
+            # In a signature, a '$' which starts a parameter and is followed
+            # by one of these characters is a placeholder, as in
+            # 'sub foo ( $x, $, $y )' or 'sub foo ( $x, $ //= 1 )': a
+            # variable like '$/' or '$|' cannot be a parameter.  But it can
+            # be a default value, as in 'sub foo ( $sep = $/ )' or
+            # 'sub foo ( $x = [ 1, $/ ] )', where the '$' is not directly
+            # in the signature parens.
+            if (
+                $in_prototype_or_signature
+                && (
+                    $tok eq '#'
+                    || (
+                        $tok =~ /^[\),=\/|]/
+                        && (   $i == $i_begin
+                            || $last_nonblank_token eq '('
+                            || $last_nonblank_token eq ',' )
+                        && $brace_depth ==
+                        $rdepth_array->[PAREN]->[BRACE]->[$paren_depth]
+                        && $square_bracket_depth ==
+                        $rdepth_array->[PAREN]->[SQUARE_BRACKET]->[$paren_depth]
+                    )
+                )
+              )
+            {
 
                 # We might be in an extrusion of
                 #     sub foo2 ( $first, $, $third ) {
@@ -9431,6 +9454,10 @@ sub do_scan_package {
                 if ( $i == $i_begin ) {
                     $identifier = EMPTY_STRING;
                     $type       = EMPTY_STRING;
+
+                    # The '$' was a whole parameter, so an operator follows:
+                    # the '/' of a '//=' must not start a pattern.
+                    if ( $tok eq '/' ) { $last_nonblank_type = 'i' }
                 }
 
                 # at a # we have to mark as type 't' because more may
