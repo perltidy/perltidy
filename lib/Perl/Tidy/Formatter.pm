@@ -608,6 +608,7 @@ BEGIN {
         _rK_sequenced_token_list_   => $i++,
         _rtype_count_by_seqno_      => $i++,
         _ris_function_call_paren_   => $i++,
+        _ris_attr_signature_paren_  => $i++,
         _rlec_count_by_seqno_       => $i++,
         _rline_diff_by_seqno_       => $i++,
         _ris_permanently_broken_    => $i++,
@@ -1242,6 +1243,7 @@ sub initialize_self_vars {
     # Mostly list characteristics and processing flags
     $self->[_rtype_count_by_seqno_]      = {};
     $self->[_ris_function_call_paren_]   = {};
+    $self->[_ris_attr_signature_paren_]  = {};
     $self->[_rlec_count_by_seqno_]       = {};
     $self->[_rline_diff_by_seqno_]       = {};
     $self->[_ris_permanently_broken_]    = {};
@@ -5359,6 +5361,10 @@ sub set_whitespace_flags {
     my $rwhitespace_flags       = [];
     my $ris_function_call_paren = {};
 
+    # seqno => 1 for the opening paren of a sub signature which follows an
+    # attribute without arguments: the space before it is essential
+    my $ris_attr_signature_paren = {};
+
     return $rwhitespace_flags if ( $jmax < 0 );
 
     # function to return $ws for a signature paren following a sub
@@ -5762,7 +5768,12 @@ sub set_whitespace_flags {
                     && $last_type_before_words eq 'A' )
                 {
                     $ws = $ws_signature_paren->($j);
-                    if ( $last_type eq 'w' ) { $ws = WS_YES }
+                    if ( $last_type eq 'w' ) {
+                        $ws = WS_YES;
+                        if ($seqno) {
+                            $ris_attr_signature_paren->{$seqno} = 1;
+                        }
+                    }
                 }
 
                 # NOTE: some older versions of Perl had occasional problems if
@@ -6067,7 +6078,8 @@ sub set_whitespace_flags {
     if ( $rOpts->{'tight-secret-operators'} ) {
         $self->new_secret_operator_whitespace($rwhitespace_flags);
     }
-    $self->[_ris_function_call_paren_] = $ris_function_call_paren;
+    $self->[_ris_function_call_paren_]  = $ris_function_call_paren;
+    $self->[_ris_attr_signature_paren_] = $ris_attr_signature_paren;
     return $rwhitespace_flags;
 
 } ## end sub set_whitespace_flags
@@ -18009,6 +18021,11 @@ my $CODE_type;
 
 my $rwhitespace_flags;
 
+# seqno => 1 for the opening paren of a sub signature after an attribute
+# without arguments, as in 'sub f :lvalue ($x)': the space before it must
+# remain, or perl would read the signature as the arguments of the attribute
+my $ris_attr_signature_paren;
+
 # new index K of package or class statements
 my $rK_package_list;
 
@@ -18137,7 +18154,8 @@ sub initialize_respace_tokens_closure {
     $CODE_type      = EMPTY_STRING;
 
     # Set the whitespace flags, which indicate the token spacing preference.
-    $rwhitespace_flags = $self->set_whitespace_flags();
+    $rwhitespace_flags        = $self->set_whitespace_flags();
+    $ris_attr_signature_paren = $self->[_ris_attr_signature_paren_];
 
     # Note that $K_opening_container and $K_closing_container have values
     # defined in sub get_line() for the previous K indexes.  They were needed
@@ -18355,6 +18373,7 @@ sub respace_tokens {
         # because comments may disappear.
         # Note that we must do this even if --noadd-whitespace is set
         if ( $last_line_type eq 'CODE' ) {
+            my $seqno_first = $rLL->[$Kfirst]->[_TYPE_SEQUENCE_];
             if (
                 is_essential_whitespace(
                     $last_last_nonblank_code_token,
@@ -18364,6 +18383,10 @@ sub respace_tokens {
                     $rLL->[$Kfirst]->[_TOKEN_],
                     $rLL->[$Kfirst]->[_TYPE_],
                 )
+
+                # or a paren which starts a sub signature after an attribute
+                || $rLL->[$Kfirst]->[_TOKEN_] eq '('
+                && $ris_attr_signature_paren->{$seqno_first}
               )
             {
                 store_new_blank_token();
@@ -18472,6 +18495,13 @@ sub respace_tokens_inner_loop {
                     $token_next,
                     $type_next,
                 );
+
+                # keep the space before a paren which starts a sub signature
+                # after an attribute
+                if ( !$do_not_delete && $token_next eq '(' ) {
+                    my $seqno_next = $rLL->[$Knext]->[_TYPE_SEQUENCE_];
+                    $do_not_delete = $ris_attr_signature_paren->{$seqno_next};
+                }
 
                 # Note that repeated blanks will get filtered out here
                 next unless ($do_not_delete);
