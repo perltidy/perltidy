@@ -6270,6 +6270,17 @@ EOM
             # continue looking for the end of a quote
             if ($in_quote) {
                 $self->do_FOLLOW_QUOTE();
+
+                # Attribute arguments which continue on the next line must
+                # not be changed, so mark them as a quote of type 'Q'.  Go
+                # back to type 'q' at their end: a class VERSION may follow.
+                my $is_attribute = $self->[_in_attribute_list_];
+                if ( $is_attribute && $in_quote ) {
+                    $type = $quote_type = 'Q';
+                }
+                if ( $is_attribute && !$in_quote && $type eq 'Q' ) {
+                    $type = $last_nonblank_type = 'q';
+                }
                 last if ( $in_quote || $i > $max_token_index );
             }
 

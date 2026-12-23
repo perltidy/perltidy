@@ -1769,7 +1769,7 @@ sub K_next_code_after_attributes {
     # Skip each ':' and the attributes after it, like ':lvalue method'
     while ( defined($Kn) ) {
         my $type = $rLL->[$Kn]->[_TYPE_];
-        last if ( $type ne 'A' && $type ne 'w' && $type ne 'q' );
+        last if ( $type !~ /^[AwqQ]$/ );
         $Kn = $self->K_next_code($Kn);
     }
     return $Kn;
