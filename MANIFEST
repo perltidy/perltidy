@@ -156,6 +156,7 @@ t/test-sfp-handles.t
 t/test-signature-after-attributes.t
 t/test-signature-attributes.t
 t/test-signature-last-index.t
+t/test-signature-named-params.t
 t/test-signature-placeholder-default.t
 t/test-similar-keys.t
 t/test-slash-after-lc.t
