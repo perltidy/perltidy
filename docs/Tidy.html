@@ -63,7 +63,7 @@
 
 <p>The call to <b>perltidy</b> returns a scalar <b>$error_flag</b> which is TRUE if an error caused premature termination, and FALSE if the process ran to normal completion. Additional discussion of errors is contained below in the <a href="#ERROR-HANDLING">ERROR HANDLING</a> section.</p>
 
-<p>The module accepts input and output streams by a variety of methods. The following list of parameters may be any of the following: a filename, an ARRAY reference, a SCALAR reference, or an object with either a <b>getline</b> or <b>print</b> method, as appropriate.</p>
+<p>The module accepts input and output streams by a variety of methods. Each of the parameters listed below may be any of the following: a filename, an ARRAY reference, a SCALAR reference, or an object with either a <b>getline</b> or <b>print</b> method, as appropriate.</p>
 
 <pre><code>    source            - the source of the script to be formatted
     destination       - the destination of the formatted output
@@ -71,7 +71,7 @@
     perltidyrc        - the .perltidyrc file
     logfile           - the .LOG file stream, if any
     errorfile         - the .ERR file stream, if any
-    dump_options      - ref to a hash to receive parameters (see below),
+    dump_options      - ref to a hash to receive parameters (see below)
     dump_options_type - controls contents of dump_options
     dump_getopt_flags - ref to a hash to receive Getopt flags
     dump_options_category - ref to a hash giving category of options
@@ -93,7 +93,7 @@
 <dt id="source"><b>source</b></dt>
 <dd>
 
-<p>If the <b>source</b> parameter is given, it defines the source of the input stream. If an input stream is defined with the <b>source</b> parameter then no other source filenames may be specified in the @ARGV array or <b>argv</b> parameter.</p>
+<p>If the <b>source</b> parameter is given, it defines the source of the input stream. If an input stream is defined with the <b>source</b> parameter, then no other source filenames may be specified in the @ARGV array or <b>argv</b> parameter.</p>
 
 </dd>
 <dt id="destination"><b>destination</b></dt>
@@ -113,19 +113,19 @@
 </li>
 </ul>
 
-<p>For some background information see <a href="https://github.com/perltidy/perltidy/blob/master/docs/eos_flag.md">https://github.com/perltidy/perltidy/blob/master/docs/eos_flag.md</a>.</p>
+<p>For some background information, see <a href="https://github.com/perltidy/perltidy/blob/master/docs/eos_flag.md">https://github.com/perltidy/perltidy/blob/master/docs/eos_flag.md</a>.</p>
 
 <p>This change in default behavior was made over a period of time as follows:</p>
 
 <ul>
 
-<li><p>For versions before 20220217 the <b>-eos</b> flag was not available and the behavior was equivalent to <b>-neos</b>.</p>
+<li><p>For versions before 20220217, the <b>-eos</b> flag was not available and the behavior was equivalent to <b>-neos</b>.</p>
 
 </li>
-<li><p>In version 20220217 the <b>-eos</b> flag was added but the default remained <b>-neos</b>.</p>
+<li><p>In version 20220217, the <b>-eos</b> flag was added, but the default remained <b>-neos</b>.</p>
 
 </li>
-<li><p>For versions after 20220217 the default was set to <b>-eos</b>.</p>
+<li><p>For versions after 20220217, the default was set to <b>-eos</b>.</p>
 
 </li>
 </ul>
@@ -148,9 +148,9 @@
 
 <p>The <b>errorfile</b> parameter allows the calling program to capture the stream that would otherwise go to a .ERR file. This stream contains warnings or errors related to the contents of one source file or stream.</p>
 
-<p>The reason that this is different from the stderr stream is that when perltidy is called to process multiple files there will be up to one .ERR file created for each file and it would be very confusing if they were combined.</p>
+<p>The reason that this is different from the stderr stream is that when perltidy is called to process multiple files, there will be up to one .ERR file created for each file, and it would be very confusing if they were combined.</p>
 
-<p>However, if perltidy is called to process just a single perl script then it may be more convenient to combine the <b>errorfile</b> stream with the <b>stderr</b> stream. This can be done by setting the <b>-se</b> parameter, in which case this parameter is ignored.</p>
+<p>However, if perltidy is called to process just a single perl script, then it may be more convenient to combine the <b>errorfile</b> stream with the <b>stderr</b> stream. This can be done by setting the <b>-se</b> parameter, in which case this parameter is ignored.</p>
 
 </dd>
 <dt id="logfile"><b>logfile</b></dt>
@@ -162,7 +162,7 @@
 <dt id="teefile"><b>teefile</b></dt>
 <dd>
 
-<p>The <b>teefile</b> parameter allows the calling program to capture the tee stream. This stream is only created if requested with one of the &#39;tee&#39; parameters, a <b>--tee-pod</b>, <b>--tee-block-comments</b>, <b>--tee-side-comments</b>, or <b>--tee-all-comments</b>.</p>
+<p>The <b>teefile</b> parameter allows the calling program to capture the tee stream. This stream is only created if requested with one of the &#39;tee&#39; parameters: <b>--tee-pod</b>, <b>--tee-block-comments</b>, <b>--tee-side-comments</b>, or <b>--tee-all-comments</b>.</p>
 
 </dd>
 <dt id="debugfile"><b>debugfile</b></dt>
@@ -180,7 +180,7 @@
 <dt id="dump_options"><b>dump_options</b></dt>
 <dd>
 
-<p>If the <b>dump_options</b> parameter is given, it must be a reference to a hash. In this case, the parameters contained in any perltidyrc configuration file will be placed in this hash and perltidy will return immediately. This is equivalent to running perltidy with --dump-options, except that the parameters are returned in a hash rather than dumped to standard output. Also, by default only the parameters in the perltidyrc file are returned, but this can be changed (see the next parameter). This parameter provides a convenient method for external programs to read a perltidyrc file. An example program using this feature, <i>perltidyrc_dump.pl</i>, is included in the distribution.</p>
+<p>If the <b>dump_options</b> parameter is given, it must be a reference to a hash. In this case, the parameters contained in any perltidyrc configuration file will be placed in this hash, and perltidy will return immediately. This is equivalent to running perltidy with <b>--dump-options</b>, except that the parameters are returned in a hash rather than dumped to standard output. Also, by default only the parameters in the perltidyrc file are returned, but this can be changed (see the next parameter). This parameter provides a convenient method for external programs to read a perltidyrc file. An example program using this feature, <i>perltidyrc_dump.pl</i>, is included in the distribution.</p>
 
 <p>Any combination of the <b>dump_</b> parameters may be used together.</p>
 
@@ -220,7 +220,7 @@
 
 <p>A code reference that will be applied to the tidied result before outputting. It is expected to take the full content as a string in its input, and output the transformed content.</p>
 
-<p>Note: A convenient way to check the function of your custom prefilter and postfilter code is to use the --notidy option, first with just the prefilter and then with both the prefilter and postfilter. See also the file <b>filter_example.pl</b> in the perltidy distribution.</p>
+<p>Note: A convenient way to check the function of your custom prefilter and postfilter code is to use the <b>--notidy</b> option, first with just the prefilter and then with both the prefilter and postfilter. See also the file <i>filter_example.pl</i> in the perltidy distribution.</p>
 
 </dd>
 </dl>
@@ -231,17 +231,17 @@
 
 <p>An exit value of 0 indicates that perltidy ran to completion with no error messages.</p>
 
-<p>An exit value of 1 indicates that the process had to be terminated early due to errors in the input parameters. This can happen for example if a parameter is misspelled or given an invalid value. The calling program should check for this flag because if it is set the destination stream will be empty or incomplete and should be ignored. Error messages in the <b>stderr</b> stream will indicate the cause of any problem.</p>
+<p>An exit value of 1 indicates that the process had to be terminated early due to errors in the input parameters. This can happen, for example, if a parameter is misspelled or given an invalid value. The calling program should check for this flag, because if it is set, the destination stream will be empty or incomplete and should be ignored. Error messages in the <b>stderr</b> stream will indicate the cause of any problem.</p>
 
 <p>An exit value of 2 indicates that perltidy ran to completion but there are warning messages in the <b>stderr</b> stream related to parameter errors or conflicts and/or warning messages in the <b>errorfile</b> stream relating to possible syntax errors in the source code being tidied.</p>
 
-<p>In the event of a catastrophic error for which recovery is not possible <b>perltidy</b> terminates by making calls to <b>croak</b> or <b>confess</b> to help the programmer localize the problem. These should normally only occur during program development.</p>
+<p>In the event of a catastrophic error for which recovery is not possible, <b>perltidy</b> terminates by making calls to <b>croak</b> or <b>confess</b> to help the programmer localize the problem. These should normally only occur during program development.</p>
 
 <h1 id="NOTES-ON-FORMATTING-PARAMETERS">NOTES ON FORMATTING PARAMETERS</h1>
 
 <p>Parameters which control formatting may be passed in several ways: in a <i>.perltidyrc</i> configuration file, in the <b>perltidyrc</b> parameter, and in the <b>argv</b> parameter.</p>
 
-<p>If the <b>-pbp</b> style is used it will typically be necessary to also specify a <b>-nst</b> flag. This is necessary to turn off the <b>-st</b> flag contained in the <b>-pbp</b> parameter set which otherwise would direct the output stream to the standard output.</p>
+<p>If the <b>-pbp</b> style is used, it will typically be necessary to also specify a <b>-nst</b> flag. This is necessary to turn off the <b>-st</b> flag contained in the <b>-pbp</b> parameter set which otherwise would direct the output stream to the standard output.</p>
 
 <h1 id="EXAMPLES">EXAMPLES</h1>
 
@@ -313,7 +313,7 @@
      print &quot;$input_line_number:$line_type:$input_line&quot;;
  }</code></pre>
 
-<p>The complete program, <b>perllinetype</b>, is contained in the examples section of the source distribution. As this example shows, the callback method receives a parameter <b>$line_of_tokens</b>, which is a reference to a hash of other useful information. This example uses these hash entries:</p>
+<p>The complete program, <i>perllinetype.pl</i>, is contained in the examples section of the source distribution. As this example shows, the callback method receives a parameter <b>$line_of_tokens</b>, which is a reference to a hash of other useful information. This example uses these hash entries:</p>
 
 <pre><code> $line_of_tokens-&gt;{_line_number} - the line number (1,2,...)
  $line_of_tokens-&gt;{_line_text}   - the text of the line
@@ -334,7 +334,7 @@
     END            - unidentified text following __END__
     ERROR          - we are in big trouble, probably not a perl script</code></pre>
 
-<p>Most applications will only be interested in lines of type <b>CODE</b>. For another example, let&#39;s write a program which checks for one of the so-called <i>naughty matching variables</i> <code>&amp;`</code>, <code>$&amp;</code>, and <code>$&#39;</code>, which can slow down processing. Here is a <b>write_line</b>, from the example program <b>find_naughty.pl</b>, which does that:</p>
+<p>Most applications will only be interested in lines of type <b>CODE</b>. For another example, let&#39;s write a program which checks for one of the so-called <i>naughty matching variables</i> <code>$`</code>, <code>$&amp;</code>, and <code>$&#39;</code>, which can slow down processing. Here is a <b>write_line</b>, from the example program <b>find_naughty.pl</b>, which does that:</p>
 
 <pre><code> sub write_line {
 
@@ -370,7 +370,7 @@
      }
  }</code></pre>
 
-<p>This example pulls out these tokenization variables from the $line_of_tokens hash reference:</p>
+<p>This example pulls out these tokenization variables from the <code>$line_of_tokens</code> hash reference:</p>
 
 <pre><code>     $rtoken_type = $line_of_tokens-&gt;{_rtoken_type};
      $rtokens     = $line_of_tokens-&gt;{_rtokens};</code></pre>
@@ -399,7 +399,7 @@
 
 <h1 id="VERSION">VERSION</h1>
 
-<p>This man page documents Perl::Tidy version 20260826.04</p>
+<p>This man page documents Perl::Tidy version 20260826.05</p>
 
 <h1 id="LICENSE">LICENSE</h1>
 

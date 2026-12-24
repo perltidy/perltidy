@@ -75,7 +75,7 @@
 
 <p>You&#39;ll notice an immediate style change from the &quot;cuddled-else&quot; style of the original to the default &quot;non-cuddled-else&quot; style. This is because perltidy has to make some kind of default selection of formatting options, and this default tries to follow the suggestions in the <a href="https://metacpan.org/dist/perl/view/pod/perlstyle.pod">perlstyle</a> man pages.</p>
 
-<p>If you prefer the original &quot;cuddled-else&quot; style, don&#39;t worry, you can indicate that with a <b>-ce</b> flag. So if you rerun with that flag</p>
+<p>If you prefer the original &quot;cuddled-else&quot; style, don&#39;t worry; you can indicate that with a <b>-ce</b> flag. So if you rerun with that flag</p>
 
 <pre><code> perltidy -ce testfile.pl</code></pre>
 
@@ -99,7 +99,7 @@
 
 <p>This is a good place to mention a few points regarding the input flags. First, for each option, there are two forms, a long form and a short form, and either may be used.</p>
 
-<p>For example, if you want to change the number of columns corresponding to one indentation level to 3 (from the default of 4) you may use either</p>
+<p>For example, if you want to change the number of columns corresponding to one indentation level to 3 (from the default of 4), you may use either</p>
 
 <pre><code> -i=3   or  --indent-columns=3</code></pre>
 
@@ -107,7 +107,7 @@
 
 <h2 id="Continuation-Indentation">Continuation Indentation</h2>
 
-<p>If you change the indentation spaces you will probably also need to change the continuation indentation spaces with the parameter <b>-ci=n</b>. The continuation indentation is the extra indentation -- 2 spaces by default -- given to that portion of a long line which has been placed below the start of a statement. For example:</p>
+<p>If you change the indentation spaces, you will probably also need to change the continuation indentation spaces with the parameter <b>-ci=n</b>. The continuation indentation is the extra indentation -- 2 spaces by default -- given to that portion of a long line which has been placed below the start of a statement. For example:</p>
 
 <pre><code> croak &quot;Couldn&#39;t pop genome file&quot;
    unless sysread( $impl-&gt;{file}, $element, $impl-&gt;{group} )
@@ -142,13 +142,13 @@
 
 <pre><code> perltidy *.pl</code></pre>
 
-<p>and in this case, each of the output files will have a name equal to the input file with the extension <i>.tdy</i> appended. If you decide that the formatting is acceptable, you will want to back up your originals and then remove the <i>.tdy</i> extensions from the reformatted files. There is a powerful perl script called <code>rename</code> that can be used for this purpose; if you don&#39;t have it, you can find it for example in <b>The Perl Cookbook</b>.</p>
+<p>and in this case, each of the output files will have a name equal to the input file with the extension <i>.tdy</i> appended. If you decide that the formatting is acceptable, you will want to back up your originals and then remove the <i>.tdy</i> extensions from the reformatted files. There is a powerful perl script called <code>rename</code> that can be used for this purpose; if you don&#39;t have it, you can find it, for example, in <b>The Perl Cookbook</b>.</p>
 
 <p>If you find that the formatting done by perltidy is usually acceptable, you may want to save some effort by letting perltidy do a simple backup of the original files and then reformat them in place. You specify this with a <b>-b</b> flag. For example, the command</p>
 
 <pre><code> perltidy -b *.pl</code></pre>
 
-<p>will rename the original files by appending a <i>.bak</i> extension, and then create reformatted files with the same names as the originals. (If you don&#39;t like the default backup extension choice <i>.bak</i>, the manual tells how to change it). Each time you run perltidy with the <b>-b</b> option, the previous <i>.bak</i> files will be overwritten, so please make regular separate backups.</p>
+<p>will rename the original files by appending a <i>.bak</i> extension, and then create reformatted files with the same names as the originals. (If you don&#39;t like the default backup extension choice <i>.bak</i>, the manual tells how to change it.) Each time you run perltidy with the <b>-b</b> option, the previous <i>.bak</i> files will be overwritten, so please make regular separate backups.</p>
 
 <p>If there is no input filename specified on the command line, then input is assumed to come from standard input and output will go to standard output. On systems with a Unix-like interface, you can use perltidy as a filter, like this:</p>
 
@@ -156,7 +156,7 @@
 
 <p>What happens in this case is that the shell takes care of the redirected input files, &#39;&lt;somefile.pl&#39;, and so perltidy never sees the filename. Therefore, it knows to use the standard input and standard output channels.</p>
 
-<p>If you ever find that you enter <i>perltidy</i> and nothing seems to happen, it could be that you did not give it source to work on. So in that case it is waiting for input from the standard input, which is probably the keyboard.</p>
+<p>If you ever find that you enter <i>perltidy</i> and nothing seems to happen, it could be that you did not give it source to work on. In that case, it is waiting for input from the standard input, which is probably the keyboard.</p>
 
 <p>If you are executing perltidy on a file and want to force the output to standard output, rather than create a <i>.tdy</i> file, you can indicate this with the flag <b>-st</b>, like this:</p>
 
@@ -197,7 +197,7 @@
  }</code></pre>
 
 </dd>
-<dt id="bt--pt--sbt:-Container-tightness"><b>-bt</b>,<b>-pt</b>,<b>-sbt</b>: Container tightness</dt>
+<dt id="bt--pt--sbt:-Container-tightness"><b>-bt</b>, <b>-pt</b>, <b>-sbt</b>: Container tightness</dt>
 <dd>
 
 <p>These are parameters for controlling the amount of space within containing parentheses, braces, and square brackets. The example below shows the effect of the three possible values, 0, 1, and 2, for the case of parentheses:</p>
@@ -213,7 +213,7 @@
 
 <h2 id="Configuration-Files">Configuration Files</h2>
 
-<p>While style preferences vary, most people would agree that it is important to maintain a uniform style within a script, and this is a major benefit provided by perltidy. Once you have decided on which, if any, special options you prefer, you may want to avoid having to enter them each time you run it. You can do this by creating a special file named <i>.perltidyrc</i> in either your home directory, your current directory, or certain system-dependent locations. (Note the leading &quot;.&quot; in the file name).</p>
+<p>While style preferences vary, most people would agree that it is important to maintain a uniform style within a script, and this is a major benefit provided by perltidy. Once you have decided on which, if any, special options you prefer, you may want to avoid having to enter them each time you run it. You can do this by creating a special file named <i>.perltidyrc</i> in either your home directory, your current directory, or certain system-dependent locations. (Note the leading &quot;.&quot; in the file name.)</p>
 
 <p>A handy command to know when you start using a configuration file is</p>
 
@@ -231,7 +231,7 @@
 
 <p>Here is an example of a <i>.perltidyrc</i> file:</p>
 
-<pre><code>  # This is a simple of a .perltidyrc configuration file
+<pre><code>  # This is a simple example of a .perltidyrc configuration file
   # This implements a highly spaced style
   -bl    # braces on new lines
   -pt=0  # parens not tight at all
@@ -277,7 +277,7 @@
 
 <p>Most programmers&#39; editors allow a selected group of lines to be passed through an external filter. Perltidy has been designed to work well as a filter, and it is well worthwhile learning the appropriate commands to do this with your editor. This means that you can enter a few keystrokes and watch a block of text get reformatted. If you are not doing this, you are missing out on a lot of fun! You may want to supply the <b>-q</b> flag to prevent error messages regarding incorrect syntax, since errors may be obvious in the indentation of the reformatted text. This is entirely optional, but if you do not use the <b>-q</b> flag, you will need to use the undo keys in case an error message appears on the screen.</p>
 
-<p>For example, within the <b>vim</b> editor it is only necessary to select the text by any of the text selection methods, and then issue the command !perltidy in command mode. Thus, an entire file can be formatted using</p>
+<p>For example, within the <b>vim</b> editor, it is only necessary to select the text by any of the text selection methods, and then issue the command !perltidy in command mode. Thus, an entire file can be formatted using</p>
 
 <pre><code> :%!perltidy -q</code></pre>
 
@@ -291,7 +291,7 @@
 
 <p>If you have difficulty with an editor, try the <b>-st</b> flag, which will force perltidy to send output to standard output. This might be needed, for example, if the editor passes text to perltidy as a temporary filename instead of through the standard input. If this works, you might put the <b>-st</b> flag in your <i>.perltidyrc</i> file.</p>
 
-<p>After you get your editor and perltidy successfully talking to each other, try formatting a snippet of code with a brace error to see what happens. (Do not use the quiet flag, <b>-q</b>, for this test). Perltidy will send one line starting with <code>##</code> to standard error output. Your editor may either display it at the top of the reformatted text or at the bottom (or even midstream!). You probably cannot control this, and perltidy can&#39;t, but you need to know where to look when an actual error is detected.</p>
+<p>After you get your editor and perltidy successfully talking to each other, try formatting a snippet of code with a brace error to see what happens. (Do not use the quiet flag, <b>-q</b>, for this test.) Perltidy will send one line starting with <code>##</code> to standard error output. Your editor may either display it at the top of the reformatted text or at the bottom (or even midstream!). You probably cannot control this, and perltidy can&#39;t, but you need to know where to look when an actual error is detected.</p>
 
 <h2 id="Adding-Blank-Lines-to-Control-List-Formatting">Adding Blank Lines to Control List Formatting</h2>
 
@@ -302,7 +302,7 @@
             $encoding_log_message, $length_function,
         ) = $self-&gt;get_decoded_string_buffer($input_file);</code></pre>
 
-<p>As a general rule, if there are no blank lines or comments between the opening and closing parens, as in this example, perltidy will use an automated rule to set line breaks. Otherwise, it will keep the line breaks unchanged. So by inserting a blank line somewhere within a list we can &#39;freeze&#39; the line breaks to be the way we would like.</p>
+<p>As a general rule, if there are no blank lines or comments between the opening and closing parens, as in this example, perltidy will use an automated rule to set line breaks. Otherwise, it will keep the line breaks unchanged. So by inserting a blank line somewhere within a list, we can &#39;freeze&#39; the line breaks to be the way we would like.</p>
 
 <p>For example, here is the above list with a line break at every comma, and with a blank line to prevent perltidy from changing it:</p>
 
@@ -315,7 +315,7 @@
 
         ) = $self-&gt;get_decoded_string_buffer($input_file);</code></pre>
 
-<p>An easy way to switch to a single column list such as this is to select the list from within an editor and reformat with --maximum-fields-per-table=1, or -mft=1. This will format the list in a single column. Then insert a blank line to keep this format.</p>
+<p>An easy way to switch to a single-column list such as this is to select the list from within an editor and reformat with <b>--maximum-fields-per-table=1</b>, or <b>-mft=1</b>. This will format the list in a single column. Then insert a blank line to keep this format.</p>
 
 <h2 id="Adding-Blank-Lines-to-Control-Vertical-Alignment">Adding Blank Lines to Control Vertical Alignment</h2>
 
@@ -325,7 +325,7 @@
     my $debug_file      = $self-&gt;{_debug_file};
     my $is_encoded_data = $self-&gt;{_is_encoded_data};</code></pre>
 
-<p>Vertical alignment is automatic unless it has been deactivated by one of its controls, but it always stops and tries to restart at blank lines. So a blank line can be inserted to stop an unwanted alignment. So, for example, we can insert a blank line to break the alignment in the above example like this:</p>
+<p>Vertical alignment is automatic unless it has been deactivated by one of its controls, but it always stops and tries to restart at blank lines. So a blank line can be inserted to stop an unwanted alignment. For example, we can insert a blank line to break the alignment in the above example like this:</p>
 
 <pre><code>    my $self = shift;
 
@@ -348,16 +348,17 @@
 
 <h2 id="Finding-Unused-Variables">Finding Unused Variables</h2>
 
-<p>Perltidy has several parameters which can assist in locating problems in code. One of these is <b>-dump-unusual-variables</b>, or <b>-duv</b>. It will scan a file and produce a list of unused, reused, and certain other lexical variables of interest. To use it to analyze a file named <i>testfile.pl</i> enter:</p>
+<p>Perltidy has several parameters which can assist in locating problems in code. One of these is <b>--dump-unusual-variables</b>, or <b>-duv</b>. It will scan a file and produce a list of unused, reused, and certain other lexical variables of interest. To use it to analyze a file named <i>testfile.pl</i>, enter:</p>
 
 <pre><code> perltidy -duv testfile.pl &gt;tmp.txt</code></pre>
 
-<p>The information will be dumped to the standard output, <i>tmp.txt</i> in this example, and perltidy will exit without formatting the file. The lines of output identify four types of issues, namely</p>
+<p>The information will be dumped to the standard output, <i>tmp.txt</i> in this example, and perltidy will exit without formatting the file. The lines of output identify five types of issues, namely:</p>
 
 <pre><code> u: unused variables
  r: reused variable name in same scope
  s: sigil change but reused bareword, such as %file and $file
- p: package-crossing variables: a variable with scope in multiple packages</code></pre>
+ p: package-crossing variables: a variable with scope in multiple packages
+ c: unused constants</code></pre>
 
 <p>These issues, although not errors, can be worth reviewing, especially for new code. Other parameters which can be useful when reviewing code are <b>--warn-missing-else</b> and <b>--dump-block-summary</b>. The manual has further information.</p>
 
@@ -385,9 +386,9 @@
 
 <p>We hope that perltidy makes perl programming a little more fun.</p>
 
-<p>Further documentation can be found at the web site <a href="https://perltidy.github.io/perltidy/">at GitHub</a> or <a href="http://perltidy.sourceforge.net">at Sourceforge</a> or <a href="https://metacpan.org/pod/distribution/Perl-Tidy/bin/perltidy">at metacpan</a></p>
+<p>Further documentation can be found <a href="https://perltidy.github.io/perltidy/">at GitHub</a>, <a href="http://perltidy.sourceforge.net">at Sourceforge</a>, or <a href="https://metacpan.org/pod/distribution/Perl-Tidy/bin/perltidy">at metacpan</a>.</p>
 
-<p>Issues can be reported at <a href="https://github.com/perltidy/perltidy">GitHub</a></p>
+<p>Issues can be reported at <a href="https://github.com/perltidy/perltidy">GitHub</a>.</p>
 
 
 </body>

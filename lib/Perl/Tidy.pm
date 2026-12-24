@@ -151,7 +151,7 @@ BEGIN {
     # then the Release version must be bumped, and it is probably past time for
     # a release anyway.
 
-    $VERSION = '20260826.04';
+    $VERSION = '20260826.05';
 } ## end BEGIN
 
 {

@@ -10,7 +10,7 @@ package Perl::Tidy::VerticalAligner::Alignment;
 use strict;
 use warnings;
 
-our $VERSION = '20260826.04';
+our $VERSION = '20260826.05';
 
 sub new {
 

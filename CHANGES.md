@@ -1,5 +1,82 @@
 # Perltidy Change Log
 
+## 2026 08 26.05
+
+   - The minimum version of Perl is now 5.10.1 instead of 5.8.1, and code
+     which was only needed for older versions has been removed.  See
+     git #306, #312, #320, #321.
+
+   - Fixed issues git #285 and git #334: --add-missing-else, or -ame, no
+     longer adds an else block to an if-elsif chain at the end of a sub,
+     do, eval or other block which is not a loop, because it could change
+     the value of that block.  See git #293.
+
+   - Fixed issue git #331: class blocks now have their own block type, so
+     that 'class' and 'package' can be used in the parameters which take a
+     list of block types, such as -cscl.  With -csc, a class block now ends
+     with '## end class NAME' instead of '## end package NAME'.  See
+     git #333.
+
+   - Fixed issue git #305: --space-function-paren, or -sfp, no longer adds
+     a space where perl would then take the function name for a filehandle,
+     as in 'print( header() )'.  See git #310.
+
+   - Some line breaks have changed: long lines are now broken at '//' in
+     the same way as at '||', and there is no longer a break between empty
+     parens, as in 'DEBUG()', because it prevented perl from inlining
+     constants.  See git #299, #318.
+
+   - Some problems with signatures and attributes have been fixed: default
+     values like '$ //= 1' and '$#array', signatures of anonymous methods,
+     named parameters like ':$x' (new in perl 5.44), attribute arguments
+     on several lines, which are now kept unchanged, and missing spaces
+     after attributes with -mangle.  See git #282, #294, #295, #296, #297,
+     #300, #314.
+
+   - Fixed some rare cases where formatting could change the meaning of
+     the code or break it: numbers like '1e+1_0', a pattern after lc, uc,
+     fc, eval or eof, '1 .. .5' with -mangle, line breaks in '%a[0,1]' or
+     after the first key of a hash, lines added to a here-doc by -ame or
+     -cscw, and pod after __DATA__, which is now kept by -dp, -dac and
+     -trp.  See git #280, #281, #283, #298, #304, #307, #308.
+
+   - Some incorrect or missing warnings from --warn-mismatched-args,
+     --warn-mismatched-returns and --warn-variable-types have been fixed,
+     for signatures after attributes or with '//=', lexical subs, code
+     after a package block, class blocks with attributes, and package or
+     class names on a separate line.  See git #309, #313, #316, #317, #322,
+     #326, #329, #330.
+
+   - Some problems with dumps have been fixed: --dump-block-summary no
+     longer lists nameless blocks with -dbt='*' or calls a package block a
+     class, --dump-similar-keys finds pairs like 'color' and 'colour', and
+     --dump-keyword-usage-list accepts names with a module path and ignores
+     hash keys.  See git #324, #325, #328.
+
+   - Some problems with blank lines have been fixed: they are now added
+     before a sub or package whose name is on the next line, -blao with
+     -kbl=2 no longer adds more of them at each run, and -mbl=0 no longer
+     creates hanging side comments.  See git #315, #319, #327.
+
+   - Several rare instabilities found in random testing have been fixed.
+
+   - Some problems with output files have been fixed: -html now writes
+     UTF-8 if the input is UTF-8, -b and --assert-tidy now see that a Byte
+     Order Mark was deleted, and hanging side comments are again written by
+     -tsc instead of -tbc.  See git #302, #323, #332.
+
+   - System-wide configuration files are now found on recent versions of
+     Windows, for example C:\ProgramData\perltidy.ini.  See git #311.
+
+   - Very long chains of operators or method calls and very long multi-line
+     quotes are formatted much faster, and calls to Perl::Tidy::perltidy()
+     for small files are about 10% faster.  See git #284, #286, #287, #288,
+     #290, #291.
+
+   - More corrections have been made to the documentation, and the
+     'case_match' setting of --use-feature is now described.  See git #289,
+     #301.
+
 ## 2026 08 26.04
 
    - Some problems with configuration files have been fixed: parameters

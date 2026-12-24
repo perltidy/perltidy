@@ -7,8 +7,8 @@
 
 <p>This document tells how to install perltidy from the basic source
 distribution files in <code>.tar.gz</code> or <code>.zip</code> format.  These files are
-identical except for the line endings.  The <code>.tar.gz</code> has Unix style
-line endings, and the <code>.zip</code> file has Windows style line endings.  The
+identical except for the line endings.  The <code>.tar.gz</code> has Unix-style
+line endings, and the <code>.zip</code> file has Windows-style line endings.  The
 standard perl MakeMaker method should work for these in most cases. </p></li>
 <li><p>Source files in RPM and .deb format</p>
 
@@ -28,9 +28,9 @@ as a single binary script".</p>
 of perltidy before installing the latest version.  These are:</p>
 
 <ul>
-<li><p>Uninstall a Version older than 20020225</p>
+<li><p>Uninstall a version older than 20020225</p>
 
-<p>You can use perltidy -v to determine the version number.  The first
+<p>You can use <code>perltidy -v</code> to determine the version number.  The first
 version of perltidy to use Makefile.PL for installation was 20020225, so
 if your previous installation is older than this, it is best to remove
 it, because the installation path may now be different.  There were up
@@ -246,7 +246,7 @@ alternative method instead (next section).</p></li>
 <p>Placing the resulting file <code>perltidy</code> and the example batch file
 <code>perltidy.bat</code>, located in the <code>examples</code> directory, in your path should
 work.  (You can determine your path by issuing the msdos command
-<code>PATH</code>).  However, the batch file probably will not support file
+<code>PATH</code>.)  However, the batch file probably will not support file
 redirection.  So, for example, to pipe the long help message through
 'more', you might have to invoke perltidy with perl directly, like this:</p>
 
@@ -265,14 +265,14 @@ use wildcard filenames if you place them in quotes.  For example</p>
 <ul>
 <li><p>Links to VMS Utilities and Documentation</p>
 
-<p>To install perltidy you will need the following utilities: Perl, of
+<p>To install perltidy, you will need the following utilities: Perl, of
 course, source with VMS goodies available from
 http://www.sidhe.org/vmsperl or binary available from the Compaq OpenVMS
-freeware CD.  To unpack the source either gunzip and vmstar available
-from the Compaq OpenVMS freeware CD or zip available from
+freeware CD.  To unpack the source, use either gunzip and vmstar, available
+from the Compaq OpenVMS freeware CD, or zip, available from
 http://www.info-zip.org/</p>
 
-<p>To build perltidy you can use either <strong>MMS</strong>, Compaq's VMS equivalent of
+<p>To build perltidy, you can use either <strong>MMS</strong>, Compaq's VMS equivalent of
 make, or <strong>MMK</strong>, an <strong>MMS</strong> clone available from
 http://www.madgoat.com.</p>
 
@@ -299,7 +299,7 @@ $ mmk install
 </code></pre></li>
 <li><p>Using Perltidy under VMS</p>
 
-<p>Create a symbol. This should be put in a logon script, e.g. sylogin.com</p>
+<p>Create a symbol. This should be put in a logon script, e.g., <code>sylogin.com</code>:</p>
 
 <pre><code>$ perltidy == "perl perl_root:[utils]perltidy."
 </code></pre>
@@ -321,7 +321,7 @@ file in the directory;</li>
 </code></pre>
 
 <p>A system <code>PERLTIDY</code> logical can be defined pointing to a file with a
-minimal configuration,  and users can define their own logical to use a
+minimal configuration, and users can define their own logical to use a
 personal <code>.perltidyrc</code> file.</p>
 
 <pre><code>$ define /system perltidy perl_root:[utils]perltidy.rc
@@ -330,7 +330,7 @@ personal <code>.perltidyrc</code> file.</p>
 
 <p>If you have one of the magic incantations at the start of perl scripts,
 so that they can be invoked as a .com file, then you will need to use
-the <strong>-x</strong> parameter which causes perltidy to skip all lines until it
+the <strong>-x</strong> parameter, which causes perltidy to skip all lines until it
 finds a hash bang line, e.g. <code>#!perl -w</code>.  Since it is such a common
 option, this is probably a good thing to put in a <code>.perltidyrc</code> file.</p></li>
 <li><p>VMS File Extensions</p>

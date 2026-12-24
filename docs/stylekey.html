@@ -49,7 +49,7 @@
 
 <h1 id="Perltidy-Style-Key">Perltidy Style Key</h1>
 
-<p>When perltidy was first developed, the main parameter choices were the number of indentation spaces and whether the user liked cuddled elses. As the number of users has grown so has the number of parameters. Now there are so many that it can be difficult for a new user to find a good initial set. This document is one attempt to help with this problem, and some other suggestions are given at the end.</p>
+<p>When perltidy was first developed, the main parameter choices were the number of indentation spaces and whether the user liked cuddled elses. As the number of users has grown, so has the number of parameters. Now there are so many that it can be difficult for a new user to find a good initial set. This document is one attempt to help with this problem, and some other suggestions are given at the end.</p>
 
 <p>Use this document to methodically find a starting set of perltidy parameters to approximate your style. We will be working on just one aspect of formatting at a time. Just read each question and select the best answer. Enter your parameters in a file named <i>.perltidyrc</i> (examples are listed at the end). Then move it to one of the places where perltidy will find it. You can run perltidy with the parameter <b>-dpro</b> to see where these places are for your system.</p>
 
@@ -57,7 +57,7 @@
 
 <p>Before you begin, experiment using just <code>perltidy filename.pl</code> on some of your files. From the results (which you will find in files with a <i>.tdy</i> extension), you will get a sense of what formatting changes, if any, you&#39;d like to make. If the default formatting is acceptable, you do not need a <i>.perltidyrc</i> file.</p>
 
-<p>The default is based on the recommendations in the <a href="https://perldoc.perl.org/perlstyle">Perl style guide</a>. It is worth noting that, although many variations are possible with the available parameters, this style has some significant advantages when small sections of code are sent to perltidy from within an editor. The reason is that perltidy can usually format a small container spanning multiple lines of code provided that the parens, braces and brackets are balanced. For the default style, the number of lines required to make a balanced selection of code is generally less than for other styles. For example, if a cuddled style is used, then an entire <code>if-elsif-</code> chain must be selected for formatting rather than an individual <code>elsif</code> block. This can be tedious and time-consuming.</p>
+<p>The default is based on the recommendations in the <a href="https://perldoc.perl.org/perlstyle">Perl style guide</a>. It is worth noting that, although many variations are possible with the available parameters, this style has some significant advantages when small sections of code are sent to perltidy from within an editor. The reason is that perltidy can usually format a small container spanning multiple lines of code, provided that the parens, braces and brackets are balanced. For the default style, the number of lines required to make a balanced selection of code is generally less than for other styles. For example, if a cuddled style is used, then an entire <code>if-elsif-</code> chain must be selected for formatting rather than an individual <code>elsif</code> block. This can be tedious and time-consuming.</p>
 
 <h2 id="Use-as-Filter">Use as Filter?</h2>
 
@@ -92,7 +92,7 @@
           . substr( $char_list, $place_2, 1 );
     }</code></pre>
 
-<p>The statement is too long for the line length (80 characters by default), so it has been broken into 4 lines. The second and later lines have some extra &quot;continuation indentation&quot; to help make the start of the statement easy to find. The default number of extra spaces is 2. If you prefer a number n different from 2, you may specify this with <b>-ci=n</b>. It is probably best if it does not exceed the value of the primary indentation.</p>
+<p>The statement is too long for the line length (80 characters by default), so it has been broken into 4 lines. The second and later lines have some extra &quot;continuation indentation&quot; to help make the start of the statement easy to find. The default number of extra spaces is 2. If you prefer a number <b>n</b> different from 2, you may specify this with <b>-ci=n</b>. It is probably best if it does not exceed the value of the primary indentation.</p>
 
 <h2 id="Tabs">Tabs</h2>
 
@@ -104,7 +104,7 @@
 
 <p>Opening and closing curly braces, parentheses, and square brackets are divided into two separate categories and controlled separately in most cases. The two categories are (1) code block curly braces, which contain perl code, and (2) everything else. Basically, a code block brace is one which could contain semicolon-terminated lines of perl code. We will first work on the scheme for code block curly braces.</p>
 
-<p>Decide which of the following opening brace styles you prefer for most blocks of code (with the possible exception of a <b>sub block brace</b> which will be covered later):</p>
+<p>Decide which of the following opening brace styles you prefer for most blocks of code (with the possible exception of a <b>sub block brace</b>, which will be covered later):</p>
 
 <p>If you like opening braces on the right, like this, go to <a href="#Opening-Braces-Right">&quot;Opening Braces Right&quot;</a>.</p>
 
@@ -197,7 +197,7 @@
         # -sbl
     }</code></pre>
 
-<p>use <b>-sbl</b>. If you prefer the sub brace on the right like this</p>
+<p>use <b>-sbl</b>. If you prefer the sub brace on the right, like this:</p>
 
 <pre><code>    sub message {
 
@@ -206,7 +206,7 @@
 
 <p>use <b>-nsbl</b>.</p>
 
-<p>If you wish to give this opening sub brace some indentation you can do that with the parameters <b>-bli</b> and <b>-blil</b> which are described in the manual.</p>
+<p>If you wish to give this opening sub brace some indentation, you can do that with the parameters <b>-bli</b> and <b>-blil</b>, which are described in the manual.</p>
 
 <h2 id="Block-Brace-Vertical-Tightness">Block Brace Vertical Tightness</h2>
 
@@ -227,7 +227,7 @@
 
 <p>If you do not prefer this more compressed form, skip ahead to <a href="#Closing-Block-Brace-Indentation">&quot;Closing Block Brace Indentation&quot;</a>.</p>
 
-<p>Otherwise use parameter <b>-bbvt=n</b>, where n=1 or n=2. To decide, look at this snippet:</p>
+<p>Otherwise, use the parameter <b>-bbvt=n</b>, where <b>n</b> is 1 or 2. To decide, look at this snippet:</p>
 
 <pre><code>    # -bli -bbvt=1
     sub _directives
@@ -248,7 +248,7 @@
 
 <p>The difference is that <b>-bbvt=1</b> breaks after an opening brace if the next line is unbalanced, whereas <b>-bbvt=2</b> never breaks.</p>
 
-<p>If you were expecting the &#39;ENDIF&#39; word to move up vertically here, note that the second opening brace in the above example is not a code block brace (it is a hash brace), so the <b>-bbvt</b> does not apply to it (another parameter will).</p>
+<p>If you were expecting the &#39;ENDIF&#39; word to move up vertically here, note that the second opening brace in the above example is not a code block brace (it is a hash brace), so <b>-bbvt</b> does not apply to it (another parameter will).</p>
 
 <h2 id="Closing-Block-Brace-Indentation">Closing Block Brace Indentation</h2>
 
@@ -299,7 +299,7 @@
                          }
     );</code></pre>
 
-<p>The first scheme is completely robust. The second scheme often looks a little nicer, but be aware that in deeply nested structures it can be spoiled if the line length limit is exceeded. Also, if there are comments or blank lines within a complex structure perltidy will temporarily fall back on the default indentation scheme. You may want to try both on large sections of code to see which works best.</p>
+<p>The first scheme is completely robust. The second scheme often looks a little nicer, but be aware that in deeply nested structures it can be spoiled if the line length limit is exceeded. Also, if there are comments or blank lines within a complex structure, perltidy will temporarily fall back on the default indentation scheme. You may want to try both on large sections of code to see which works best.</p>
 
 <p>Also note that a disadvantage of this second scheme is that small changes in code, such as a change in the length of a sub name, can cause changes in many lines of code. For example, if we decide to change the name <code>connect</code> to <code>connect_to_destination</code>, then all of the call args would have to move right by 15 spaces. This can produce a lot of lines of differences when changes are committed.</p>
 
@@ -336,7 +336,7 @@
 
 <h2 id="Opening-Vertical-Tightness">Opening Vertical Tightness</h2>
 
-<p>The information in this section applies mainly to the <b>-lp</b> style but it also applies in some cases to the default style. It will be illustrated for the <b>-lp</b> indentation style.</p>
+<p>The information in this section applies mainly to the <b>-lp</b> style, but it also applies in some cases to the default style. It will be illustrated for the <b>-lp</b> indentation style.</p>
 
 <p>The default <b>-lp</b> indentation style ends a line at the opening tokens, like this:</p>
 
@@ -390,7 +390,7 @@
 
 <p>The <b>-vt=2</b> style does not limit itself to a single indentation step per line.</p>
 
-<p>Note that in the above example the function &#39;do_something_about_it&#39; started on a new line. This is because it follows an opening code block brace and is governed by the flag previously set in <a href="#Block-Brace-Vertical-Tightness">&quot;Block Brace Vertical Tightness&quot;</a>.</p>
+<p>Note that in the above example, the function &#39;do_something_about_it&#39; started on a new line. This is because it follows an opening code block brace and is governed by the flag previously set in <a href="#Block-Brace-Vertical-Tightness">&quot;Block Brace Vertical Tightness&quot;</a>.</p>
 
 <h2 id="Closing-Token-Placement">Closing Token Placement</h2>
 
@@ -470,7 +470,7 @@
 
 <h2 id="Stack-Opening-Tokens">Stack Opening Tokens</h2>
 
-<p>In the following snippet the opening hash brace has been placed alone on a new line.</p>
+<p>In the following snippet, the opening hash brace has been placed alone on a new line.</p>
 
 <pre><code>    $opt_c = Text::CSV_XS-&gt;new(
         {
@@ -699,7 +699,7 @@
 
 <h2 id="Additional-Information">Additional Information</h2>
 
-<p>For further information see the perltidy documentation at <a href="http://perltidy.sourceforge.net">Sourceforge</a> or at <a href="https://metacpan.org/pod/distribution/Perl-Tidy/bin/perltidy">metacpan</a> or at <a href="https://perltidy.github.io/perltidy/">GitHub</a></p>
+<p>For further information, see the perltidy documentation at <a href="http://perltidy.sourceforge.net">Sourceforge</a>, at <a href="https://metacpan.org/pod/distribution/Perl-Tidy/bin/perltidy">metacpan</a>, or at <a href="https://perltidy.github.io/perltidy/">GitHub</a>.</p>
 
 <p>The source code is maintained at <a href="https://github.com/perltidy/perltidy">GitHub</a>.</p>
 
