@@ -36101,6 +36101,7 @@ EOM
         # We store $iend_1 rather than the index of the line because it does
         # not change when other pairs of lines are joined.  It increases
         # with the line index, which can be found again with a binary search.
+        # See git #288.
         my @pair_list;
         my $rbond_strength_to_go = $rhash->{_rbond_strength_to_go};
         foreach my $n ( $nbeg + 1 .. $nend ) {
@@ -36147,6 +36148,7 @@ EOM
         $rhash->{_num_compares}    = 0;
         $rhash->{_optimization_on} = 0;
         $rhash->{_ix_best_last}    = 0;
+        $rhash->{_n_guess}         = 1;
 
         #--------------------------------------------
         # loop until there are no more recombinations
@@ -36246,6 +36248,11 @@ EOM
         my $ix_max  = @{$rpair_list} - 1;
         my $ix_last = $ix_start > 0 ? $ix_start - 1 : $ix_max;
 
+        # Get the saved initial guess for the binary search
+        my $n_guess = $rhash->{_n_guess};
+        if ( $n_guess < $nbeg )      { $n_guess = $nbeg }
+        if ( $n_guess > $nstop - 1 ) { $n_guess = $nstop - 1 }
+
         #-------------------------
         # loop over all line pairs
         #-------------------------
@@ -36260,17 +36267,36 @@ EOM
             # follows the line ending at token $iend_1_pair
             my $n_lo = $nbeg;
             my $n_hi = $nstop - 1;
-            while ( $n_lo < $n_hi ) {
-                my $n_mid = int( ( $n_lo + $n_hi ) / 2 );
-                if   ( $ri_end->[$n_mid] < $iend_1_pair ) { $n_lo = $n_mid + 1 }
-                else                                      { $n_hi = $n_mid }
+
+            # Guess the line index using the saved guess value
+            if ( $n_guess > $n_hi ) { $n_guess = $n_lo }
+            if ( $ri_end->[$n_guess] == $iend_1_pair ) {
+                $n_lo = $n_hi = $n_guess;
             }
-            my $n = $n_lo + 1;
-            if ( DEVEL_MODE && $ri_end->[ $n - 1 ] != $iend_1_pair ) {
+            else {
+
+                # Backup binary search in case the guess was bad (see git #288)
+                while ( $n_lo < $n_hi ) {
+                    my $n_mid = int( ( $n_lo + $n_hi ) / 2 );
+                    if ( $ri_end->[$n_mid] < $iend_1_pair ) {
+                        $n_lo = $n_mid + 1;
+                    }
+                    else { $n_hi = $n_mid }
+                } ## end while ( $n_lo < $n_hi )
+            }
+
+            if ( DEVEL_MODE && $ri_end->[$n_lo] != $iend_1_pair ) {
+                ## can only happen if the binary search has a coding error
                 Fault(<<EOM);
-line pair ending at token $iend_1_pair not found, n=$n
+line pair ending at token $iend_1_pair not found, n_lo=$n_lo
 EOM
             }
+
+            my $n = $n_lo + 1;
+
+            # Update the guess for the next pass to be 1 greater than the
+            # current solution, $n_lo
+            $n_guess = $n;
 
             # This flag will be true if we 'last' out of this loop early.
             # We cannot turn on optimization if this is true.
@@ -36493,6 +36519,10 @@ EOM
             }
 
         } ## end loop over all line pairs
+
+        # Save a guess for next outer iteration, if any. It is less than the
+        # current guess because of line removal.
+        $rhash->{_n_guess} = max( $n_guess - 2, 1 );
 
         #---------------------------------------------------
         # recombine the pair with the greatest bond strength
