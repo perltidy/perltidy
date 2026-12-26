@@ -6588,10 +6588,10 @@ B<--use-feature='case_match'>.  This tells perltidy to treat the word
 B<match> as a keyword everywhere, as in the experimental pattern matching
 syntax, which looks like this:
 
-    case ( read_record() as $record ) {
-        match ( { type => "ok", ... } if $record->{ok} ) { use_record($record) }
-        match ( ^$default ) { say "the default record" }
-    }
+ case ( read_rec() as $rec ) {
+   match ( { type => "ok", ... } if $rec->{ok} ) { use_rec($rec) }
+   match ( ^$default ) { say "the default rec" }
+ }
 
 A call to a sub named B<match>, like C<match($str)>, is then formatted like
 the keyword, as C<match ($str)>.
