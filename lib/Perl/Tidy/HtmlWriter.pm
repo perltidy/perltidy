@@ -110,7 +110,7 @@ sub new {
     # without HTML::Entities) are not written as Latin-1 bytes or with 'Wide
     # character' warnings; file names are decoded for it (sub
     # decoded_name).  A string, array or object destination gets
-    # characters.
+    # characters.  See PR git #302.
     my $html_fh =
       Perl::Tidy::streamhandle( $html_file, 'w', $is_encoded_data, $no_follow );
     if ( !$html_fh ) {
@@ -1641,7 +1641,7 @@ sub decoded_name {
     # Return a file name or another string from the command line, to be
     # written in the html.  The html is written in UTF-8 if the input was
     # decoded (see sub new), so the name is then decoded if it is valid
-    # UTF-8; otherwise it is returned unchanged.
+    # UTF-8; otherwise it is returned unchanged. Added in PR git #302.
     return $name if ( !$self->{_is_encoded_data} );
     my $decoded = $name;
     return utf8::decode($decoded) ? $decoded : $name;

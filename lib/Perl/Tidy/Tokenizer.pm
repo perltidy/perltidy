@@ -2822,7 +2822,7 @@ EOM
         # An anonymous method with a signature, as in
         #   my $m = method ($x) { ... };
         # but not a call of an old sub named 'method', as in 'method($x)'.
-        # The paren may be on the next line.
+        # The paren may be on the next line. See git #300.
         if ( $next_nonblank_token eq '(' ) {
             return $self->signature_block_follows();
         }
@@ -2907,6 +2907,7 @@ EOM
         #     signature of an anonymous method: 'method ($x) { ... }'
         #   false otherwise, or if not sure, as for a call of an old sub
         #     named 'method': 'method($x)', '$y ? method($x) : 0'
+        # Added in PR git #300.
 
         # Look at most this many lines ahead for the closing paren
         my $max_lines = 10;
@@ -2965,7 +2966,7 @@ EOM
         # TEST 2: look for a valid NAME.  It may be on a later line, as in
         #    class    # hide from PAUSE
         #      Foo;
-        # Then just check that the next token is a word.
+        # Then just check that the next token is a word. See PR git #330.
         if ( $input_line =~ m{\G\s*(?:\#.*)?$}gcx ) {
             my ( $next_nonblank_token, $i_next_uu ) =
               $self->find_next_nonblank_token( $max_token_index,
@@ -5504,7 +5505,7 @@ EOM
                 # An anonymous sub alias followed by a signature, as in
                 # 'method ($x) {...}' or, with -sal=fun, 'fun ($x) {...}':
                 # make it a keyword and its paren a signature paren, as for
-                # an anonymous 'sub'
+                # an anonymous 'sub'.  See git #300.
                 if (   $i == $i_before
                     && $tok eq $tok_kw
                     && $tok ne 'sub'
@@ -5527,7 +5528,7 @@ EOM
             if ( $tok_kw eq 'class' ) {
 
                 # A '#' may start a side comment before a NAME on a later
-                # line; class_ok_here then looks at that line
+                # line; class_ok_here then looks at that line. See PR git #330.
                 if (   $expecting == OPERATOR
                     || $next_nonblank_token !~ /^[\w\:\#]/
                     || !$self->class_ok_here() )
@@ -5749,7 +5750,7 @@ EOM
 
         # Append the new text here rather than passing the quoted strings to
         # and from sub do_quote, which copied them on each line of a long
-        # multi-line quote.
+        # multi-line quote.  See PR git #291.
         $quoted_string_1 .= $qs1_add;
         $quoted_string_2 .= $qs2_add;
 
@@ -6333,6 +6334,8 @@ EOM
                 # Attribute arguments which continue on the next line must
                 # not be changed, so mark them as a quote of type 'Q'.  Go
                 # back to type 'q' at their end: a class VERSION may follow.
+                # This patch added in PR git #294. This is a simplified
+                # version of a more complete but complex patch for this issue.
                 my $is_attribute = $self->[_in_attribute_list_];
                 if ( $is_attribute && $in_quote ) {
                     $type = $quote_type = 'Q';
@@ -9483,7 +9486,7 @@ sub do_scan_package {
             # variable like '$/' or '$|' cannot be a parameter.  But it can
             # be a default value, as in 'sub foo ( $sep = $/ )' or
             # 'sub foo ( $x = [ 1, $/ ] )', where the '$' is not directly
-            # in the signature parens.
+            # in the signature parens.  See PR git #282.
             if (
                 $in_prototype_or_signature
                 && (
@@ -11041,6 +11044,7 @@ EOM
     }
 
     # handle decimal; the exponent may contain underscores, as in '1e+1_0'
+    # See PR git #307.
     if ( !defined($number) ) {
         pos($input_line) = $pos_beg;
 
@@ -11830,7 +11834,7 @@ sub write_on_underline {
 
 # The pre-token type of a token by the ord of its first character, for
 # ASCII characters: 'b', 'd' or 'w', or undef for punctuation, whose type
-# is the token itself
+# is the token itself. This clever optimization was added in PR git #284.
 my @pre_token_type_by_ord;
 
 BEGIN {
@@ -12528,7 +12532,7 @@ BEGIN {
     # can follow one of these keywords.  A pattern after them is not valid, and
     # a '//' after 'pop', 'shift' or 'undef' is the defined-or operator, as in
     # 'shift // 0'.  Note that 'eof', 'eval', 'fc', 'lc' and 'uc' must not be
-    # here: perl reads a pattern after them, as in 'lc /x/'.
+    # here: perl reads a pattern after them, as in 'lc /x/'.  See PR git #308.
     @q = qw( chomp pop shift undef );
 
     $is_keyword_rejecting_slash_as_pattern_delimiter{$_} = 1 for @q;

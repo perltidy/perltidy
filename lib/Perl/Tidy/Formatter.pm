@@ -984,7 +984,8 @@ BEGIN {
     @q = qw( print printf sort exec system say );
     $is_indirect_object_taker{$_} = 1 for @q;
 
-    # these functions take a filehandle or a dirhandle as first argument
+    # These functions take a filehandle or a dirhandle as first argument.
+    # Added in PR git #310 to avoid problems with -sfp.
     @q = qw(
       accept     bind        binmode     close       closedir
       connect    eof         fcntl       fileno      flock
@@ -1763,12 +1764,14 @@ sub K_next_code_after_attributes {
     #   signature in:
     #      sub f :lvalue :prototype($$) ($x, $y) { ... }
     #   Since perl 5.28, the attributes come before the signature.
+    #   See PR git #316.
 
     my $rLL = $self->[_rLL_];
     my $Kn  = $self->K_next_code($KK);
     return $Kn if ( !defined($Kn) || $rLL->[$Kn]->[_TYPE_] ne 'A' );
 
     # Skip each ':' and the attributes after it, like ':lvalue method'
+    # Added 'Q' in PR git #294.
     while ( defined($Kn) ) {
         my $type = $rLL->[$Kn]->[_TYPE_];
         last if ( $type !~ /^[AwqQ]$/ );
@@ -1817,7 +1820,7 @@ sub here_doc_follows {
     #    false otherwise
 
     # A here-doc follows if the line type of the next line is
-    # 'HERE' or 'HERE_END'
+    # 'HERE' or 'HERE_END'. This sub added in PR git #281.
     return if ( !defined($KK) );
     my $rLL     = $self->[_rLL_];
     my $rlines  = $self->[_rlines_];
@@ -6039,6 +6042,7 @@ sub set_whitespace_flags {
         # No space after the ':' of a named parameter in a signature (perl
         # 5.44), as in 'sub f ( $x, :$alpha, :$beta = 1 )'.  This ':' has
         # the type of an attribute colon, but comes after '(' or ','.
+        # See PR git #314.
         if (
                $last_type eq 'A'
             && $type eq 'i'
@@ -6231,7 +6235,7 @@ sub ws_space_function_paren {
     #  WS_NO  if no space
     #  WS_YES otherwise
 
-    # This was added to fix for issue c166, and extended to filehandles.
+    # This was added to fix issue c166, and extended to filehandles in git #310.
     # Ignore -sfp where perl may take a bareword for a filehandle or an indirect
     # object: after a filetest operator, or after a function which takes a
     # filehandle or an indirect object, directly or after its opening paren.
@@ -6570,6 +6574,7 @@ EOM
                 # 'q', before another attribute, as in 'sub foo :Tag(x)
                 # lvalue': perl needs a space or a ':' between them.  A qw
                 # list cannot be followed by a bareword or another qw list.
+                # See PR git #295.
                 || $typel eq 'q' && ( $typer eq 'w' || $typer eq 'q' )
 
                 # +-: binary plus and minus before a bareword could get
@@ -7289,7 +7294,7 @@ EOM
         # break at the first of a sequence of identical terms.  For
         # example, to force long string of conditional operators to break
         # with each line ending in a ':', we can add a small number to the
-        # bond strength of each ':' (colon.t)
+        # bond strength of each ':' (colon.t). Added '//' in PR git #318.
         @bias_tokens = qw( : && || // f and or . );    # tokens which get bias
         %bias_hash   = map { $_ => 0 } @bias_tokens;
         $delta_bias  = 0.0001;    # a very small strength level
@@ -7546,7 +7551,7 @@ EOM
             # (a break before '{' is already prevented by the 'i' rules),
             # or a key/value slice like '%a[0,1]' after the array name: perl
             # reads '%a' followed by a space as the hash '%a'.
-            # See PR git #263.
+            # See PR git #263, PR git #283.
             if (
                    $type eq 'i'
                 && $next_nonblank_token eq '['
@@ -7563,7 +7568,7 @@ EOM
             # grep, perl reads the braces as an anonymous hash only if it
             # finds the ',' or '=>' on the same line as a leading string or
             # word, and otherwise as a block.  The term may start the batch,
-            # as in a code block.
+            # as in a code block.  See PR git #298.
             if ( ( $next_nonblank_type eq ',' || $next_nonblank_type eq '=>' )
                 && $token =~ /^[\w'"`]/ )
             {
@@ -7583,7 +7588,7 @@ EOM
 
             # Do not break between the parens of an empty call like 'PI()':
             # perl inlines a constant sub only if it finds the ')' on the
-            # same line as the '('.
+            # same line as the '('.  See PR git #299.
             if ( $token eq '(' && $next_nonblank_token eq ')' ) {
                 $bond_str = NO_BREAK;
             }
@@ -9520,7 +9525,7 @@ sub write_tee_lines {
     # --tee-side-comments to the .TEE file, as they were input.  This is
     # done after sub set_CODE_type has found the hanging side comments,
     # which are written with the side comments, and before any comments
-    # are deleted.
+    # are deleted. See PR git #332.
     my $fh_tee = $self->[_fh_tee_];
     return if ( !$fh_tee );
 
@@ -12133,7 +12138,7 @@ sub string_approximate_match {
 
                 # Check for a missing character in $s1 (extra char in $s2).
                 # At the end of the strings, $c1p is padding and there is
-                # nothing more to check.
+                # nothing more to check. See PR git #324 for edge cases.
                 else {
                     if (
                         $pad1 > 0
@@ -14018,7 +14023,7 @@ sub set_CODE_type {
                 # Emergency fix to keep a block comment from becoming a hanging
                 # side comment.  This fix is for the case that blank lines
                 # cannot be inserted.  There is related code in sub
-                # 'process_line_of_CODE'
+                # 'process_line_of_CODE'. See also PR git #327.
                 $CODE_type = 'SBCX';
                 next;
             }
@@ -16745,6 +16750,7 @@ sub find_keyword_usage {
                 if ( $type eq 'w' ) {
 
                     # Skip a hash key, as in ( word => ... ) or $h{word}
+                    # See PR git #325.
                     my $Kn = $self->K_next_code($KK);
                     next if ( $Kn && $rLL->[$Kn]->[_TYPE_] eq '=>' );
                     if ( $Kn && $rLL->[$Kn]->[_TYPE_] eq 'R' ) {
@@ -18043,7 +18049,8 @@ my $rwhitespace_flags;
 
 # seqno => 1 for the opening paren of a sub signature after an attribute
 # without arguments, as in 'sub f :lvalue ($x)': the space before it must
-# remain, or perl would read the signature as the arguments of the attribute
+# remain, or perl would read the signature as the arguments of the attribute.
+# Added in PR git #297.
 my $ris_attr_signature_paren;
 
 # new index K of package or class statements
@@ -18516,8 +18523,8 @@ sub respace_tokens_inner_loop {
                     $type_next,
                 );
 
-                # keep the space before a paren which starts a sub signature
-                # after an attribute
+                # Keep the space before a paren which starts a sub signature
+                # after an attribute (see PR git #297).
                 if ( !$do_not_delete && $token_next eq '(' ) {
                     my $seqno_next = $rLL->[$Knext]->[_TYPE_SEQUENCE_];
                     $do_not_delete = $ris_attr_signature_paren->{$seqno_next};
@@ -21496,7 +21503,7 @@ sub package_info_maker {
         #    package    # hide from PAUSE
         #      Foo;
         # Then the token is just the name, and the keyword is the previous
-        # code token.
+        # code token.  See PR git #313.
         if ( !defined($name) ) {
             $name = $keyword;
             my $Kp = $self->K_previous_code($KK);
@@ -21587,7 +21594,7 @@ sub package_info_maker {
     }
 
     # Close the packages which end before the end of the file, so that the
-    # tokens after them are found in the enclosing package, as in
+    # tokens after them are found in the enclosing package, as in (PR git #317)
     #    package Foo { ... }
     #    f();    # in package main
     while ( @package_stack > 1 ) {
@@ -21753,6 +21760,7 @@ sub count_list_elements {
     # A named parameter of a signature (perl 5.44), like ':$y' in
     #    sub f ( $x, :$y, :$z = 1 )
     # takes a name and a value, as in 'f( 1, y => 2 )'
+    # See PR git #314.
     my $named_count           = 0;    # named parameters seen
     my $named_mandatory_count = 0;    # named parameters without a default
     my $is_named;       # true if the current parameter is named
@@ -22169,7 +22177,7 @@ sub count_list_elements {
 
     # Each named parameter takes two args.  Named parameters come after the
     # positional ones, and perl requires them to be optional when some
-    # positional parameter is optional.
+    # positional parameter is optional.  See PR git #314.
     $end_named->();
     if ($named_count) {
         if ( !defined($arg_count_min) ) {
@@ -32111,6 +32119,7 @@ EOM
         #     or if block.
         #   false if the chain ends the file, is followed by another
         #     statement, or ends a loop body, whose value is not used
+        # See PR git #293. This is a simplified version of the original PR.
 
         # skip any semicolons after the chain
         while ( defined($K_next) && $rLL->[$K_next]->[_TYPE_] eq ';' ) {
@@ -34474,6 +34483,7 @@ EOM
             # Then the name is a separate token after the keyword.  Use its
             # type, so that the blank lines are the same as before
             # 'package Foo;', which a second run gives without the comment.
+            # See PR git #319.
             my $special_type = $leading_type;
             my $special_identifier;
             if (
@@ -35217,7 +35227,7 @@ sub break_method_call_chains {
         next unless ($seqno_start);
 
         # Each chain only needs to be done once.  Doing it again for each of
-        # its breaks took quadratic time for a long chain.
+        # its breaks took quadratic time for a long chain. See PR git #287.
         next if ( $seen_chain{$seqno_start}++ );
 
         # Found a call chain...
@@ -35248,6 +35258,10 @@ EOM
 } ## end sub break_method_call_chains
 
 # sub in_same_container_i gives up for tokens further apart than this
+# See PR git #286 for discussion.  Note: this limit could probably be
+# eliminated with some clever preprocessing, in which parent containers
+# are subdivided into segments not separated by a dividing token such
+# as a COMMA, but the effort does not seem worthwhile.
 use constant MAX_CONTAINER_SPAN => 200;
 
 sub break_all_chain_tokens {
@@ -36101,7 +36115,7 @@ EOM
         # We store $iend_1 rather than the index of the line because it does
         # not change when other pairs of lines are joined.  It increases
         # with the line index, which can be found again with a binary search.
-        # See git #288.
+        # See PR git #288.
         my @pair_list;
         my $rbond_strength_to_go = $rhash->{_rbond_strength_to_go};
         foreach my $n ( $nbeg + 1 .. $nend ) {
@@ -36268,14 +36282,15 @@ EOM
             my $n_lo = $nbeg;
             my $n_hi = $nstop - 1;
 
-            # Guess the line index using the saved guess value
+            # Guess the line index using the saved guess value. This is often
+            # correct for chains of binary operators.
             if ( $n_guess > $n_hi ) { $n_guess = $n_lo }
             if ( $ri_end->[$n_guess] == $iend_1_pair ) {
                 $n_lo = $n_hi = $n_guess;
             }
             else {
 
-                # Backup binary search in case the guess was bad (see git #288)
+                # Backup binary search. See PR git #288.
                 while ( $n_lo < $n_hi ) {
                     my $n_mid = int( ( $n_lo + $n_hi ) / 2 );
                     if ( $ri_end->[$n_mid] < $iend_1_pair ) {

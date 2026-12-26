@@ -249,7 +249,7 @@ sub reset_consecutive_blank_lines {
     $self->[_consecutive_blank_lines_]     = 0;
     $self->[_consecutive_new_blank_lines_] = 0;
     return;
-}
+} ## end sub reset_consecutive_blank_lines
 
 sub want_blank_line {
     my $self = shift;
@@ -295,7 +295,7 @@ sub write_blank_code_line {
 
     # Balance old blanks against new (forced) blanks instead of writing them.
     # This fixes case b1073.  An old blank line forced by -kbl=2 is balanced
-    # too, or -blao would add blank lines at each run.
+    # too, or -blao would add blank lines at each run (see PR git #315).
     my $is_new = $forced && !$is_old;
     if ( !$is_new && $self->[_consecutive_new_blank_lines_] > 0 ) {
         $self->[_consecutive_new_blank_lines_]--;

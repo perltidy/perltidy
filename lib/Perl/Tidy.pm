@@ -59,6 +59,7 @@ package Perl::Tidy;
 # 5.008 needed for wide characters
 # 5.008001 needed for utf8::is_utf8
 # 5.008001 needed for Scalar::Util::refaddr
+# Updated to 5.10.1 to avoid numerous workarounds (PR git #312, #320).
 use 5.010001;
 use warnings;
 use strict;
@@ -3345,7 +3346,7 @@ EOM
           $md5_hex->( ${$routput_string} );
 
         # and neither is input which started with a Byte Order Mark, since it
-        # was deleted
+        # was deleted. See PR git #323.
         $self->[_input_output_difference_] =
           $text_differs || $self->[_input_bom_deleted_];
 
@@ -5273,6 +5274,7 @@ sub _process_command_line {
 
     # Use Getopt::Long to scan the command line for input parameters.
     # This is the inner sub which actually processes the command line
+    # Switched to using GetOptionsFromArray in PR git #321.
 
     use Getopt::Long qw( GetOptionsFromArray );
 
@@ -5301,7 +5303,7 @@ sub _process_command_line {
         # The defaults are full option names, so skip the search for
         # abbreviations, in which Getopt::Long sorts all option names for
         # each argument.  This was most of the time to set the defaults.
-        # See PR git #246.
+        # See PR git #246.  See PR git #321 for use of GetOptionsFromArray.
         my $glc_abbrev = Getopt::Long::Configure('no_auto_abbrev');
         my $ok =
           GetOptionsFromArray( \@default_args, \%Opts, @{$roption_string} );
@@ -6480,6 +6482,7 @@ sub Win_OS_Type {
     # Windows Vista and later, as NT10.0 for Windows 10 and 11.
     # Returns blank string if not an MS system.
     # Original code contributed by: Yves Orton
+    # Updated in PR git #311.
     # We need to know this to decide where to look for config files
 
     # TODO: are these more standard names?
