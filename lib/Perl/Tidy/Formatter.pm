@@ -286,6 +286,7 @@ my (
     $rOpts_valign_side_comments,
     $rOpts_valign_if_unless,
     $rOpts_valign_comparison_operators,
+    $rOpts_valign_mixed_calls,
     $rOpts_valign_wide_equals,
     $rOpts_whitespace_cycle,
     $rOpts_extended_block_tightness,
@@ -4390,6 +4391,7 @@ sub initialize_global_option_vars {
     $rOpts_valign_if_unless          = $rOpts->{'valign-if-unless'};
     $rOpts_valign_comparison_operators =
       $rOpts->{'valign-comparison-operators'};
+    $rOpts_valign_mixed_calls = $rOpts->{'valign-mixed-calls'};
     $rOpts_valign_wide_equals = $rOpts->{'valign-wide-equals'};
     $rOpts_variable_maximum_line_length =
       $rOpts->{'variable-maximum-line-length'};
@@ -46532,6 +46534,10 @@ sub xlp_tweak {
     my %is_binary_keyword;
     my %name_map;
 
+    # Container name shared by all calls with --valign-mixed-calls.  The parens
+    # keep it from matching the name of a function.
+    use constant MIXED_CALL_NAME => '(call)';
+
     BEGIN {
 
         # Note: %block_type_map is now global to enable the -gal=s option
@@ -46759,6 +46765,13 @@ sub xlp_tweak {
                         # name cannot be '.', so change to something else if so
                         if ( $name eq '.' ) { $name = 'dot' }
 
+                        # Give all calls the same name if requested, so that
+                        # their args can align (--valign-mixed-calls)
+                        my $is_mixed_call = $rOpts_valign_mixed_calls
+                          && $self->is_call_at_field_start( $i_start, $ibeg,
+                            $i );
+                        if ($is_mixed_call) { $name = MIXED_CALL_NAME }
+
                         $container_name{$depth} = "+" . $name;
 
                         # Make the container name even more unique if necessary.
@@ -46788,7 +46801,8 @@ sub xlp_tweak {
                         # undesirable matches.
 
                         # if we are not aligning on this paren...
-                        if ( !$ralignment_type_to_go->[$i] ) {
+                        if ( !$ralignment_type_to_go->[$i] && !$is_mixed_call )
+                        {
 
                             # Add the length to the name ...
                             my $len = $summed_lengths_to_go[$i] -
@@ -47043,6 +47057,34 @@ sub xlp_tweak {
         return [ \@tokens, \@fields, \@patterns, \@field_lengths ];
     } ## end sub make_alignment_patterns
 
+    sub is_call_at_field_start {
+        my ( $self, $i_start, $ibeg, $i_paren ) = @_;
+
+        # Given:
+        #   $i_start = index of first token of the current alignment field
+        #   $ibeg    = index of first token of the line
+        #   $i_paren = index of an opening token
+        # Return:
+        #   true if the token is the paren of a call of a function or method,
+        #     and only its name, or the object and arrows of a method call,
+        #     come before it in the field
+
+        my $seqno = $type_sequence_to_go[$i_paren];
+        return if ( !$self->[_ris_function_call_paren_]->{$seqno} );
+
+        # A field after an alignment token like '=' starts with that token
+        my $i_name = $i_start;
+        if ( $i_start > $ibeg && !$is_kwUi_arrow{ $types_to_go[$i_start] } ) {
+            $i_name++;
+        }
+
+        foreach my $type ( @types_to_go[ $i_name .. $i_paren - 1 ] ) {
+            next   if ( $type eq 'b' );
+            return if ( $type eq 'k' || !$is_kwUi_arrow{$type} );
+        }
+        return 1;
+    } ## end sub is_call_at_field_start
+
     sub make_uncontained_comma_name {
         my ( $ibeg, $iterm ) = @_;
 
@@ -47113,6 +47155,9 @@ sub xlp_tweak {
             && $ilast_blank > $iname_end )
         {
             $name = substr( $name, 1 );
+            if ( $rOpts_valign_mixed_calls && $types_to_go[$ibeg] ne 'k' ) {
+                $name = MIXED_CALL_NAME;
+            }
         }
         return $name;
     } ## end sub make_uncontained_comma_name

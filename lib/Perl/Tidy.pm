@@ -4417,6 +4417,7 @@ sub generate_options {
     $add_option->( 'valign-if-unless',                          'viu',   '!' );
     $add_option->( 'valign-postfix-if-gaps',                    'vpig',  '!' );
     $add_option->( 'valign-comparison-operators',               'vco',   '!' );
+    $add_option->( 'valign-mixed-calls',                        'vmc',   '!' );
     $add_option->( 'valign-signed-numbers',                     'vsn',   '!' );
     $add_option->( 'valign-signed-numbers-limit',               'vsnl',  '=i' );
     $add_option->( 'valign-wide-equals',                        'vwe',   '!' );

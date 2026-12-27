@@ -6404,6 +6404,36 @@ For example,
   sub sortSize       { $b->{"size"}  <=> $a->{"size"}; }
   sub sortDate       { $b->{"mtime"} <=> $a->{"mtime"}; }
 
+=item B<Aligning calls to different functions with --valign-mixed-calls or -vmc>
+
+By default, the arguments of function calls on consecutive lines are generally
+only aligned if the calls are to the same function.  For example,
+
+  # perltidy [DEFAULT]
+  is( $count, 3, "count" );
+  is_deeply( $list, [ 1, 2 ], "list" );
+  like( $message, qr/x/, "message" );
+
+The B<-vmc> flag also aligns the arguments of calls to different functions or
+methods:
+
+  # perltidy -vmc
+  is( $count,       3,        "count" );
+  is_deeply( $list, [ 1, 2 ], "list" );
+  like( $message,   qr/x/,    "message" );
+
+The first arguments can only be aligned if there is a space before the opening
+parens, which can be added with B<-sfp>:
+
+  # perltidy -vmc -sfp
+  is        ( $count,   3,        "count" );
+  is_deeply ( $list,    [ 1, 2 ], "list" );
+  like      ( $message, qr/x/,    "message" );
+
+This works for calls with and without parens which start a line, or which
+follow another aligned token such as an B<=>.  Calls to builtin functions, such
+as B<push>, are not included.  This option is off by default.
+
 =item B<Aligning signed numbers with --valign-signed-numbers or -vsn>
 
 Setting B<-vsn> causes columns of numbers containing both signed and unsigned
