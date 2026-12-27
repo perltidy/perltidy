@@ -5,7 +5,7 @@ use warnings;
 use Test::More;
 use Perl::Tidy;
 
-plan tests => 8;
+plan tests => 11;
 
 sub tidy {
     my ( $source, @args ) = @_;
@@ -42,13 +42,37 @@ is        ( $count, 3,        "count" );
 is_deeply ( $list,  [ 1, 2 ], "list" );
 EOS
 
-is( tidy( <<'IN', '-vmc' ), <<'EOS', '-vmc aligns calls without parens' );
+my $parenless_calls = <<'EOS';
 is $count, 3, "count";
 is_deeply $list, [ 1, 2 ], "list";
-IN
+EOS
+
+is( tidy( $parenless_calls, '-vmc' ),
+    <<'EOS', '-vmc aligns all args of calls without parens' );
+is        $count, 3,        "count";
+is_deeply $list,  [ 1, 2 ], "list";
+EOS
+
+is( tidy( $parenless_calls, '-vmc', '-vxl=U' ),
+    <<'EOS', '-vmc -vxl=U does not align the first args of calls without parens' );
 is $count,       3,        "count";
 is_deeply $list, [ 1, 2 ], "list";
 EOS
+
+is( tidy( <<'IN', '-vmc' ), <<'EOS', '-vmc aligns a first arg before a =>' );
+has name => ( is => "ro" );
+has_many addresses => ( is => "rw" );
+IN
+has      name      => ( is => "ro" );
+has_many addresses => ( is => "rw" );
+EOS
+
+my $postfix = <<'EOS';
+warning if $verbose;
+usage unless $quiet;
+EOS
+is( tidy( $postfix, '-vmc' ),
+    $postfix, '-vmc does not take a postfix if or unless for a first arg' );
 
 is( tidy( <<'IN', '-vmc' ), <<'EOS', '-vmc aligns method calls' );
 $users->add( "bob", 12, "admin" );

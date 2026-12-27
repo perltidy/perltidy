@@ -44931,6 +44931,12 @@ EOM
             }
         }
 
+        # Align the first arg of a call without parens if requested
+        my $i_first_arg = -1;
+        if ( $rOpts_valign_mixed_calls && is_parenless_call( $ibeg, $iend ) ) {
+            $i_first_arg = $ibeg + 2;
+        }
+
         # --------------------------------------------
         # Loop over each token in this output line ...
         # --------------------------------------------
@@ -45009,8 +45015,15 @@ EOM
             elsif ( $types_to_go[ $i - 1 ] ne 'b' ) { }
 
             # otherwise, do not align two in a row to create a
-            # blank field
-            elsif ( $last_vertical_alignment_BEFORE_index == $i - 2 ) { }
+            # blank field, except after a first arg, as in 'has name => 1'
+            elsif ($last_vertical_alignment_BEFORE_index == $i - 2
+                && $last_vertical_alignment_BEFORE_index != $i_first_arg )
+            {
+            }
+
+            # align before the first arg of a call without parens, using the
+            # type of a user-defined function for all calls
+            elsif ( $i == $i_first_arg ) { $alignment_type = 'U' }
 
             # align before one of these keywords
             # (within a line, since $i>1)
@@ -45235,6 +45248,29 @@ EOM
         }
         return;
     } ## end sub set_vertical_alignment_markers_token_loop
+
+    sub is_parenless_call {
+        my ( $ibeg, $iend ) = @_;
+
+        # Given:
+        #   $ibeg, $iend = index range of a line, without any side comment
+        # Return:
+        #   true if the line is a complete statement which starts with a call
+        #     of a function without parens, like 'is $x, 1;'
+
+        return if ( $ibeg != 0 || $iend < $ibeg + 3 );
+        return if ( $types_to_go[$iend] ne ';' );
+        return if ( $types_to_go[$ibeg] eq 'k' );
+
+        # A postfix 'if' and similar words are not args
+        my $i_arg = $ibeg + 2;
+        return
+          if ( $types_to_go[$i_arg] eq 'k'
+            && $is_vertical_alignment_keyword{ $tokens_to_go[$i_arg] } );
+
+        # The name is empty if a paren or a binary operator follows
+        return make_uncontained_comma_name( $ibeg, $iend );
+    } ## end sub is_parenless_call
 
 } ## end closure set_vertical_alignment_markers
 
