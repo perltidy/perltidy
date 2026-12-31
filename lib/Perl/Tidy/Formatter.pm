@@ -18412,8 +18412,9 @@ sub respace_tokens {
                 )
 
                 # or a paren which starts a sub signature after an attribute
-                || $rLL->[$Kfirst]->[_TOKEN_] eq '('
-                && $ris_attr_signature_paren->{$seqno_first}
+                || (   $rLL->[$Kfirst]->[_TOKEN_] eq '('
+                    && $seqno_first
+                    && $ris_attr_signature_paren->{$seqno_first} )
               )
             {
                 store_new_blank_token();
@@ -18527,7 +18528,8 @@ sub respace_tokens_inner_loop {
                 # after an attribute (see PR git #297).
                 if ( !$do_not_delete && $token_next eq '(' ) {
                     my $seqno_next = $rLL->[$Knext]->[_TYPE_SEQUENCE_];
-                    $do_not_delete = $ris_attr_signature_paren->{$seqno_next};
+                    $do_not_delete =
+                      $seqno_next && $ris_attr_signature_paren->{$seqno_next};
                 }
 
                 # Note that repeated blanks will get filtered out here
